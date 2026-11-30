@@ -5,7 +5,7 @@ import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 
 
 import { Repisa } from './bookshelf';
 
-import { marcarArrastre } from '@/components/lists/drag-guard';
+import { bloquearScrollWeb, marcarArrastre, TOQUE_WEB } from '@/components/lists/drag-guard';
 import { Motion } from '@/constants/theme';
 import { tap } from '@/lib/haptics';
 import { destinoEnRepisas, type LomoMedido, type RepisaMedida } from '@/lib/library/spines';
@@ -97,6 +97,7 @@ function Lomo({
       Gesture.Pan()
         .activateAfterLongPress(RETARDO_MS)
         .onStart(() => {
+          runOnJS(bloquearScrollWeb)(true);
           levantado.set(withTiming(1, { duration: Motion.fast }));
           runOnJS(tap)();
         })
@@ -111,6 +112,9 @@ function Lomo({
           x.set(withTiming(0, { duration: Motion.fast }));
           y.set(withTiming(0, { duration: Motion.fast }));
           levantado.set(withTiming(0, { duration: Motion.fast }));
+        })
+        .onFinalize(() => {
+          runOnJS(bloquearScrollWeb)(false);
         }),
     [clave, alSoltar, x, y, levantado],
   );
@@ -122,7 +126,7 @@ function Lomo({
   }));
 
   return (
-    <GestureDetector gesture={gesto}>
+    <GestureDetector gesture={gesto} touchAction={TOQUE_WEB}>
       <Animated.View onLayout={onLayout} style={[styles.lomo, estilo]}>
         {children}
       </Animated.View>

@@ -22,3 +22,27 @@ export function marcarArrastre(): void {
 export function arrastreReciente(ventanaMs = 250): boolean {
   return Date.now() - ultimoArrastre < ventanaMs;
 }
+
+/**
+ * En el navegador, lo arrastrable no puede quitarle el scroll a la pantalla. Gesture-handler le pone
+ * `touch-action: none` a cada elemento con un gesto, y en un teléfono el dedo sobre una tarjeta ya no movía la
+ * página: en medio de la biblioteca uno se quedaba atorado. Con `pan-y` el navegador desplaza la página como
+ * siempre; y mientras de verdad se arrastra (tras la pulsación larga), `bloquearScrollWeb(true)` cancela el
+ * desplazamiento para que la tarjeta siga al dedo. En nativo no hace nada.
+ */
+export const TOQUE_WEB = 'pan-y' as const;
+
+let bloqueado = false;
+let escuchando = false;
+const sinScroll = (e: TouchEvent) => {
+  if (bloqueado && e.cancelable) e.preventDefault();
+};
+
+export function bloquearScrollWeb(activo: boolean): void {
+  if (typeof document === 'undefined') return;
+  bloqueado = activo;
+  if (activo && !escuchando) {
+    escuchando = true;
+    document.addEventListener('touchmove', sinScroll, { passive: false });
+  }
+}

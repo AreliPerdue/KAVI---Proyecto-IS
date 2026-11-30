@@ -801,6 +801,11 @@ Automatizado: RLS de los canales en PGlite, `lib/library/__tests__/club-live.tes
   página me mueve. Salir de la sesión se ve en la otra sin recargar. Quien dirige pasa hojas muy rápido y sigue
   dirigiendo en las dos. La pastilla no tapa el texto en la computadora ni en el teléfono.
 
+## Biblioteca: desplazar en el navegador del teléfono (T379)
+Automatizado: `components/lists/__tests__/scroll-web.test.ts`.
+- [ ] (manual, navegador del teléfono) Con muchos libros, deslizar el dedo sobre las portadas, el librero o la
+  lista desplaza la página; mantener presionado un libro y moverlo lo sigue acomodando.
+
 ## Separadores con mouse (T360)
 Automatizado: `components/library/__tests__/bookmark-rail.test.tsx`. Visto en el demo web (1280 px): "Capítulo 3 · p. 1 de 6"
 junto a la pestaña del canto y la palabra completa al pasar sobre la pestaña de la página.

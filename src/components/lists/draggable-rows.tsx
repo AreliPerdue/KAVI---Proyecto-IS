@@ -3,7 +3,7 @@ import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { marcarArrastre } from './drag-guard';
+import { bloquearScrollWeb, marcarArrastre, TOQUE_WEB } from './drag-guard';
 
 import { Motion } from '@/constants/theme';
 import { destinoEnFilas } from '@/lib/drag';
@@ -157,6 +157,7 @@ function Fila({
         // Sin esto, el gesto compite con el scroll de la pantalla y arrastrar se vuelve una
         // pelea: activarlo solo tras la pulsación larga deja el scroll intacto.
         .onStart(() => {
+          runOnJS(bloquearScrollWeb)(true);
           levantada.set(withTiming(1, { duration: Motion.fast }));
           // Un toque en la mano dice "ya la tienes": desde aquí, mover reordena y soltar
           // quieta abre los detalles.
@@ -175,6 +176,9 @@ function Fila({
           if (!movida && conHold) runOnJS(alSostener)(clave);
           y.set(withTiming(0, { duration: Motion.fast }));
           levantada.set(withTiming(0, { duration: Motion.fast }));
+        })
+        .onFinalize(() => {
+          runOnJS(bloquearScrollWeb)(false);
         }),
     [clave, conHold, alEmpezar, alSoltar, alSostener, y, levantada],
   );
@@ -187,7 +191,7 @@ function Fila({
   }));
 
   return (
-    <GestureDetector gesture={gesto}>
+    <GestureDetector gesture={gesto} touchAction={TOQUE_WEB}>
       <Animated.View onLayout={onMedir} style={[estilo, activo ? styles.activa : null]}>
         {children}
       </Animated.View>

@@ -24,7 +24,7 @@ jest.mock('react-native-gesture-handler', () => {
       if (nombre === 'onEnd') mockFines.push(fn as Fin);
       return g;
     };
-    for (const n of ['activateAfterLongPress', 'onStart', 'onUpdate', 'onEnd']) g[n] = encadena(n);
+    for (const n of ['activateAfterLongPress', 'onStart', 'onUpdate', 'onEnd', 'onFinalize']) g[n] = encadena(n);
     return g;
   };
   return {

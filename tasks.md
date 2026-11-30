@@ -914,6 +914,11 @@ Plan y decisiones en `docs/gym/AUDITORIA.md`. Cada fase cierra con typecheck, li
   - Pruebas: `lib/library/__tests__/club-live.test.ts`, `hooks/__tests__/use-club-live.test.tsx`,
     `services/supabase/__tests__/club-live.test.ts` y el lector. Visto en el demo (375 px y 1280 px).
   (RF-BC10 – RF-BC14) Dep: T309
+- [x] T379 **Biblioteca en el navegador del teléfono: no se podía desplazar con el dedo sobre un libro** (30 nov
+  2026). Causa: gesture-handler le pone `touch-action: none` a lo arrastrable, y en web eso le quita el scroll a
+  la página. Arreglo: `touch-action: pan-y` en la rejilla, las filas y el librero, y mientras de verdad se
+  arrastra (tras la pulsación larga) se cancela el desplazamiento (`bloquearScrollWeb`). Vale también para el
+  inicio y el detalle de Listas. Prueba: `components/lists/__tests__/scroll-web.test.ts`. (RF-BL7) Dep: T332
 
 ## Fase L — KAVI Library (spec 13, aprobada el 12 oct 2026)
 Se diseña y desarrolla **aparte**: el módulo vive oculto (fuera de Más y de la barra) hasta la etapa L7.
