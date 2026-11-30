@@ -30,12 +30,25 @@ function caja(estilos = {}) {
 }
 
 /** Un hueco de foto: la imagen recortada para llenarlo, o el gris de "aún sin foto". */
+/** Reintentos de una foto que no cargó (puede que aún se esté subiendo, desde este u otro aparato). */
+const ESPERAS_FOTO_MS = [1500, 3000, 6000, 12000];
+
 function foto(src, proporcion) {
   const hueco = caja({ width: '100%', aspectRatio: `1 / ${proporcion}`, background: SIN_FOTO, overflow: 'hidden', flexShrink: '0' });
   if (src) {
     const img = document.createElement('img');
     img.alt = '';
     img.draggable = false;
+    let intento = 0;
+    img.onerror = () => {
+      const espera = ESPERAS_FOTO_MS[intento++];
+      if (espera === undefined || src.startsWith('data:')) return;
+      setTimeout(() => {
+        if (!img.isConnected) return;
+        img.removeAttribute('src');
+        img.src = src;
+      }, espera);
+    };
     img.src = src;
     Object.assign(img.style, { width: '100%', height: '100%', objectFit: 'cover', display: 'block' });
     hueco.append(img);

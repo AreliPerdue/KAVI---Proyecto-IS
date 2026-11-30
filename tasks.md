@@ -919,6 +919,12 @@ Plan y decisiones en `docs/gym/AUDITORIA.md`. Cada fase cierra con typecheck, li
   la página. Arreglo: `touch-action: pan-y` en la rejilla, las filas y el librero, y mientras de verdad se
   arrastra (tras la pulsación larga) se cancela el desplazamiento (`bloquearScrollWeb`). Vale también para el
   inicio y el detalle de Listas. Prueba: `components/lists/__tests__/scroll-web.test.ts`. (RF-BL7) Dep: T332
+- [x] T382 **Portada del Journal: la foto que se sube a una polaroid no aparecía, el hueco se quedaba gris** (30 nov
+  2026, navegador del teléfono). Causa: el lienzo pedía la dirección de R2 de la foto en cuanto entraba al documento y
+  la usaba antes que la vista previa; con datos móviles llegaba antes de que terminara la subida, la imagen no
+  cargaba y no se volvía a intentar. Arreglo: lo recién puesto se ve con su vista previa (como en el lector) y una
+  foto que no cargó se reintenta en el motor (1.5, 3, 6 y 12 s). Prueba en `canvas/__tests__/canvas.test.tsx`.
+  (13h RF-CC14) Dep: T343
 
 ## Fase L — KAVI Library (spec 13, aprobada el 12 oct 2026)
 Se diseña y desarrolla **aparte**: el módulo vive oculto (fuera de Más y de la barra) hasta la etapa L7.

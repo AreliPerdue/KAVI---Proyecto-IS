@@ -249,8 +249,11 @@ export default function CanvasScreen() {
     packs.data?.packs,
   );
   const fuentes = useMemo(() => {
-    const imagenes = new Map(urls);
-    for (const [ruta, vista] of vistasPrevias) if (!imagenes.has(ruta)) imagenes.set(ruta, vista);
+    // Lo recién puesto se ve con su vista previa, como en el lector: la dirección de R2 se pide en cuanto la foto
+    // entra al documento, y con una red lenta llegaba antes que la subida; la foto no cargaba y la polaroid se
+    // quedaba en gris.
+    const imagenes = new Map(vistasPrevias);
+    for (const [ruta, url] of urls) if (!imagenes.has(ruta)) imagenes.set(ruta, url);
     const deStickers = new Map<string, string>();
     for (const s of new Set(claveStickers ? claveStickers.split('|') : [])) {
       const src = fuenteDeSticker(s, fuentesTienda, losPacks, fuentesPropias);

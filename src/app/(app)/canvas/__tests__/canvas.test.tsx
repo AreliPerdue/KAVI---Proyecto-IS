@@ -48,7 +48,13 @@ const mockSubir = jest.fn(async () => undefined);
 const mockVacio = new Map<string, string>();
 const mockSinPacks = { data: undefined };
 const mockSinStickers = { data: [] };
-jest.mock('@/hooks/use-annotations', () => ({ useLibraryImageUrls: () => mockVacio, useUploadAnnotationImage: () => mockSubir }));
+// Con `mockUrlDeR2`, cada imagen ya tiene su dirección de R2 (aunque su subida no haya terminado).
+let mockUrlDeR2 = false;
+jest.mock('@/hooks/use-annotations', () => ({
+  useLibraryImageUrls: (rutas: (string | null | undefined)[]) =>
+    mockUrlDeR2 ? new Map(rutas.filter((r): r is string => !!r).map((r) => [r, `https://r2/${r}`])) : mockVacio,
+  useUploadAnnotationImage: () => mockSubir,
+}));
 const mockMisPacks = { data: [] as string[] };
 jest.mock('@/hooks/use-sticker-packs', () => ({
   useStickerPacks: () => mockSinPacks,
@@ -133,6 +139,7 @@ async function agregar(nombre: string) {
 const tocarPagina = (x = 0.2, y = 0.2) => responder({ type: 'place', locator: { page: 1, x, y, w: 0.24, ar: 1 } });
 
 beforeEach(() => {
+  mockUrlDeR2 = false;
   globalThis.setParametrosDeRuta({ id: 'r1', item: 'l1' });
   mockEnviados.length = 0;
   mockEncolar.mockClear();
@@ -394,6 +401,17 @@ describe('C3: polaroid, cita, calificación y libro (T343)', () => {
     await fireEvent.press(screen.getByRole('button', { name: C.variants.classic }));
     expect(ultimas()[0]).toMatchObject({ locator: { ar: 1.19 }, content: { variant: 'classic', srcs: [''] } });
     expect(mockEncolar).toHaveBeenCalledWith(expect.objectContaining({ op: 'imageCleanup', canvasId: 'r1' }));
+  });
+
+  it('la foto recién puesta se ve con su vista previa aunque ya haya dirección de R2 (la subida puede no haber terminado)', async () => {
+    mockUrlDeR2 = true;
+    await montar();
+    await agregar(C.polaroid);
+    await fireEvent.press(screen.getByRole('button', { name: C.variants.tape }));
+    await tocarPagina();
+    await fireEvent.press(screen.getByRole('button', { name: C.photo }));
+    await elegirFoto();
+    expect(ultimas()[0].content.srcs).toEqual(['data:image/jpeg;base64,FOTO']);
   });
 
   it('cita: no se pega vacía; con texto y quién la dice, sí; doble toque la edita', async () => {

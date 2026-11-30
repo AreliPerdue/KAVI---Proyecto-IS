@@ -1037,3 +1037,8 @@ Automatizado: `lib/library/__tests__/club-presence.test.ts`, `hooks/__tests__/us
   y se mueve cuando pasa de página (en uno o dos segundos). Al cerrar el libro, queda "va aquí" donde se quedó.
 - [ ] (manual) Al llegar a su página sale "Alcanzaste a…" una sola vez; al apagar "Que vean por dónde voy" su marca
   desaparece; en la sesión en vivo no hay marcas. EPUB y libro real también.
+
+## Portada del Journal: foto en la polaroid (T382)
+Automatizado: `app/(app)/canvas/__tests__/canvas.test.tsx` (la vista previa gana a la dirección de R2).
+- [ ] (manual, navegador del teléfono con datos) Poner foto en una polaroid de la portada: aparece en el acto y sigue
+  ahí al salir y volver a entrar.
