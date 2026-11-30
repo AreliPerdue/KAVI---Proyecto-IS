@@ -653,15 +653,18 @@ export type EventosEnVivo = {
   onPresentes: (presentes: PresenteEnVivo[]) => void;
   onMover: (pos: PosicionEnVivo, por: string) => void;
   onSenalar: (locator: LibraryLocator, por: string) => void;
-  onMando: (para: string, por: string) => void;
+  onMando: (para: string, por: string, turno: number) => void;
 };
 
+/** Lo que digo de mí en la sesión (ver `PresenteEnVivo`). */
+export type MiEstadoEnVivo = { nombre: string; enSesion: boolean; dirige: boolean; desde: number; turno: number; cede?: string; pos?: PosicionEnVivo };
+
 export type SesionEnVivo = {
-  /** Mi estado en la sesión: si estoy en ella, si la dirijo y desde cuándo estoy. */
-  estado(e: { enSesion: boolean; dirige: boolean; desde: number; pos?: PosicionEnVivo }): void;
+  /** Mi estado en la sesión, completo: reemplaza al anterior. */
+  estado(e: MiEstadoEnVivo): void;
   mover(pos: PosicionEnVivo): void;
   senalar(locator: LibraryLocator): void;
-  pasarMando(para: string): void;
+  pasarMando(para: string, turno: number): void;
   salir(): void;
 };
 

@@ -1453,7 +1453,8 @@ const styles = StyleSheet.create({
   abajoEncima: { position: 'absolute', bottom: 0, left: 0, right: 0 },
   // Lo que aparece abajo del libro: las fichas que asoman, la invitación a llenar una y el siguiente de la saga.
   pila: { position: 'absolute', left: Spacing.lg, right: Spacing.lg, gap: Spacing.sm },
-  vivoArriba: { position: 'absolute', left: Spacing.lg, right: Spacing.lg },
+  // Arriba a la derecha y chica, para no tapar la página; deja libre el canto de los separadores.
+  vivoArriba: { position: 'absolute', left: Spacing.lg, right: Spacing['2xl'], alignItems: 'flex-end' },
   asoman: { flexDirection: 'row', justifyContent: 'flex-end', gap: Spacing.sm, paddingRight: Spacing.lg },
   siguiente: {
     padding: Spacing.lg,

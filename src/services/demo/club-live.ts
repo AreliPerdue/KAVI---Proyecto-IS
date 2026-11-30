@@ -10,14 +10,14 @@ import { miembrosDelDemo } from '@/services/demo/library';
  */
 export const demoClubLive: ClubLiveApi = {
   entrar(clubId, yo, eventos) {
-    let mio: PresenteEnVivo = { id: yo.id, nombre: yo.nombre, desde: Date.now(), enSesion: false, dirige: false };
+    let mio: PresenteEnVivo = { id: yo.id, nombre: yo.nombre, desde: Date.now(), enSesion: false, dirige: false, turno: 0 };
     let otros: PresenteEnVivo[] = [];
     let espera: ReturnType<typeof setTimeout> | null = null;
     const avisar = () => eventos.onPresentes([mio, ...otros]);
     setTimeout(avisar, 0);
     return {
       estado(e) {
-        mio = { ...mio, ...e };
+        mio = { id: yo.id, ...e };
         if (mio.enSesion && mio.dirige && !otros.length && !espera) {
           // Los simulados llegan a la sesión un momento después.
           espera = setTimeout(() => {
@@ -30,6 +30,7 @@ export const demoClubLive: ClubLiveApi = {
                 desde: Date.now() + i,
                 enSesion: true,
                 dirige: false,
+                turno: 0,
               }));
             avisar();
           }, 1200);
@@ -41,8 +42,8 @@ export const demoClubLive: ClubLiveApi = {
       },
       mover: () => undefined,
       senalar: () => undefined,
-      pasarMando(para) {
-        otros = otros.map((o) => ({ ...o, dirige: o.id === para }));
+      pasarMando(para, turno) {
+        otros = otros.map((o) => (o.id === para ? { ...o, dirige: true, turno } : { ...o, dirige: false }));
         avisar();
       },
       salir() {

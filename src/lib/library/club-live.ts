@@ -10,13 +10,24 @@ export function enLaSesion(presentes: readonly PresenteEnVivo[]): PresenteEnVivo
 }
 
 /**
- * Quién dirige: quien dice dirigir (si dos lo dicen a la vez, el que llegó primero). Si quien dirigía se fue, el
- * mando pasa a quien lleva más tiempo dentro (RF-BC14). Sin nadie en la sesión, no hay sesión.
+ * Quién dirige (RF-BC12, RF-BC14):
+ * - quien dice dirigir; si dos lo dicen a la vez, el del turno más alto (el último que recibió el mando) y, con el
+ *   mismo turno, el que llegó primero. Así, quien pasó el mando lo pierde aunque su "ya no dirijo" llegue tarde;
+ * - si nadie lo dice pero alguien acaba de pasarlo, ya es de quien lo recibe, mientras lo toma;
+ * - si no, quien lleva más tiempo dentro. Sin nadie en la sesión, no hay sesión.
  */
 export function quienDirige(presentes: readonly PresenteEnVivo[]): PresenteEnVivo | null {
   const dentro = enLaSesion(presentes);
-  return dentro.find((p) => p.dirige) ?? dentro[0] ?? null;
+  const declarados = dentro.filter((p) => p.dirige);
+  if (declarados.length) return declarados.reduce((a, b) => (b.turno > a.turno ? b : a));
+  const cesion = dentro
+    .filter((p) => p.cede && dentro.some((q) => q.id === p.cede))
+    .reduce<PresenteEnVivo | null>((a, b) => (!a || b.turno > a.turno ? b : a), null);
+  return (cesion && dentro.find((q) => q.id === cesion.cede)) ?? dentro[0] ?? null;
 }
+
+/** El turno de mando más alto de la sesión: quien toma el mando lo usa para ganarle a quien lo tenía. */
+export const turnoMayor = (presentes: readonly PresenteEnVivo[]) => enLaSesion(presentes).reduce((max, p) => Math.max(max, p.turno), 0);
 
 /**
  * Lo que se manda de la posición de quien dirige: en EPUB el CFI (cada quien puede tener otra letra o forma de

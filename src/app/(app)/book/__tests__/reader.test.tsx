@@ -1523,8 +1523,8 @@ describe('club de lectura: por dónde va cada quien (spec 13f, RF-BC9; T308)', (
 
 describe('club de lectura: leer en vivo (spec 13f, RF-BC10 – RF-BC14; T309)', () => {
   const L = es.library.clubs.live;
-  const ana = { id: 'u-ana', nombre: 'Ana Torres', desde: 1, enSesion: true, dirige: true };
-  const yo = { id: 'u1', nombre: 'Areli', desde: 2, enSesion: true, dirige: false };
+  const ana = { id: 'u-ana', nombre: 'Ana Torres', desde: 1, enSesion: true, dirige: true, turno: 1 };
+  const yo = { id: 'u1', nombre: 'Areli', desde: 2, enSesion: true, dirige: false, turno: 0 };
   beforeEach(() => {
     mockPieza = { ...pdf, club_id: 'c1' };
     mockMiembros = [
@@ -1547,18 +1547,19 @@ describe('club de lectura: leer en vivo (spec 13f, RF-BC10 – RF-BC14; T309)', 
     expect(screen.queryByRole('button', { name: L.start })).toBeNull();
   });
 
-  it('si Ana lee en vivo, invita a unirme; dentro, la sigo y puedo leer por mi cuenta', async () => {
+  it('si Ana lee en vivo, la pastilla invita a unirme; dentro, la sigo y en sus opciones leo por mi cuenta', async () => {
     Object.assign(mockVivo, { presentes: [ana, { ...yo, enSesion: false }], hay: true, lider: ana });
     const { rerender } = await render(<Lector />);
     await responder({ type: 'opened', total: 12 });
     expect(screen.queryByRole('button', { name: L.start })).toBeNull();
     expect(screen.getByText(L.someoneLive('Ana Torres'))).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: L.join }));
+    await fireEvent.press(screen.getByRole('button', { name: `${L.someoneLive('Ana Torres')}. ${L.join}` }));
     expect(mockVivo.unirme).toHaveBeenCalled();
 
     Object.assign(mockVivo, { presentes: [ana, yo], enSesion: true });
     await rerender(<Lector />);
     expect(screen.getByText(L.leads('Ana Torres'))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${L.leads('Ana Torres')}`) }));
     await fireEvent.press(screen.getByRole('button', { name: L.own }));
     expect(mockVivo.soltarme).toHaveBeenCalled();
     // Lo que manda quien dirige mueve el libro y destella lo señalado.
@@ -1579,6 +1580,7 @@ describe('club de lectura: leer en vivo (spec 13f, RF-BC10 – RF-BC14; T309)', 
     await responder({ type: 'selection', text: 'la Maga', locator });
     await fireEvent.press(screen.getByRole('button', { name: L.signal }));
     expect(mockVivo.senalar).toHaveBeenCalledWith(locator);
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${L.youLead}`) }));
     await fireEvent.press(screen.getByRole('button', { name: L.handOff }));
     await fireEvent.press(screen.getByText('Ana Torres'));
     expect(mockVivo.pasarMando).toHaveBeenCalledWith('u-ana');

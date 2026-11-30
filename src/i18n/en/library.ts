@@ -601,6 +601,7 @@ export const library: Dictionary['library'] = {
       notice: (quien, libro) => `${quien} is reading ${libro} live`,
       enter: 'Join',
       people: (nombres) => `In the session: ${nombres}`,
+      options: 'Opens the live session options',
     },
     progressAt: (pagina, porcentaje) => (pagina ? `On p. ${pagina} · ${porcentaje}%` : `At ${porcentaje}%`),
     notStarted: 'Hasn’t started yet',

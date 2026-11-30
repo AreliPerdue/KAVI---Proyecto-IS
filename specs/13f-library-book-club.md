@@ -160,6 +160,17 @@ Es la única parte de Library que se comparte, y solo con quien se invita (P4).
   - **Barra arriba del libro:** invita a unirse si hay sesión; dentro, las iniciales de quienes están
     (borde en el acento para quien dirige), quién dirige, seguir o soltarse, pasar el mando y salir.
   - **Demo:** al empezar, los miembros aceptados del club de muestra se unen después de un momento.
+- **Arreglo (T378, 30 nov 2026), tras probarlo con dos cuentas:**
+  - **Quién dirige:** la presencia lleva un `turno` de mando y, quien lo acaba de pasar, a quién (`cede`). Si
+    dos dicen dirigir, gana el turno más alto (con el mismo turno, el que llegó antes). Si nadie lo dice pero
+    alguien lo cedió, ya es de quien lo recibe, que lo declara con ese turno. Así pasar el mando no rebota.
+  - **Menos mensajes:** quien dirige manda su lugar como mucho cada 250 ms (siempre llega el último) y lo deja
+    en su presencia como mucho cada 1.5 s. Pasar hojas rápido ya no corta su presencia.
+  - **Canal:** volver a entrar espera a que se cierre el canal anterior; el aviso de "está leyendo en vivo"
+    usa el canal de avisos que ya está abierto.
+  - **Pastilla en vez de barra:** arriba a la derecha y chica para no tapar la página. Sin estar en la sesión,
+    dice "Ana está leyendo en vivo" y tocarla une. Dentro, muestra las iniciales y quién dirige, y tocarla
+    abre una hoja con seguir o leer por mi cuenta, pasar el mando y salir.
 - **Modo demo:** los otros miembros son contactos simulados, igual que en Compartido.
 
 ## 6. Fuera de esta versión

@@ -797,6 +797,9 @@ Automatizado: RLS de los canales en PGlite, `lib/library/__tests__/club-live.tes
   quien lleva más tiempo.
 - [ ] (manual) Señalar un pasaje: destella en las dos pantallas; con "Reducir movimiento", sin animación.
 - [ ] (manual) Alguien que no es del club no puede escuchar el canal (la conexión se rechaza).
+- [ ] (manual, dos cuentas, T378) Pasar el mando: la otra queda dirigiendo en las dos pantallas y su paso de
+  página me mueve. Salir de la sesión se ve en la otra sin recargar. Quien dirige pasa hojas muy rápido y sigue
+  dirigiendo en las dos. La pastilla no tapa el texto en la computadora ni en el teléfono.
 
 ## Separadores con mouse (T360)
 Automatizado: `components/library/__tests__/bookmark-rail.test.tsx`. Visto en el demo web (1280 px): "Capítulo 3 · p. 1 de 6"

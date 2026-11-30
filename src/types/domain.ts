@@ -964,5 +964,17 @@ export type LibraryClubProgress = { person_id: string; progress: number; page: n
 /** Sesión en vivo de un club (13f, RF-BC10 – RF-BC14; T309): dónde va quien dirige. */
 export type PosicionEnVivo = { page?: number; cfi?: string; fraction?: number };
 
-/** Quien tiene abierta su copia del club: si está en la sesión y si la dirige. */
-export type PresenteEnVivo = { id: string; nombre: string; desde: number; enSesion: boolean; dirige: boolean; pos?: PosicionEnVivo };
+/**
+ * Quien tiene abierta su copia del club: si está en la sesión y si la dirige. `turno` cuenta los cambios de mando
+ * (gana quien dirige con el turno más alto) y `cede` dice a quién le pasó el mando mientras esa persona lo toma.
+ */
+export type PresenteEnVivo = {
+  id: string;
+  nombre: string;
+  desde: number;
+  enSesion: boolean;
+  dirige: boolean;
+  turno: number;
+  cede?: string;
+  pos?: PosicionEnVivo;
+};

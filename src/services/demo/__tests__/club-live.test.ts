@@ -22,7 +22,7 @@ function entrar() {
 
 it('al empezar, los aceptados llegan al rato a seguirme', () => {
   const { s, ahora } = entrar();
-  s.estado({ enSesion: true, dirige: true, desde: 1 });
+  s.estado({ enSesion: true, dirige: true, desde: 1, turno: 1, nombre: 'Areli' });
   expect(ahora().map((p) => p.id)).toEqual(['yo']);
   jest.advanceTimersByTime(1300);
   expect(ahora().map((p) => [p.id, p.nombre, p.dirige])).toEqual([['yo', 'Areli', true], ['ana', 'Ana Torres', false]]);
@@ -30,17 +30,17 @@ it('al empezar, los aceptados llegan al rato a seguirme', () => {
 
 it('si le paso el mando a Ana, lo toma y se queda aunque yo salga; si dirijo y salgo, se van conmigo', () => {
   const { s, ahora } = entrar();
-  s.estado({ enSesion: true, dirige: true, desde: 1 });
+  s.estado({ enSesion: true, dirige: true, desde: 1, turno: 1, nombre: 'Areli' });
   jest.advanceTimersByTime(1300);
-  s.pasarMando('ana');
-  s.estado({ enSesion: true, dirige: false, desde: 1 });
+  s.pasarMando('ana', 2);
+  s.estado({ enSesion: true, dirige: false, desde: 1, turno: 1, nombre: 'Areli' });
   expect(ahora().find((p) => p.id === 'ana')?.dirige).toBe(true);
-  s.estado({ enSesion: false, dirige: false, desde: 1 });
+  s.estado({ enSesion: false, dirige: false, desde: 1, turno: 1, nombre: 'Areli' });
   expect(ahora().map((p) => p.id)).toEqual(['yo', 'ana']);
 
   const otra = entrar();
-  otra.s.estado({ enSesion: true, dirige: true, desde: 1 });
+  otra.s.estado({ enSesion: true, dirige: true, desde: 1, turno: 1, nombre: 'Areli' });
   jest.advanceTimersByTime(1300);
-  otra.s.estado({ enSesion: false, dirige: false, desde: 1 });
+  otra.s.estado({ enSesion: false, dirige: false, desde: 1, turno: 1, nombre: 'Areli' });
   expect(otra.ahora().map((p) => p.id)).toEqual(['yo']);
 });

@@ -899,6 +899,21 @@ Plan y decisiones en `docs/gym/AUDITORIA.md`. Cada fase cierra con typecheck, li
   con fin, queda como hueco y se recrea. Arreglo: guardar las fechas excluidas en la madre
   (equivalente a `EXDATE`) y que `materialize` las respete en los dos backends; confirmar con
   una prueba que reproduzca el caso exacto antes de tocar nada. (RF-C8) Dep: —
+- [x] T378 **Club de lectura en vivo: pasar el mando no lo pasaba, salir no se veía sin recargar, pasar hojas
+  rápido le quitaba el mando a quien dirigía y la barra tapaba la página** (prueba con dos cuentas, 30 nov 2026).
+  - **Causas:** al pasar el mando, mi "ya no dirijo" llegaba antes de que la otra persona lo tomara, y como
+    nadie lo decía, el mando volvía a quien llevaba más tiempo (yo), que lo reclamaba. Además, al cargar los
+    nombres del club el lector volvía a entrar al canal; `supabase.channel(tema)` devolvía el canal que se
+    estaba cerrando y quedaba muerto, así que lo que hacía esa persona ya no llegaba. Quien dirigía cambiaba su
+    presencia en cada hoja, y Realtime la cortaba al pasar muchas seguidas. El aviso de "está leyendo en vivo"
+    pedía el canal de avisos que la misma persona ya escuchaba, y no salía.
+  - **Arreglo:** el mando lleva un turno y quien lo pasa dice a quién (`cede`): gana el turno más alto, y
+    mientras la otra persona lo toma ya es suyo. Entrar espera a que se cierre el canal anterior y el nombre no
+    vuelve a entrar. La posición va como mucho cada 250 ms y la presencia cada 1.5 s. El aviso usa el canal
+    abierto. La barra pasa a ser una pastilla arriba a la derecha que abre una hoja con las opciones.
+  - Pruebas: `lib/library/__tests__/club-live.test.ts`, `hooks/__tests__/use-club-live.test.tsx`,
+    `services/supabase/__tests__/club-live.test.ts` y el lector. Visto en el demo (375 px y 1280 px).
+  (RF-BC10 – RF-BC14) Dep: T309
 
 ## Fase L — KAVI Library (spec 13, aprobada el 12 oct 2026)
 Se diseña y desarrolla **aparte**: el módulo vive oculto (fuera de Más y de la barra) hasta la etapa L7.

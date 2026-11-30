@@ -627,6 +627,7 @@ export const library = {
       notice: (quien: string, libro: string) => `${quien} está leyendo ${libro} en vivo`,
       enter: 'Entrar',
       people: (nombres: string) => `En la sesión: ${nombres}`,
+      options: 'Abre las opciones de la sesión en vivo',
     },
     progressAt: (pagina: number | null, porcentaje: number) => (pagina ? `Va en la p. ${pagina} · ${porcentaje} %` : `Va en el ${porcentaje} %`),
     notStarted: 'Aún no empieza',

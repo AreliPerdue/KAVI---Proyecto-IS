@@ -23,7 +23,7 @@ jest.mock('@/services/club-live', () => ({
   avisarEnVivo: (...a: unknown[]) => mockAvisar(...a),
 }));
 
-const p = (id: string, desde: number, extra: Partial<PresenteEnVivo> = {}): PresenteEnVivo => ({ id, nombre: id, desde, enSesion: true, dirige: false, ...extra });
+const p = (id: string, desde: number, extra: Partial<PresenteEnVivo> = {}): PresenteEnVivo => ({ id, nombre: id, desde, enSesion: true, dirige: false, turno: 0, ...extra });
 
 async function montar() {
   const alMover = jest.fn();
@@ -88,6 +88,55 @@ it('pasarme el mando me deja dirigiendo; señalar solo llega de quien dirige', a
   expect(alSenalar).not.toHaveBeenCalled();
   await act(async () => mockEventos?.onSenalar({ page: 3 }, 'ana'));
   expect(alSenalar).toHaveBeenCalledWith({ page: 3 });
-  await act(async () => mockEventos?.onMando('yo', 'ana'));
+  await act(async () => mockEventos?.onMando('yo', 'ana', 1));
   expect(mockEstado).toHaveBeenLastCalledWith(expect.objectContaining({ enSesion: true, dirige: true }));
+});
+
+it('al pasar el mando a Ana lo suelto con el turno siguiente y no lo vuelvo a tomar mientras ella lo toma', async () => {
+  const { result } = await montar();
+  await act(async () => result.current.empezar());
+  await act(async () => mockEventos?.onPresentes([p('yo', 1, { dirige: true, turno: 1 }), p('ana', 2)]));
+  mockEstado.mockClear();
+  await act(async () => result.current.pasarMando('ana'));
+  expect(mockMando).toHaveBeenCalledWith('ana', 2);
+  expect(mockEstado).toHaveBeenLastCalledWith(expect.objectContaining({ dirige: false, cede: 'ana', turno: 2 }));
+  // Llega mi "ya no dirijo" antes de que Ana lo diga: no lo reclamo.
+  mockEstado.mockClear();
+  await act(async () => mockEventos?.onPresentes([p('yo', 1, { turno: 2, cede: 'ana' }), p('ana', 2)]));
+  expect(result.current.lider?.id).toBe('ana');
+  expect(result.current.yoDirijo).toBe(false);
+  expect(mockEstado).not.toHaveBeenCalled();
+});
+
+it('si me pasan el mando por la presencia (sin el mensaje), lo tomo con el turno de quien me lo pasó', async () => {
+  const { result } = await montar();
+  await act(async () => mockEventos?.onPresentes([p('ana', 1, { dirige: true, turno: 1 }), p('yo', 2, { enSesion: false })]));
+  await act(async () => result.current.unirme());
+  await act(async () => mockEventos?.onPresentes([p('ana', 1, { turno: 2, cede: 'yo' }), p('yo', 2)]));
+  expect(result.current.yoDirijo).toBe(true);
+  expect(mockEstado).toHaveBeenLastCalledWith(expect.objectContaining({ dirige: true, turno: 2 }));
+});
+
+it('pasar hojas muy rápido no manda un mensaje por hoja: manda la primera y luego la última', async () => {
+  jest.useFakeTimers();
+  try {
+    const { result } = await montar();
+    await act(async () => result.current.empezar());
+    await act(async () => mockEventos?.onPresentes([p('yo', 1, { dirige: true, turno: 1 })]));
+    mockEstado.mockClear();
+    await act(async () => {
+      for (let page = 1; page <= 20; page++) result.current.moverme({ page });
+    });
+    expect(mockMover).toHaveBeenCalledTimes(1);
+    await act(async () => jest.advanceTimersByTime(300));
+    expect(mockMover).toHaveBeenCalledTimes(2);
+    expect(mockMover).toHaveBeenLastCalledWith({ page: 20 });
+    // La presencia cambia una sola vez, con la última hoja.
+    expect(mockEstado).not.toHaveBeenCalled();
+    await act(async () => jest.advanceTimersByTime(1500));
+    expect(mockEstado).toHaveBeenCalledTimes(1);
+    expect(mockEstado).toHaveBeenLastCalledWith(expect.objectContaining({ pos: { page: 20 } }));
+  } finally {
+    jest.useRealTimers();
+  }
 });
