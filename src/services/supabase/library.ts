@@ -328,7 +328,7 @@ export const supabaseLibrary: LibraryApi = {
   },
 
   async createClub(userId, input) {
-    return unwrap(
+    const club = unwrap(
       await db()
         .from('library_clubs')
         // El tipo y el tamaño los pone la base desde el libro (su huella); van solo para cumplir la tabla.
@@ -336,6 +336,14 @@ export const supabaseLibrary: LibraryApi = {
         .select('*')
         .single(),
     ) as LibraryClub;
+    // Quien lo crea también lee en una copia (T384): su libro se queda intacto. Sin copia no queda el club.
+    try {
+      await copiaDelClub(userId, club.id);
+    } catch (e) {
+      await db().from('library_clubs').delete().eq('id', club.id);
+      throw e;
+    }
+    return club;
   },
 
   async renameClub(clubId, name) {
@@ -381,43 +389,7 @@ export const supabaseLibrary: LibraryApi = {
   },
 
   async acceptClubInvite(userId, clubId) {
-    const fuente = unwrap(await db().rpc('library_club_source', { p_club: clubId })) as
-      | (LibraryClubBook & { file_path: string | null; cover_path: string | null })
-      | null;
-    if (!fuente?.file_path) throw new AuthUiError(t().errors.clubNoBook);
-    // La copia vive en mi carpeta, con el mismo nombre de archivo; la base cuida mi tope de 500 MB.
-    const id = uuidv4();
-    const nombre = (ruta: string) => ruta.split('/').pop() as string;
-    const copia = unwrap(
-      await db()
-        .from('library_items')
-        .insert({
-          id,
-          owner_id: userId,
-          family: 'book',
-          kind: fuente.kind,
-          title: fuente.title,
-          authors: fuente.authors ?? [],
-          file_size: fuente.file_size,
-          file_path: `${userId}/${id}/${nombre(fuente.file_path)}`,
-          cover_path: fuente.cover_path ? `${userId}/${id}/${nombre(fuente.cover_path)}` : null,
-          cover_color: fuente.cover_color,
-          page_count: fuente.page_count,
-          club_id: clubId,
-        })
-        .select('*')
-        .single(),
-    ) as LibraryItem;
-    try {
-      await archivos({ action: 'clubCopy', clubId, itemId: id });
-      sinError(await db().from('library_club_members').update({ status: 'accepted', item_id: id }).eq('club_id', clubId).eq('person_id', userId));
-    } catch (e) {
-      // Sin la copia completa no queda nada a medias (13f §7).
-      await archivos({ action: 'delete', itemId: id }).catch(() => undefined);
-      await db().from('library_items').delete().eq('id', id);
-      throw e;
-    }
-    return copia;
+    return copiaDelClub(userId, clubId);
   },
 
   async saveReadingSession(userId, session) {
@@ -597,6 +569,49 @@ export const supabaseLibrary: LibraryApi = {
     sinError(await db().from('library_fonts').delete().eq('id', fontId));
   },
 };
+
+/**
+ * Mi copia del libro de un club (13f, RF-BC3; T384 también para quien lo crea): una pieza nueva en mi carpeta, con
+ * el mismo nombre de archivo, que la función de archivos llena copiando el original dentro de R2. Queda en mi fila
+ * del club. Si algo falla, la copia se borra y no queda nada a medias (13f §7). La base cuida mi tope de 500 MB.
+ */
+async function copiaDelClub(userId: string, clubId: string): Promise<LibraryItem> {
+  const fuente = unwrap(await db().rpc('library_club_source', { p_club: clubId })) as
+    | (LibraryClubBook & { file_path: string | null; cover_path: string | null })
+    | null;
+  if (!fuente?.file_path) throw new AuthUiError(t().errors.clubNoBook);
+  const id = uuidv4();
+  const nombre = (ruta: string) => ruta.split('/').pop() as string;
+  const copia = unwrap(
+    await db()
+      .from('library_items')
+      .insert({
+        id,
+        owner_id: userId,
+        family: 'book',
+        kind: fuente.kind,
+        title: fuente.title,
+        authors: fuente.authors ?? [],
+        file_size: fuente.file_size,
+        file_path: `${userId}/${id}/${nombre(fuente.file_path)}`,
+        cover_path: fuente.cover_path ? `${userId}/${id}/${nombre(fuente.cover_path)}` : null,
+        cover_color: fuente.cover_color,
+        page_count: fuente.page_count,
+        club_id: clubId,
+      })
+      .select('*')
+      .single(),
+  ) as LibraryItem;
+  try {
+    await archivos({ action: 'clubCopy', clubId, itemId: id });
+    sinError(await db().from('library_club_members').update({ status: 'accepted', item_id: id }).eq('club_id', clubId).eq('person_id', userId));
+  } catch (e) {
+    await archivos({ action: 'delete', itemId: id }).catch(() => undefined);
+    await db().from('library_items').delete().eq('id', id);
+    throw e;
+  }
+  return copia;
+}
 
 /** Pide la firma de subida y manda el archivo directo a R2 con ella. */
 async function subir(

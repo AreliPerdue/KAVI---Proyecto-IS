@@ -16,6 +16,12 @@ Es la única parte de Library que se comparte, y solo con quien se invita (P4).
 
 - **RF-BC1.** Desde el menú de una pieza (13a, RF-BL15) → **"Leer en club"**: se le pone nombre (por omisión,
   el título del libro) y se eligen contactos. Solo libros PDF o EPUB; las creaciones (13e) no.
+- **RF-BC1b. Quien crea el club también lee en una copia** *(enmienda del 30 nov 2026, pedida por Areli)*. Al
+  crear el club, quien lo crea recibe una copia del libro, igual que los demás (RF-BC3): ahí anota y ve los
+  stickers, notas y cambios de los demás. **Su libro original se queda intacto** (sin la marca de club), así que
+  en su biblioteca ve los dos: el suyo y la copia con la marca de club. La copia cuenta en su espacio; si no le
+  alcanza, no se crea el club. Si la copia falla, el club se borra y no queda nada a medias. Del original se puede
+  armar otro club con otras personas; de una copia de club, no. Los clubes que ya existían no cambian.
 - **RF-BC2.** Solo se invita a **contactos aceptados** (igual que el calendario compartido, spec 06). Hasta
   **12 personas** contando a quien lo crea (C5).
 - **RF-BC3. Aceptar da una copia propia** (C4). La invitación llega a Compartido con Aceptar y Rechazar.

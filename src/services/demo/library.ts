@@ -717,6 +717,8 @@ export const demoLibrary: LibraryApi = {
     const libro = items.find((i) => i.id === input.sourceItemId && i.owner_id === userId);
     if (!libro || libro.family !== 'book' || (libro.kind !== 'pdf' && libro.kind !== 'epub') || !libro.file_size) throw new AuthUiError(t().errors.clubSource);
     if (libro.club_id) throw new AuthUiError(t().errors.clubAlready);
+    // Quien lo crea también lee en una copia (T384), que cuenta en su espacio como la de cualquier miembro.
+    revisarEspacio(userId, libro.file_size);
     const t0 = ahora();
     const club: LibraryClub = {
       id: nextId('club'),
@@ -729,8 +731,9 @@ export const demoLibrary: LibraryApi = {
       updated_at: t0,
     };
     clubes.push(club);
-    miembros.push({ club_id: club.id, person_id: userId, status: 'accepted', item_id: libro.id, shows_progress: true, invited_by: userId, created_at: t0, joined_at: t0 });
-    libro.club_id = club.id;
+    // Su libro se queda intacto: lo del club va en la copia.
+    const suCopia = copiaDeClub(libro, userId, club.id);
+    miembros.push({ club_id: club.id, person_id: userId, status: 'accepted', item_id: suCopia.id, shows_progress: true, invited_by: userId, created_at: t0, joined_at: t0 });
     emitDataChange();
     return copia(club);
   },

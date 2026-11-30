@@ -330,12 +330,16 @@ describe('club de lectura: datos (13f; T305)', () => {
     return { api, libro, club };
   }
 
-  it('crear: la huella sale del libro, quedo como anfitrión con mi libro y el libro queda en el club', async () => {
+  it('crear: la huella sale del libro y quedo como anfitrión leyendo en una copia; mi libro se queda intacto (T384)', async () => {
     const { api, libro, club } = await conClub();
     expect(club).toMatchObject({ host_id: YO, kind: 'pdf', file_size: 20 * MB, source_item_id: libro.id });
-    expect(await api.listClubMembers([club.id])).toEqual([expect.objectContaining({ person_id: YO, status: 'accepted', item_id: libro.id })]);
-    expect((await api.getItem(libro.id)).club_id).toBe(club.id);
-    await expect(api.createClub(YO, { sourceItemId: libro.id, name: 'Otro' })).rejects.toThrow(es.errors.clubAlready);
+    const [yo] = await api.listClubMembers([club.id]);
+    expect(yo).toMatchObject({ person_id: YO, status: 'accepted' });
+    expect(yo.item_id).not.toBe(libro.id);
+    expect(await api.getItem(yo.item_id as string)).toMatchObject({ club_id: club.id, title: libro.title, kind: 'pdf', file_size: 20 * MB });
+    expect((await api.getItem(libro.id)).club_id ?? null).toBeNull();
+    // De la copia del club no se arma otro club.
+    await expect(api.createClub(YO, { sourceItemId: yo.item_id as string, name: 'Otro' })).rejects.toThrow(es.errors.clubAlready);
   });
 
   it('solo se invita a contactos aceptados, con su perfil, hasta 12 personas', async () => {
@@ -350,16 +354,17 @@ describe('club de lectura: datos (13f; T305)', () => {
 
   it('las anotaciones del club solo desde una copia del club; cerrar el club deja las mías solo mías', async () => {
     const { api, libro, club } = await conClub();
-    const otro = await api.createItem(YO, { family: 'book', kind: 'pdf', title: 'Otro', file_size: MB });
-    await expect(api.saveAnnotations(YO, [{ id: 'a0', item_id: otro.id, kind: 'highlight', locator: { page: 1 }, club_id: club.id }])).rejects.toThrow();
-    await api.saveAnnotations(YO, [{ id: 'a1', item_id: libro.id, kind: 'highlight', locator: { page: 1 }, club_id: club.id }]);
-    expect((await api.listAnnotations(libro.id))[0]).toMatchObject({ club_id: club.id, author_id: YO });
+    const miCopia = (await api.listClubMembers([club.id]))[0].item_id as string;
+    await expect(api.saveAnnotations(YO, [{ id: 'a0', item_id: libro.id, kind: 'highlight', locator: { page: 1 }, club_id: club.id }])).rejects.toThrow();
+    await api.saveAnnotations(YO, [{ id: 'a1', item_id: miCopia, kind: 'highlight', locator: { page: 1 }, club_id: club.id }]);
+    expect((await api.listAnnotations(miCopia))[0]).toMatchObject({ club_id: club.id, author_id: YO });
+    expect(await api.listAnnotations(libro.id)).toEqual([]);
     await expect(api.leaveClub(club.id)).rejects.toThrow(es.errors.clubHostLeaves);
     await api.closeClub(club.id);
     // (Queda la invitación de muestra de Ana.)
     expect((await api.listClubs(YO)).map((c) => c.id)).not.toContain(club.id);
-    expect((await api.listAnnotations(libro.id))[0].club_id).toBeNull();
-    expect((await api.getItem(libro.id)).club_id).toBeNull();
+    expect((await api.listAnnotations(miCopia))[0].club_id).toBeNull();
+    expect((await api.getItem(miCopia)).club_id).toBeNull();
   });
 
   it('quien no dirige no cambia el club; mostrar mi avance se apaga', async () => {

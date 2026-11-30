@@ -1471,6 +1471,14 @@ Reemplazan L5 (13e). Un recorte es una página 1 : √2 del visor de PDF (decisi
   - App: `lib/library/club-presence.ts` (`presenciaEnPagina`, `avisoAlAlcanzar`); quien deja ver su avance pone su
     lugar en su presencia (`mostrarAvance` en `useClubLive`). Visto en el demo (375 px y 1280 px).
 
+- [x] T384 Quien crea el club también lee en una copia: su libro original se queda intacto y lo del club (stickers,
+  notas, cambios de los demás) va en la copia. (RF-BC1b, enmienda pedida por Areli el 30 nov 2026) Dep: T306
+  **Hecho (30 nov 2026):**
+  - Migración `20261130120000_library_club_host_copy.sql`: el anfitrión queda como miembro aceptado sin copia y su
+    libro ya no entra al club. Probada en PGlite (todas las migraciones desde cero y 12 casos con RLS).
+  - `createClub` hace la copia con lo mismo que aceptar (`copiaDelClub`: pieza nueva, `clubCopy` en R2 y su fila);
+    si falla, borra el club. Igual en el demo. La hoja de "Leer en club" lo explica.
+
 ### L7 · Conectar a la app
 - [x] T302 Library visible en Más y elegible para la barra; una actividad de Lectura se liga a una pieza y la
   abre donde iba. (spec 13 §4) Dep: L1 – L5, LC

@@ -52,6 +52,10 @@ function Formulario({ libro, onCrear, creando, error }: { libro: LibraryItem; on
       <AppText variant="caption" color="textSecondary">
         {c.rights}
       </AppText>
+      {/* T384: quien crea el club también lee en una copia; su libro no cambia. */}
+      <AppText variant="caption" color="textSecondary">
+        {c.hostCopy}
+      </AppText>
       {error ? <Banner tone="error" message={error} /> : null}
       <Button title={c.create} onPress={() => onCrear({ name: nombre.trim() || libro.title, invitar: elegidos })} loading={creando} disabled={!nombre.trim()} />
     </View>

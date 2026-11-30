@@ -546,6 +546,7 @@ export const library: Dictionary['library'] = {
     createTitle: 'Read as a club',
     name: 'Club name',
     rights: 'Only share books you have the right to share: each person gets a copy.',
+    hostCopy: 'You read the club in a new copy too (it uses space in your library): what anyone notes won’t touch your book.',
     invite: 'Invite',
     inviteHint: (n) => (n > 0 ? `Up to 12 people counting you: you can invite ${n} more.` : 'The club already has 12 people.'),
     noContacts: 'You have no contacts to invite yet. Add them in Shared.',

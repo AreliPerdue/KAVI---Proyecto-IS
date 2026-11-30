@@ -97,6 +97,26 @@ describe('archivos en R2', () => {
     await expect(supabaseLibrary.fileUrl('u1/l1/a.pdf')).rejects.toThrow(mensaje);
   });
 
+  it('crear un club hace la copia de quien lo crea (su libro se queda intacto); si la copia falla, el club se borra (T384)', async () => {
+    const club = { id: 'c1', host_id: 'u1' };
+    const fuente = { title: 'Rayuela', authors: [], kind: 'pdf', file_size: 3, file_path: 'u1/l1/rayuela.pdf', cover_path: null, cover_color: null, page_count: 10 };
+    mockSb.encolar({ data: club, error: null }, { data: fuente, error: null }, { data: { id: 'copia' }, error: null }, { data: null, error: null });
+    mockFetch.mockResolvedValueOnce(json(200, { copied: 1 }));
+    await expect(supabaseLibrary.createClub('u1', { sourceItemId: 'l1', name: ' Club ' })).resolves.toEqual(club);
+    expect(cuerpoDe(0)).toEqual(expect.objectContaining({ action: 'clubCopy', clubId: 'c1' }));
+    const insertos = mockSb.llamadas.filter((l) => l[0] === 'insert').map((l) => l[1] as Record<string, unknown>);
+    expect(insertos[1]).toEqual(expect.objectContaining({ owner_id: 'u1', club_id: 'c1', title: 'Rayuela', file_size: 3 }));
+    expect(insertos[1].file_path).toMatch(/^u1\/[0-9a-f-]{36}\/rayuela\.pdf$/);
+    expect(mockSb.llamadas.filter((l) => l[0] === 'update').map((l) => l[1])).toEqual([{ status: 'accepted', item_id: insertos[1].id }]);
+
+    mockSb.llamadas.length = 0;
+    mockSb.encolar({ data: club, error: null }, { data: fuente, error: null }, { data: { id: 'copia' }, error: null });
+    mockFetch.mockResolvedValueOnce(json(502, { code: 'failed' })).mockResolvedValueOnce(json(200, {}));
+    await expect(supabaseLibrary.createClub('u1', { sourceItemId: 'l1', name: 'Club' })).rejects.toThrow();
+    expect(mockSb.llamadas.filter((l) => l[0] === 'from').map((l) => l[1])).toEqual(['library_clubs', 'library_items', 'library_items', 'library_clubs']);
+    expect(mockSb.secuencia.filter((m: string) => m === 'delete')).toHaveLength(2);
+  });
+
   it('la dirección para leer la firma la función', async () => {
     mockFetch.mockResolvedValueOnce(json(200, { url: 'https://r2/leer' }));
     expect(await supabaseLibrary.fileUrl('u1/l1/a.pdf')).toBe('https://r2/leer');

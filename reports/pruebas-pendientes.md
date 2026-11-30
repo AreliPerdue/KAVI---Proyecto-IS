@@ -1047,3 +1047,9 @@ Automatizado: `app/(app)/canvas/__tests__/canvas.test.tsx` (la vista previa gana
 Automatizado: `lib/library/__tests__/canvas.test.ts` (cuántos cuadros caben, fotos guardadas). Visto en el demo.
 - [ ] (manual, teléfono) Estirar y encoger la tira con el dedo: aparecen y desaparecen cuadros del mismo tamaño; las
   fotos regresan al volver a estirarla; exportar la página y la miniatura del Journal se ven igual.
+
+## Club de lectura: quien lo crea lee en una copia (T384)
+Automatizado: `services/demo/__tests__/library.test.ts`, `services/supabase/__tests__/library.test.ts` y PGlite (12
+casos con RLS). Visto en el demo.
+- [ ] (manual, dos cuentas) Crear un club: aparece la copia con la marca de club junto al libro original; lo que la
+  otra anota sale en la copia y no en el original. Con poco espacio, no se crea el club y lo dice.

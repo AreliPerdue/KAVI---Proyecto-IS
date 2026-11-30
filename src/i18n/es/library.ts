@@ -572,6 +572,7 @@ export const library = {
     createTitle: 'Leer en club',
     name: 'Nombre del club',
     rights: 'Comparte solo libros que tengas derecho a compartir: cada persona recibe una copia.',
+    hostCopy: 'Tú también lees el club en una copia nueva (ocupa espacio en tu biblioteca): lo que anoten no toca tu libro.',
     invite: 'Invitar',
     inviteHint: (n: number) => (n > 0 ? `Hasta 12 personas contándote: puedes invitar a ${n} más.` : 'El club ya tiene 12 personas.'),
     noContacts: 'Aún no tienes contactos para invitar. Agrégalos en Compartido.',
