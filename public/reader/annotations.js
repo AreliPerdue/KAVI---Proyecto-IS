@@ -1766,7 +1766,8 @@ export function crearCapa(ctx, enviar) {
    * Un pasaje señalado por quien dirige se ilumina un momento: en PDF, sus renglones en su página; en EPUB, el
    * rango de su CFI en el capítulo cargado.
    */
-  function destello(locator) {
+  /** Dónde está en la pantalla un lugar del libro (cajas en coordenadas de la ventana): lo usan señalar y la presencia. */
+  function cajasDe(locator) {
     const cajas = [];
     const pdf = ctx.pdf();
     if (pdf && Array.isArray(locator?.rects)) {
@@ -1786,10 +1787,14 @@ export function crearCapa(ctx, enviar) {
           for (const q of rango.getClientRects()) cajas.push({ left: m.left + q.left, top: m.top + q.top, width: q.width, height: q.height });
         }
       } catch {
-        // un CFI que no está cargado: no hay qué iluminar
+        // un CFI que no está cargado: no está en la pantalla
       }
     }
-    for (const c of cajas) {
+    return cajas;
+  }
+
+  function destello(locator) {
+    for (const c of cajasDe(locator)) {
       const el = document.createElement('div');
       el.className = 'destello';
       Object.assign(el.style, { left: `${c.left - 2}px`, top: `${c.top - 2}px`, width: `${c.width + 4}px`, height: `${c.height + 4}px` });
@@ -1848,6 +1853,7 @@ export function crearCapa(ctx, enviar) {
     /** `tambien`: lo que va elegido junto (lienzo creativo, para agrupar; T351). */
     elegir: (id, tambien) => elegir(typeof id === 'string' ? id : null, false, Array.isArray(tambien) ? tambien : []),
     destello,
+    cajasDe,
     /**
      * El fondo de las páginas de un lienzo creativo (T342) y, si se da, el de cada página (`{ "3": … }`; T347). Un
      * fondo es un color `#RRGGBB` o un material del Journal `{ color, material }` (sus tapas; T346).

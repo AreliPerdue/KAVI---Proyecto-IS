@@ -84,6 +84,13 @@ describe('leerMensaje · capa de anotaciones (T286)', () => {
   });
 });
 
+describe('leerMensaje · presencia del club (T380)', () => {
+  it('a quién se ve ahora: solo ids válidos', () => {
+    expect(leerMensaje(JSON.stringify({ type: 'presenceSeen', ids: ['ana', 3, '', 'luis'] }))).toEqual({ type: 'presenceSeen', ids: ['ana', 'luis'] });
+    expect(leerMensaje(JSON.stringify({ type: 'presenceSeen' }))).toBeNull();
+  });
+});
+
 describe('posicionGuardada (RF-BL17)', () => {
   it('PDF: la página donde se quedó', () => {
     expect(posicionGuardada({ kind: 'pdf', last_position: { page: 120 }, progress: 0.3 })).toEqual({ page: 120 });

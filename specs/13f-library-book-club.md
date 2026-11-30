@@ -44,13 +44,21 @@ Es la única parte de Library que se comparte, y solo con quien se invita (P4).
 
 - **RF-BC9. Por dónde va cada quien.** En el club y en la barra de avance (RF-BR10) se ven los avatares de
   los miembros en el lugar donde van. Cada quien puede apagar que los demás vean su avance.
-- **RF-BC9b. "Aquí va Ana" en la página** *(propuesta del 30 nov 2026, pedida por Areli; falta aprobarla)*.
-  Fuera de una sesión en vivo, al llegar a la página donde va un miembro (en PDF, su página; en EPUB, la pantalla
-  que contiene su CFI), en la orilla de esa página aparece una **bolita con su inicial en su color** (el de
-  RF-S15). La primera vez que alcanzo a alguien, un aviso breve dice "Alcanzaste a Ana". Si van varios en la
-  misma página, las bolitas se enciman (hasta 3 y "+n"). Tocar la bolita dice su nombre y desde cuándo va ahí.
-  No sale de quien apagó "Que vean por dónde voy", ni la mía, ni durante una sesión en vivo. Usa el avance que ya
-  da `library_club_progress` (T308), así que no pide datos nuevos.
+- **RF-BC9b. "Aquí va Ana" en la página, como en Canva** *(aprobada el 30 nov 2026, pedida por Areli)*.
+  Fuera de una sesión en vivo, la página donde va otro miembro se marca como en Canva cuando alguien trabaja
+  en una diapositiva:
+  - **Marco y etiqueta:** la página lleva un **marco de su color** (el de RF-S15) y, en la esquina de arriba,
+    una **etiqueta con su ícono** (círculo con su inicial) y su nombre. En PDF se marca su página, la vea
+    entera o asomándose al desplazarme; en EPUB, si su lugar (CFI) está en lo que veo, se marca la pantalla.
+  - **Ahora o donde se quedó:** si tiene el libro abierto en este momento, su lugar llega en vivo (cambia al
+    pasar de página) y la etiqueta va llena de su color. Si no, se marca donde se quedó (su avance, RF-BC9) y la
+    etiqueta dice "Ana va aquí", con el color solo en el borde.
+  - **Alcanzarla:** la primera vez que llego a una página marcada al abrir el libro, un aviso breve dice
+    "Alcanzaste a Ana" (o "Ana está leyendo esta página" si la tiene abierta).
+  - **Varios:** si van varios en la misma página, el marco toma el color del primero y las etiquetas se ponen
+    una junto a otra (hasta 3 y "+n").
+  - **Privacidad:** no sale de quien apagó "Que vean por dónde voy" (tampoco su lugar en vivo), ni la mía, ni
+    mientras estoy en una sesión en vivo (ahí todos van juntos).
 - **RF-BC10. Sesión en vivo** (C1). Cualquier miembro puede empezarla; los demás reciben un aviso en la app
   ("Ana está leyendo *Rayuela* en vivo") y entran con un toque. Quien la empieza la **dirige**.
 - **RF-BC11. Seguir a quien dirige.** Al pasar de página, cambiar de capítulo o saltar, los demás llegan al

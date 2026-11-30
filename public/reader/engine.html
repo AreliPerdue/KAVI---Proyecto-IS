@@ -399,6 +399,73 @@
       body.pegando .anotacion {
         pointer-events: none !important;
       }
+      /*
+       * "Aquí va Ana", como en Canva (13f, RF-BC9b; T380): marco del color del miembro sobre la página donde va y,
+       * arriba a la derecha, su etiqueta: llena de su color si tiene el libro abierto ahora, con borde si es donde se
+       * quedó. No recibe toques: se sigue leyendo, seleccionando y pasando de hoja igual.
+       */
+      .presencia {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+        border: 3px solid var(--presencia);
+        border-radius: 3px;
+      }
+      .presencia.presencia-pantalla {
+        position: fixed;
+        inset: var(--reserva-arriba, 0px) 0 var(--reserva-abajo, 0px);
+        z-index: 44;
+      }
+      .presencia-etiquetas {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        display: flex;
+        gap: 4px;
+      }
+      .presencia-etiqueta {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        max-width: 180px;
+        padding: 3px 10px 3px 3px;
+        border: 2px solid var(--presencia);
+        border-radius: 999px;
+        background: #ffffff;
+        color: #131313;
+        font: 600 12px/18px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+      }
+      .presencia-etiqueta.en-vivo {
+        background: var(--presencia);
+        color: var(--presencia-tinta);
+      }
+      .presencia-icono {
+        flex: none;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--presencia);
+        color: var(--presencia-tinta);
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .presencia-etiqueta.en-vivo .presencia-icono {
+        box-shadow: 0 0 0 2px #ffffff;
+      }
+      .presencia-nombre {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .presencia-mas {
+        padding: 3px 10px;
+        border-color: #d4d4d4;
+      }
       #epub {
         position: absolute;
         inset: 0;

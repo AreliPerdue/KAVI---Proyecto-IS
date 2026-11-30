@@ -1451,8 +1451,14 @@ Reemplazan L5 (13e). Un recorte es una página 1 : √2 del visor de PDF (decisi
   - Motor: `flash` destella lo señalado. Lector: "Leer en vivo", `ClubLiveBar`, "Señalar" en la selección.
   - Aviso con "Entrar" en toda la app (`useClubLiveNotices`).
 
-- [ ] T380 "Aquí va Ana": la bolita del miembro en la página donde va, y "Alcanzaste a Ana" la primera vez que lo
-  alcanzo, fuera de la sesión en vivo. (RF-BC9b, propuesta del 30 nov 2026; falta aprobarla) Dep: T308
+- [x] T380 "Aquí va Ana" como en Canva: marco del color del miembro en la página donde va, etiqueta con su ícono y
+  nombre (en vivo si tiene el libro abierto, si no donde se quedó) y "Alcanzaste a Ana" la primera vez, fuera de
+  la sesión en vivo. (RF-BC9b, aprobada el 30 nov 2026) Dep: T308, T378
+  **Hecho (30 nov 2026):**
+  - Motor: `public/reader/presence.js` (mensaje `presence`, avisa `presenceSeen`); `cajasDe` sale de la capa de
+    anotaciones para el EPUB. Se vuelve a marcar al moverse y al terminar de pintar una página.
+  - App: `lib/library/club-presence.ts` (`presenciaEnPagina`, `avisoAlAlcanzar`); quien deja ver su avance pone su
+    lugar en su presencia (`mostrarAvance` en `useClubLive`). Visto en el demo (375 px y 1280 px).
 
 ### L7 · Conectar a la app
 - [x] T302 Library visible en Más y elegible para la barra; una actividad de Lectura se liga a una pieza y la

@@ -8,10 +8,11 @@
  * App → motor: `open`, `openBegin` / `openChunk` / `openEnd`, `openCanvas` (lienzo creativo, T351), `goTo`, `mode`, `turn`, `theme`, `search`,
  * `searchStep`, `searchClear`, `cover`, y de la capa de anotaciones (T286) `annotations`, `tool`, `select`,
  * `clearSelection`; de la letra y el zoom (T288) `text` y `zoom`; el fragmento de imagen (T317) `clipTool`; el
- * lápiz (T291) `pen`; señalar en una sesión en vivo del club (T309) `flash`.
+ * lápiz (T291) `pen`; señalar en una sesión en vivo del club (T309) `flash`; dónde va cada miembro del club
+ * (T380) `presence`.
  * Motor → app: `ready`, `opened`, `position`, `search`, `tap`, `cover`, `error`; `place`, `select`,
  * `move`, `edit`, `selection` (ver `annotations.js`); `zoom` y `textSize` (T288); `activity` (T318); `clip`
- * (ver `clip.js`, T317); `ink` e `inkChange` (ver `ink.js`, T291).
+ * (ver `clip.js`, T317); `ink` e `inkChange` (ver `ink.js`, T291); `presenceSeen` (ver `presence.js`, T380).
  *
  * Zoom y letra (13c, RF-BH1 – RF-BH3; T288): en PDF se acerca con pellizco o Ctrl/⌘ y la rueda (la página se
  * vuelve a pintar a ese tamaño, nítida); doble toque o "Ajustar" vuelve a la página entera. En EPUB el
@@ -34,6 +35,7 @@ import { pdfEnBlanco } from './blank.js';
 import { exportarPagina } from './export.js';
 import { crearRecortador } from './clip.js';
 import { crearLapiz } from './ink.js';
+import { crearPresencia } from './presence.js';
 import { buscarEnPedazos } from './text-search.js';
 import { caraDeLetra, estilosDeTexto, familiaDe, letraValida, tamanoValido } from './text.js';
 import { cargarLetrasDeLienzo } from './canvas-fonts.js';
@@ -49,9 +51,14 @@ void cargarLetrasDeLienzo(VENDOR);
 
 /** Al moverse en el libro, lo que el lápiz tenía pendiente se guarda donde se dibujó (T291). */
 let alMoverseElLibro = () => {};
+/** Y la página donde va cada miembro del club se vuelve a marcar (T380). */
+let marcarPresencia = () => {};
 
 function enviar(mensaje) {
-  if (mensaje.type === 'position') alMoverseElLibro();
+  if (mensaje.type === 'position') {
+    alMoverseElLibro();
+    marcarPresencia();
+  }
   const texto = JSON.stringify(mensaje);
   if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(texto);
   else if (window.parent !== window) window.parent.postMessage({ kaviReader: texto }, location.origin);
@@ -160,6 +167,8 @@ async function atender(m) {
       return lapiz.deshacer();
     case 'flash':
       return anotaciones.destello(m.locator);
+    case 'presence':
+      return presencia.poner(m.items);
     case 'write':
       return anotaciones.escribir(m.id);
     case 'select':
@@ -215,6 +224,10 @@ const anotaciones = crearCapa(
   },
   enviar,
 );
+
+/** Dónde va cada miembro del club, como en Canva (13f, RF-BC9b; T380). */
+const presencia = crearPresencia({ pdf: () => pdf, epub: () => epub, cajasDe: (l) => anotaciones.cajasDe(l) }, enviar);
+marcarPresencia = presencia.aplicar;
 
 /** El fragmento de imagen (13c, RF-BH20; T317). */
 const recortador = crearRecortador({ pdf: () => pdf, epub: () => epub }, enviar);
@@ -509,7 +522,9 @@ async function pintar(n) {
   const texto = new lib.TextLayer({ textContentSource: pagina.streamTextContent(), container: capa, viewport: vista });
   estado.capa = texto;
   await texto.render().catch(() => undefined);
-  if (!estado.cancelado) marcarPagina(n);
+  if (estado.cancelado) return;
+  marcarPagina(n);
+  marcarPresencia();
 }
 
 function despintar(n) {
@@ -878,6 +893,7 @@ function capaDelLibroPdf(n, div, rect) {
     void textoDeHoja(n, hoja, rect);
   }
   anotaciones.pintarPaginaPdf(n, hoja, { enLibro: true });
+  marcarPresencia();
 }
 
 async function textoDeHoja(n, hoja, rect) {

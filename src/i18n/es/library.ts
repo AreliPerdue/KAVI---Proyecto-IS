@@ -629,6 +629,12 @@ export const library = {
       people: (nombres: string) => `En la sesión: ${nombres}`,
       options: 'Abre las opciones de la sesión en vivo',
     },
+    /** "Aquí va Ana" en la página, como en Canva (RF-BC9b; T380). */
+    presence: {
+      here: (nombre: string) => `${nombre} va aquí`,
+      caughtUp: (nombre: string) => `Alcanzaste a ${nombre}`,
+      readingHere: (nombre: string) => `${nombre} está leyendo esta página`,
+    },
     progressAt: (pagina: number | null, porcentaje: number) => (pagina ? `Va en la p. ${pagina} · ${porcentaje} %` : `Va en el ${porcentaje} %`),
     notStarted: 'Aún no empieza',
     finished: 'Ya lo terminó',

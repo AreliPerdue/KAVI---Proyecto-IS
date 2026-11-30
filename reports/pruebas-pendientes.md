@@ -1029,3 +1029,11 @@ de cada estilo en grande.
 En "Nuevo recorte" y "Nueva página", las plantillas iban en filas que se deslizan de lado: en la computadora solo se
 veían las primeras cuatro y las demás parecían no estar. Ahora van en cuadrícula. Visto en el demo web.
 - [ ] (manual, teléfono) Que la hoja se deje bajar hasta "Mis plantillas" con todas las miniaturas.
+
+## Club de lectura: "Aquí va Ana" como en Canva (T380)
+Automatizado: `lib/library/__tests__/club-presence.test.ts`, `hooks/__tests__/use-club-live.test.tsx` y
+`lib/library/__tests__/reader-protocol.test.ts`. Visto en el demo (375 px y 1280 px): marco y "Ana va aquí".
+- [ ] (manual, dos cuentas) Con el libro abierto en las dos, la página de la otra lleva su marco y su etiqueta llena,
+  y se mueve cuando pasa de página (en uno o dos segundos). Al cerrar el libro, queda "va aquí" donde se quedó.
+- [ ] (manual) Al llegar a su página sale "Alcanzaste a…" una sola vez; al apagar "Que vean por dónde voy" su marca
+  desaparece; en la sesión en vivo no hay marcas. EPUB y libro real también.

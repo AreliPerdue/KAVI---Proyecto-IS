@@ -18,17 +18,22 @@ type Mio = Omit<MiEstadoEnVivo, 'nombre' | 'pos'>;
  * La sesión en vivo del club mientras se lee su copia (spec 13f, RF-BC10 – RF-BC14; T309). Al abrir la copia se
  * entra al canal (se ve quién está); empezar o unirse es aparte. Quien dirige manda su lugar y lo que señala;
  * quien sigue llega ahí (`alMover`, `alSenalar`). Soltarse deja de moverse con quien dirige.
+ *
+ * Fuera de la sesión, quien deja ver por dónde va (`mostrarAvance`) también deja su lugar en su presencia: así
+ * los demás marcan en vivo la página donde va, como en Canva (RF-BC9b; T380).
  */
 export function useClubLive({
   clubId,
   yo,
   libro,
+  mostrarAvance = false,
   alMover,
   alSenalar,
 }: {
   clubId: string | null;
   yo: { id: string; nombre: string } | null;
   libro: string;
+  mostrarAvance?: boolean;
   alMover: (pos: PosicionEnVivo) => void;
   alSenalar: (locator: LibraryLocator) => void;
 }) {
@@ -44,6 +49,7 @@ export function useClubLive({
   const mandada = useRef(0);
   const yoNombre = yo?.nombre ?? '';
   const nombre = useRef(yoNombre);
+  const mostrar = useRef(mostrarAvance);
   // Lo que cambia sin volver a entrar al canal: quién dirige ahora, si sigo, y a qué llamar.
   const vivo = useRef({ enSesion, siguiendo, liderId: null as string | null, presentes, alMover, alSenalar });
   const lider = quienDirige(presentes);
@@ -56,8 +62,15 @@ export function useClubLive({
   const decir = useCallback((cambios: Partial<Mio>) => {
     mio.current = { ...mio.current, ...cambios };
     const m = mio.current;
-    sesion.current?.estado({ ...m, nombre: nombre.current, ...(m.dirige && ultima.current ? { pos: ultima.current } : {}) });
+    const lugar = m.dirige || mostrar.current ? ultima.current : null;
+    sesion.current?.estado({ ...m, nombre: nombre.current, ...(lugar ? { pos: lugar } : {}) });
   }, []);
+
+  // Apagar "Que vean por dónde voy" quita mi lugar de la presencia en el acto (y prenderlo lo pone).
+  useEffect(() => {
+    mostrar.current = mostrarAvance;
+    decir({});
+  }, [mostrarAvance, decir]);
 
   // El nombre no entra a las dependencias: cambiarlo (llega cuando cargan los miembros) no debe volver a entrar.
   const yoId = yo?.id ?? null;
@@ -136,24 +149,27 @@ export function useClubLive({
   /**
    * Quien dirige avisa dónde va cada vez que se mueve (como mucho cada `PAUSA_MOVER_MS`, y siempre la última).
    * Además lo deja en su presencia, sin prisa: así quien se une o vuelve a seguir llega ahí sin esperar al
-   * siguiente cambio de página, sin cambiar la presencia en cada hoja.
+   * siguiente cambio de página, sin cambiar la presencia en cada hoja. Quien no dirige pero deja ver su avance
+   * también lo deja en su presencia (RF-BC9b).
    */
   const moverme = useCallback(
     (pos: PosicionEnVivo | null) => {
-      if (!pos || !yoDirijo || mismoLugar(pos, ultima.current)) return;
+      if (!pos || mismoLugar(pos, ultima.current)) return;
       ultima.current = pos;
-      const mandar = () => {
-        porMandar.current = null;
-        mandada.current = Date.now();
-        if (ultima.current) sesion.current?.mover(ultima.current);
-      };
-      const falta = mandada.current + PAUSA_MOVER_MS - Date.now();
-      if (falta <= 0) mandar();
-      else porMandar.current ??= setTimeout(mandar, falta);
+      if (yoDirijo) {
+        const mandar = () => {
+          porMandar.current = null;
+          mandada.current = Date.now();
+          if (ultima.current) sesion.current?.mover(ultima.current);
+        };
+        const falta = mandada.current + PAUSA_MOVER_MS - Date.now();
+        if (falta <= 0) mandar();
+        else porMandar.current ??= setTimeout(mandar, falta);
+      } else if (!mostrar.current) return;
       if (pendiente.current) return;
       pendiente.current = setTimeout(() => {
         pendiente.current = null;
-        if (mio.current.dirige) decir({});
+        if (mio.current.dirige || mostrar.current) decir({});
       }, PAUSA_POSICION_MS);
     },
     [yoDirijo, decir],

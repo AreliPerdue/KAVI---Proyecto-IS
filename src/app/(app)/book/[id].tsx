@@ -79,6 +79,7 @@ import {
 } from '@/lib/library/annotations';
 import {
   type AnotacionEnMotor,
+  type PresenciaEnMotor,
   cambioDePosicion,
   type CodigoDeError,
   type FondoDePagina,
@@ -92,6 +93,7 @@ import { lapizParaMotor, trazosDe } from '@/lib/library/ink';
 import { alFinal, alInicio, plantillasVigentes } from '@/lib/library/cards';
 import { autoresDelClub, autoria, conCapaDelClub, esDeOtroEnElClub, esMia } from '@/lib/library/club-annotations';
 import { posicionParaSeguir } from '@/lib/library/club-live';
+import { avisoAlAlcanzar, presenciaEnPagina } from '@/lib/library/club-presence';
 import { FORMA_POR_OMISION, type FormaDeLeer } from '@/lib/library/reading-mode';
 import { coloresDe } from '@/lib/library/reader-theme';
 import { fuenteDeSticker, partesDeSticker } from '@/lib/library/sticker-packs';
@@ -213,6 +215,8 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
     clubId,
     yo: userId && clubId ? { id: userId, nombre: clubes.members.find((m) => m.club_id === clubId && m.person_id === userId)?.profile?.display_name ?? '' } : null,
     libro: item.data?.title ?? '',
+    // Mi lugar en vivo para el "Aquí va" de los demás (RF-BC9b), solo si dejo ver por dónde voy.
+    mostrarAvance: clubes.members.find((m) => m.club_id === clubId && m.person_id === userId)?.shows_progress === true,
     alMover: (pos) => motor.current?.send({ type: 'goTo', ...pos }),
     alSenalar: (locator) => motor.current?.send({ type: 'flash', locator }),
   });
@@ -231,6 +235,31 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
     () => autoresDelClub(clubId ? miembrosDelClub.filter((m) => m.club_id === clubId) : [], coloresDePersonas, sinNombre),
     [clubId, miembrosDelClub, coloresDePersonas, sinNombre],
   );
+  // "Aquí va Ana" en la página, como en Canva (RF-BC9b; T380): fuera de la sesión en vivo, la página donde va cada
+  // quien lleva su marco y su etiqueta. Se manda al motor solo si cambió.
+  const tp = tx.library.clubs.presence;
+  const enPagina =
+    clubId && !vivo.enSesion
+      ? presenciaEnPagina({
+          yo: userId,
+          esEpub: item.data?.kind === 'epub',
+          presentes: vivo.presentes,
+          avance: avanceDelClub.data ?? [],
+          miembros: miembrosDelClub.filter((m) => m.club_id === clubId),
+          autores,
+          textos: tp,
+        })
+      : [];
+  const clavePresencia = JSON.stringify(enPagina);
+  useEffect(() => {
+    if (abierto) motor.current?.send({ type: 'presence', items: JSON.parse(clavePresencia) as PresenciaEnMotor[] });
+  }, [abierto, clavePresencia]);
+  // A quién ya le dije "Alcanzaste a…" desde que abrí el libro.
+  const saludados = useRef<Set<string>>(new Set());
+  const presenciaActual = useRef(enPagina);
+  useEffect(() => {
+    presenciaActual.current = enPagina;
+  });
   const [herramienta, setHerramienta] = useState<Herramienta>(null);
   const [seleccionId, setSeleccionId] = useState<string | null>(null);
   // De qué pegado se elige el color (T289); y la imagen lista para pegar, que espera el toque en la página.
@@ -495,6 +524,12 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
         setCopiable(m.copiable !== false);
         setIdiomaLibro(m.lang ?? null);
         return;
+      case 'presenceSeen': {
+        const r = avisoAlAlcanzar(m.ids, saludados.current, presenciaActual.current, autores, tp);
+        saludados.current = r.saludados;
+        if (r.mensaje) avisar({ message: r.mensaje });
+        return;
+      }
       case 'position': {
         setPosicion(m);
         // Si dirijo la sesión en vivo, los demás vienen conmigo (T309).

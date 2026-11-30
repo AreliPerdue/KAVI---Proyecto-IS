@@ -115,6 +115,12 @@ export type FondoDePagina =
   | string
   | { color: string; material: MaterialDeFondo; inner?: { color: string; material: MaterialDeFondo; hinge: 'left' | 'right' } };
 
+/**
+ * Un miembro del club en la página donde va (RF-BC9b; T380). `live`: tiene el libro abierto ahora (etiqueta llena
+ * de su color); si no, es donde se quedó. `ink`: el color del texto sobre su color. `label` ya viene traducido.
+ */
+export type PresenciaEnMotor = { id: string; color: string; ink: string; initial: string; label: string; live: boolean; page?: number; cfi?: string };
+
 export type MensajeAlMotor =
   | { type: 'open'; format: 'pdf' | 'epub'; url: string; position?: Posicion; mode?: FormaDeLeer }
   /**
@@ -171,6 +177,8 @@ export type MensajeAlMotor =
   | { type: 'penUndo' }
   /** Iluminar un momento un pasaje señalado en una sesión en vivo del club (13f, RF-BC13; T309). */
   | { type: 'flash'; locator: LibraryLocator }
+  /** Dónde va cada miembro del club, para marcar su página como en Canva (13f, RF-BC9b; T380). */
+  | { type: 'presence'; items: PresenciaEnMotor[] }
   /** Todo lo que se pinta encima de las páginas, ya en orden de capa (13c, RF-BH16; T286). */
   | { type: 'annotations'; items: AnotacionEnMotor[] }
   /**
@@ -254,6 +262,8 @@ export type MensajeDelMotor =
   | { type: 'activity' }
   /** En EPUB, el pellizco pidió otro tamaño de letra; la app lo guarda y lo manda de vuelta. */
   | { type: 'textSize'; size: number }
+  /** A qué miembros del club se ve ahora en la pantalla (su página está a la vista; T380). */
+  | { type: 'presenceSeen'; ids: string[] }
   | { type: 'error'; code: CodigoDeError; message?: string };
 
 const CODIGOS: readonly CodigoDeError[] = ['password', 'damaged', 'network', 'unknown'];
@@ -299,6 +309,8 @@ export function leerMensaje(crudo: unknown): MensajeDelMotor | null {
       return numero(m.count) && numero(m.index) ? { type: 'search', count: m.count, index: m.index, searching: m.searching === true } : null;
     case 'tap':
       return { type: 'tap' };
+    case 'presenceSeen':
+      return Array.isArray(m.ids) ? { type: 'presenceSeen', ids: m.ids.filter(esId).slice(0, 20) } : null;
     case 'activity':
       return { type: 'activity' };
     case 'place': {

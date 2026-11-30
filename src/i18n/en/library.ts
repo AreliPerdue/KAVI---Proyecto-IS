@@ -603,6 +603,11 @@ export const library: Dictionary['library'] = {
       people: (nombres) => `In the session: ${nombres}`,
       options: 'Opens the live session options',
     },
+    presence: {
+      here: (nombre) => `${nombre} left off here`,
+      caughtUp: (nombre) => `You caught up with ${nombre}`,
+      readingHere: (nombre) => `${nombre} is reading this page`,
+    },
     progressAt: (pagina, porcentaje) => (pagina ? `On p. ${pagina} · ${porcentaje}%` : `At ${porcentaje}%`),
     notStarted: 'Hasn’t started yet',
     finished: 'Finished it',

@@ -25,10 +25,10 @@ jest.mock('@/services/club-live', () => ({
 
 const p = (id: string, desde: number, extra: Partial<PresenteEnVivo> = {}): PresenteEnVivo => ({ id, nombre: id, desde, enSesion: true, dirige: false, turno: 0, ...extra });
 
-async function montar() {
+async function montar(mostrarAvance = false) {
   const alMover = jest.fn();
   const alSenalar = jest.fn();
-  const r = await renderHook(() => useClubLive({ clubId: 'c1', yo: { id: 'yo', nombre: 'Areli' }, libro: 'Rayuela', alMover, alSenalar }));
+  const r = await renderHook(() => useClubLive({ clubId: 'c1', yo: { id: 'yo', nombre: 'Areli' }, libro: 'Rayuela', mostrarAvance, alMover, alSenalar }));
   return { ...r, alMover, alSenalar };
 }
 
@@ -136,6 +136,27 @@ it('pasar hojas muy rápido no manda un mensaje por hoja: manda la primera y lue
     await act(async () => jest.advanceTimersByTime(1500));
     expect(mockEstado).toHaveBeenCalledTimes(1);
     expect(mockEstado).toHaveBeenLastCalledWith(expect.objectContaining({ pos: { page: 20 } }));
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it('fuera de la sesión, si dejo ver por dónde voy, dejo mi lugar en la presencia (sin mandarlo a nadie); si no, no', async () => {
+  jest.useFakeTimers();
+  try {
+    const conAvance = await montar(true);
+    mockEstado.mockClear();
+    await act(async () => conAvance.result.current.moverme({ page: 8 }));
+    await act(async () => jest.advanceTimersByTime(1500));
+    expect(mockMover).not.toHaveBeenCalled();
+    expect(mockEstado).toHaveBeenLastCalledWith(expect.objectContaining({ enSesion: false, pos: { page: 8 } }));
+    conAvance.unmount();
+
+    const sinAvance = await montar(false);
+    mockEstado.mockClear();
+    await act(async () => sinAvance.result.current.moverme({ page: 8 }));
+    await act(async () => jest.advanceTimersByTime(1500));
+    expect(mockEstado).not.toHaveBeenCalled();
   } finally {
     jest.useRealTimers();
   }
