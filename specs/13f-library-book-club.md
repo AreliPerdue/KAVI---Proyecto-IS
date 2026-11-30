@@ -44,6 +44,13 @@ Es la única parte de Library que se comparte, y solo con quien se invita (P4).
 
 - **RF-BC9. Por dónde va cada quien.** En el club y en la barra de avance (RF-BR10) se ven los avatares de
   los miembros en el lugar donde van. Cada quien puede apagar que los demás vean su avance.
+- **RF-BC9b. "Aquí va Ana" en la página** *(propuesta del 30 nov 2026, pedida por Areli; falta aprobarla)*.
+  Fuera de una sesión en vivo, al llegar a la página donde va un miembro (en PDF, su página; en EPUB, la pantalla
+  que contiene su CFI), en la orilla de esa página aparece una **bolita con su inicial en su color** (el de
+  RF-S15). La primera vez que alcanzo a alguien, un aviso breve dice "Alcanzaste a Ana". Si van varios en la
+  misma página, las bolitas se enciman (hasta 3 y "+n"). Tocar la bolita dice su nombre y desde cuándo va ahí.
+  No sale de quien apagó "Que vean por dónde voy", ni la mía, ni durante una sesión en vivo. Usa el avance que ya
+  da `library_club_progress` (T308), así que no pide datos nuevos.
 - **RF-BC10. Sesión en vivo** (C1). Cualquier miembro puede empezarla; los demás reciben un aviso en la app
   ("Ana está leyendo *Rayuela* en vivo") y entran con un toque. Quien la empieza la **dirige**.
 - **RF-BC11. Seguir a quien dirige.** Al pasar de página, cambiar de capítulo o saltar, los demás llegan al

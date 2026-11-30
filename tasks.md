@@ -1448,6 +1448,9 @@ Reemplazan L5 (13e). Un recorte es una página 1 : √2 del visor de PDF (decisi
   - Motor: `flash` destella lo señalado. Lector: "Leer en vivo", `ClubLiveBar`, "Señalar" en la selección.
   - Aviso con "Entrar" en toda la app (`useClubLiveNotices`).
 
+- [ ] T380 "Aquí va Ana": la bolita del miembro en la página donde va, y "Alcanzaste a Ana" la primera vez que lo
+  alcanzo, fuera de la sesión en vivo. (RF-BC9b, propuesta del 30 nov 2026; falta aprobarla) Dep: T308
+
 ### L7 · Conectar a la app
 - [x] T302 Library visible en Más y elegible para la barra; una actividad de Lectura se liga a una pieza y la
   abre donde iba. (spec 13 §4) Dep: L1 – L5, LC
