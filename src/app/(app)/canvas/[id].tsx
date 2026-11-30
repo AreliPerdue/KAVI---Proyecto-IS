@@ -88,6 +88,7 @@ import {
   duplicar,
   type ElementoDeLienzo,
   FOTOS_DE_POLAROID,
+  fotosDePolaroid,
   type LibroEnLienzo,
   mover,
   MUESTRA_SIN_COLOR,
@@ -570,7 +571,7 @@ export default function CanvasScreen() {
 
   /** Una polaroid de una foto la recibe directo; de varias, primero se elige el hueco. */
   const pedirFoto = (e: ElementoDeLienzo) => {
-    if (FOTOS_DE_POLAROID[e.content.variant ?? 'classic'] > 1) setHuecoPara(e.id);
+    if (fotosDePolaroid(e.content.variant, e.ar) > 1) setHuecoPara(e.id);
     else buscarImagen({ polaroid: e.id, hueco: 0 });
   };
 
@@ -581,7 +582,8 @@ export default function CanvasScreen() {
     const fotoId = uuidv4();
     const ruta = `${userId}/${item}/anotaciones/${fotoId}.jpg`;
     const antes = e.content.paths ?? [];
-    const paths = Array.from({ length: FOTOS_DE_POLAROID[e.content.variant ?? 'classic'] }, (_, i) => (i === hueco ? ruta : (antes[i] ?? '')));
+    // En la tira de película se conservan las fotos de los cuadros que ahora no caben (T383).
+    const paths = Array.from({ length: Math.max(fotosDePolaroid(e.content.variant, e.ar), antes.length) }, (_, i) => (i === hueco ? ruta : (antes[i] ?? '')));
     setVistasPrevias((v) => new Map(v).set(ruta, imagen.vistaPrevia));
     aplicar((d) => cambiar(d, elId, { content: { paths } }));
     if (antes[hueco]) limpiarImagenes(item, id, archivosDeImagenes([{ ...e, content: { ...e.content, paths: [antes[hueco]] } }]));
@@ -594,7 +596,8 @@ export default function CanvasScreen() {
   const cambiarPolaroid = (variant: VarianteDePolaroid) => {
     setPolaroidPara(null);
     if (!elegido || elegido.type !== 'polaroid') return;
-    const sobran = (elegido.content.paths ?? []).slice(FOTOS_DE_POLAROID[variant]).filter(Boolean);
+    // A la tira de película le caben todas (hasta 12): no sobra ninguna.
+    const sobran = variant === 'film' ? [] : (elegido.content.paths ?? []).slice(FOTOS_DE_POLAROID[variant]).filter(Boolean);
     aplicar((d) => cambiar(d, elegido.id, { ar: PROPORCION_DE_POLAROID[variant], content: { variant } }));
     limpiarImagenes(item, id, archivosDeImagenes([{ ...elegido, content: { ...elegido.content, paths: sobran } }]));
   };
@@ -680,6 +683,9 @@ export default function CanvasScreen() {
     );
   }
 
+  // A qué hueco va la foto: los de la polaroid elegida (en la tira de película, los cuadros que caben; T383).
+  const polaroidDelHueco = doc.elements.find((e) => e.id === huecoPara);
+  const fotosDeHueco = polaroidDelHueco ? fotosDePolaroid(polaroidDelHueco.content.variant, polaroidDelHueco.ar) : 0;
   const tituloVisible = cara ? `${tj.faces[cara]} · ${journal.data?.title ?? ''}` : editor.titulo || c.untitled;
   const aviso = exportando ? c.exporting : herramienta === 'textbox' ? a.textboxOn : herramienta === 'image' ? a.imageOn : herramienta === 'sticker' ? a.stickerOn : herramienta === 'shape' ? c.shapeOn : herramienta ? c.placeOn : null;
 
@@ -1298,7 +1304,7 @@ export default function CanvasScreen() {
         />
       </Sheet>
       <Sheet visible={huecoPara !== null} onClose={() => setHuecoPara(null)} title={c.photoTitle}>
-        {Array.from({ length: FOTOS_DE_POLAROID[(doc.elements.find((e) => e.id === huecoPara)?.content.variant ?? 'classic') as VarianteDePolaroid] }, (_, i) => (
+        {Array.from({ length: fotosDeHueco }, (_, i) => (
           <ActionRow
             key={i}
             icon={icono(Camera)}

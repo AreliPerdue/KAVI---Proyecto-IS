@@ -2,6 +2,8 @@
 import {
   aMotor,
   LIBRO_POR_ELEGIR,
+  MAX_CUADROS_DE_PELICULA,
+  PROPORCION_DE_POLAROID,
   agregar,
   archivosDeImagenes,
   agrupar,
@@ -13,9 +15,11 @@ import {
   colorDeTratamiento,
   conSentido,
   conSuGrupo,
+  cuadrosDePelicula,
   desagrupar,
   documentoValido,
   fechaLegible,
+  fotosDePolaroid,
   DOCUMENTO_VACIO,
   duplicar,
   type ElementoDeLienzo,
@@ -159,10 +163,26 @@ describe('C2: fondo y estilo (RF-CC9, RF-CC12; T342)', () => {
 
 describe('C3: módulos (RF-CC14; T343)', () => {
   it('una polaroid tiene tantos huecos como su variante, y su pie corto', () => {
-    const [p] = documentoValido({ elements: [{ id: 'p', type: 'polaroid', content: { variant: 'film', paths: ['a.jpg'], text: 'x'.repeat(200) } }] }).elements;
-    expect(p.content).toEqual({ variant: 'film', paths: ['a.jpg', '', ''], text: 'x'.repeat(80) });
+    const [p] = documentoValido({ elements: [{ id: 'p', type: 'polaroid', content: { variant: 'double', paths: ['a.jpg'], text: 'x'.repeat(200) } }] }).elements;
+    expect(p.content).toEqual({ variant: 'double', paths: ['a.jpg', ''], text: 'x'.repeat(80) });
     const [q] = documentoValido({ elements: [{ id: 'q', type: 'polaroid', content: { variant: 'gigante', paths: ['a', 'b'] } }] }).elements;
     expect(q.content).toEqual({ variant: 'classic', paths: ['a'], text: '' });
+  });
+
+  it('tira de película (T383): al estirarla caben más cuadros del mismo tamaño, acostada también; guarda hasta 12 fotos', () => {
+    expect(cuadrosDePelicula(PROPORCION_DE_POLAROID.film)).toBe(3);
+    expect(cuadrosDePelicula(2.6)).toBe(4);
+    expect(cuadrosDePelicula(5)).toBe(7);
+    expect(cuadrosDePelicula(0.6)).toBe(1);
+    expect(cuadrosDePelicula(0.2)).toBe(5);
+    expect(cuadrosDePelicula(100)).toBe(MAX_CUADROS_DE_PELICULA);
+    expect(fotosDePolaroid('double', 5)).toBe(2);
+    const muchas = Array.from({ length: 14 }, (_, i) => `f${i}.jpg`);
+    const [p] = documentoValido({ elements: [{ id: 'p', type: 'polaroid', content: { variant: 'film', paths: muchas } }] }).elements;
+    expect(p.content.paths).toHaveLength(12);
+    // Al motor va una foto por cuadro que cabe; las de los cuadros ocultos se conservan en el documento.
+    const tira = agregar(DOCUMENTO_VACIO, { ...el('t'), type: 'polaroid', ar: 2.6, content: { variant: 'film', paths: ['a', '', '', '', 'e'] } });
+    expect(aMotor(tira, { imagenes: new Map([['a', 'A'], ['e', 'E']]) })[0].content).toMatchObject({ srcs: ['A', '', '', ''] });
   });
 
   it('la calificación va de medio en medio (estrellas, corazones) o de uno en uno (número), en su rango', () => {

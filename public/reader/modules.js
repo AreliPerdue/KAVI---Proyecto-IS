@@ -75,24 +75,7 @@ function polaroid(el, a) {
   el.setAttribute('aria-label', texto ? `Polaroid: ${texto}` : 'Polaroid');
 
   if (variante === 'film') {
-    // Tira de película: tres cuadros en negro con sus perforaciones a los lados.
-    const fondo = esColor(c.color) ? c.color : PELICULA;
-    const tira = caja({
-      position: 'absolute',
-      inset: '0',
-      background: fondo,
-      padding: '7cqw 14cqw',
-      display: 'flex',
-      flexDirection: 'column',
-      justifyContent: 'space-between',
-      backgroundImage:
-        'repeating-linear-gradient(to bottom, transparent 0 3cqw, rgb(255 255 255 / 0.85) 3cqw 7cqw, transparent 7cqw 10cqw), repeating-linear-gradient(to bottom, transparent 0 3cqw, rgb(255 255 255 / 0.85) 3cqw 7cqw, transparent 7cqw 10cqw)',
-      backgroundSize: '5cqw 100%, 5cqw 100%',
-      backgroundPosition: '4.5cqw 0, calc(100% - 4.5cqw) 0',
-      backgroundRepeat: 'repeat-y',
-    });
-    for (let i = 0; i < 3; i++) tira.append(foto(srcs[i], 0.78));
-    el.append(tira);
+    pelicula(el, a, c, srcs);
     return;
   }
 
@@ -137,6 +120,61 @@ function polaroid(el, a) {
     // Con cinta: un pedazo de washi translúcido sujeta la foto arriba.
     el.append(caja({ position: 'absolute', top: '-5cqw', left: '30cqw', width: '40cqw', height: '12cqw', background: 'rgb(214 210 200 / 0.7)', rotate: '-4deg', boxShadow: '0 0.3cqw 0.8cqw rgb(0 0 0 / 0.1)' }));
   }
+}
+
+/**
+ * La tira de película (T383): los cuadros tienen tamaño fijo respecto del lado corto, así que al estirarla caben
+ * más (la app manda en `srcs` uno por cuadro que cabe; ver `cuadrosDePelicula` en `lib/library/canvas.ts`, con las
+ * mismas medidas). Más ancha que alta, va acostada. Mientras se estira, antes de que la app mande los cuadros, los
+ * que hay se quedan al centro.
+ */
+export function medidasDePelicula(ar) {
+  const vertical = !(ar > 0) || ar >= 1;
+  // El lado corto, en cqw (el ancho de la caja es 100).
+  const s = vertical ? 100 : ar * 100;
+  const traves = 0.72 * s;
+  return {
+    vertical,
+    s,
+    perforaciones: 0.14 * s,
+    punta: 0.07 * s,
+    hueco: 0.06 * s,
+    // El cuadro es apaisado: parada la tira, 0.78 de alto por 1 de ancho; acostada, al revés.
+    ancho: vertical ? traves : traves / 0.78,
+    alto: vertical ? traves * 0.78 : traves,
+  };
+}
+
+function pelicula(el, a, c, srcs) {
+  const m = medidasDePelicula(Number(a.locator?.ar));
+  const fondo = esColor(c.color) ? c.color : PELICULA;
+  const hacia = m.vertical ? 'bottom' : 'right';
+  const hoyos = `repeating-linear-gradient(to ${hacia}, transparent 0 ${0.03 * m.s}cqw, rgb(255 255 255 / 0.85) ${0.03 * m.s}cqw ${0.07 * m.s}cqw, transparent ${0.07 * m.s}cqw ${0.1 * m.s}cqw)`;
+  const banda = `${0.05 * m.s}cqw`;
+  const orilla = `${0.045 * m.s}cqw`;
+  const tira = caja({
+    position: 'absolute',
+    inset: '0',
+    overflow: 'hidden',
+    background: fondo,
+    display: 'flex',
+    flexDirection: m.vertical ? 'column' : 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: `${m.hueco}cqw`,
+    padding: m.vertical ? `${m.punta}cqw ${m.perforaciones}cqw` : `${m.perforaciones}cqw ${m.punta}cqw`,
+    backgroundImage: `${hoyos}, ${hoyos}`,
+    backgroundSize: m.vertical ? `${banda} 100%, ${banda} 100%` : `100% ${banda}, 100% ${banda}`,
+    backgroundPosition: m.vertical ? `${orilla} 0, calc(100% - ${orilla}) 0` : `0 ${orilla}, 0 calc(100% - ${orilla})`,
+    backgroundRepeat: m.vertical ? 'repeat-y' : 'repeat-x',
+  });
+  const cuantos = Math.max(1, srcs.length);
+  for (let i = 0; i < cuantos; i++) {
+    const cuadro = caja({ width: `${m.ancho}cqw`, height: `${m.alto}cqw`, flexShrink: '0' });
+    cuadro.append(foto(srcs[i], m.alto / m.ancho));
+    tira.append(cuadro);
+  }
+  el.append(tira);
 }
 
 function quote(el, a) {

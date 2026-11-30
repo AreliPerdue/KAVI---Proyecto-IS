@@ -6,7 +6,7 @@ import Svg, { ClipPath, Defs, Path, Rect } from 'react-native-svg';
 import { assetPorId } from '@/constants/canvas-assets';
 import { BrandFonts, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { colorDeTratamiento, type DatoEscrito, type DocumentoDeLienzo, fechaLegible, LIBRO_POR_ELEGIR, MUESTRA_SIN_COLOR, type ElementoDeLienzo, type LibroEnLienzo, type OrientacionDeLienzo, RAIZ_DE_DOS } from '@/lib/library/canvas';
+import { colorDeTratamiento, cuadrosDePelicula, type DatoEscrito, type DocumentoDeLienzo, fechaLegible, LIBRO_POR_ELEGIR, MEDIDAS_DE_PELICULA, MUESTRA_SIN_COLOR, type ElementoDeLienzo, type LibroEnLienzo, type OrientacionDeLienzo, RAIZ_DE_DOS } from '@/lib/library/canvas';
 import { useLanguage } from '@/i18n';
 import { CARA, CARITAS, FORMA_GRIS, MARCO_POLAROID, PAPEL_DE_LIENZO, PELICULA, SIMBOLOS_DE_RATING, SIN_FOTO, TINTA_DE_TEXTO, TRAZOS_DE_FORMA } from '@/lib/library/canvas-shapes';
 import { luminance } from '@/lib/color';
@@ -281,11 +281,26 @@ function Modulo({ e, w, h, fuentes }: { e: ElementoDeLienzo; w: number; h: numbe
   if (e.type === 'polaroid') {
     const fotos = (c.paths ?? []).map((r) => (r ? fuentes.imagenes.get(r) : undefined));
     if (c.variant === 'film') {
-      const ancho = w - 28 * u;
-      const alto = ancho * 0.78;
+      // Como en el motor (T383): cuadros de tamaño fijo, los que caben, al centro; acostada si es más ancha que alta.
+      const vertical = e.ar >= 1;
+      const corto = (vertical ? w : h) / 100;
+      const traves = MEDIDAS_DE_PELICULA.traves * corto;
+      const ancho = vertical ? traves : traves / 0.78;
+      const alto = vertical ? traves * 0.78 : traves;
       return (
-        <View style={[styles.lleno, { backgroundColor: e.style.color ?? PELICULA, paddingVertical: 7 * u, alignItems: 'center', justifyContent: 'space-between' }]}>
-          {[0, 1, 2].map((i) => (
+        <View
+          style={[
+            styles.lleno,
+            {
+              backgroundColor: e.style.color ?? PELICULA,
+              flexDirection: vertical ? 'column' : 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: MEDIDAS_DE_PELICULA.hueco * corto,
+              overflow: 'hidden',
+            },
+          ]}>
+          {Array.from({ length: cuadrosDePelicula(e.ar) }, (_, i) => (
             <Foto key={i} src={fotos[i]} ancho={ancho} alto={alto} />
           ))}
         </View>

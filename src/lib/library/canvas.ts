@@ -42,7 +42,35 @@ export type OrientacionDeLienzo = 'portrait' | 'landscape';
 export const VARIANTES_DE_POLAROID = ['classic', 'mini', 'caption', 'tape', 'double', 'stack', 'film'] as const;
 export type VarianteDePolaroid = (typeof VARIANTES_DE_POLAROID)[number];
 export const FOTOS_DE_POLAROID: Record<VarianteDePolaroid, number> = { classic: 1, mini: 1, caption: 1, tape: 1, double: 2, stack: 1, film: 3 };
-export const PROPORCION_DE_POLAROID: Record<VarianteDePolaroid, number> = { classic: 1.19, mini: 1.6, caption: 1.4, tape: 1.19, double: 0.62, stack: 1.19, film: 2.6 };
+export const PROPORCION_DE_POLAROID: Record<VarianteDePolaroid, number> = { classic: 1.19, mini: 1.6, caption: 1.4, tape: 1.19, double: 0.62, stack: 1.19, film: 1.95 };
+
+/**
+ * La tira de película (T383): sus cuadros tienen un tamaño fijo respecto del lado corto de la tira, así que al
+ * estirarla caben más y al encogerla menos (antes eran siempre tres y se separaban). Más ancha que alta, va
+ * acostada. Las medidas, en centésimas del lado corto, son las mismas en el motor (`modules.js`), al exportar
+ * (`export.js`) y en las miniaturas: las perforaciones ocupan 14 a cada lado, la tira deja 7 en cada punta, el
+ * cuadro mide 72 de través y entre cuadro y cuadro hay 6.
+ */
+export const MEDIDAS_DE_PELICULA = { perforaciones: 14, punta: 7, traves: 72, hueco: 6 } as const;
+export const MAX_CUADROS_DE_PELICULA = 12;
+
+/** Cuántos cuadros caben en una tira de proporción `ar` (alto entre ancho). */
+export function cuadrosDePelicula(ar: number): number {
+  const p = Number.isFinite(ar) && ar > 0 ? ar : PROPORCION_DE_POLAROID.film;
+  const vertical = p >= 1;
+  const corto = vertical ? 100 : p * 100;
+  const largo = vertical ? p * 100 : 100;
+  const m = MEDIDAS_DE_PELICULA;
+  const traves = (m.traves * corto) / 100;
+  // El cuadro es apaisado: en la tira parada, 0.78 de alto por cada 1 de ancho; acostada, al revés.
+  const cuadro = vertical ? traves * 0.78 : traves / 0.78;
+  const hueco = (m.hueco * corto) / 100;
+  const disponible = largo - (2 * m.punta * corto) / 100;
+  return Math.min(MAX_CUADROS_DE_PELICULA, Math.max(1, Math.floor((disponible + hueco) / (cuadro + hueco) + 1e-6)));
+}
+
+/** Cuántas fotos se ven en una polaroid: las de su variante o, en la tira de película, las que caben. */
+export const fotosDePolaroid = (variant: VarianteDePolaroid | undefined, ar: number) => (variant === 'film' ? cuadrosDePelicula(ar) : FOTOS_DE_POLAROID[variant ?? 'classic']);
 
 /** Cómo se califica en un rating (RF-CC14; T343): estrellas o corazones del 0 al 5 (con medios), o un número del 0 al 10. */
 export const ESCALAS_DE_RATING = ['stars', 'hearts', 'number'] as const;
@@ -270,7 +298,8 @@ export function elementoValido(raw: unknown, paginas = MAX_PAGINAS): ElementoDeL
 function polaroidValida(c: Record<string, unknown>) {
   const variant = VARIANTES_DE_POLAROID.includes(c.variant as VarianteDePolaroid) ? (c.variant as VarianteDePolaroid) : 'classic';
   const rutas = Array.isArray(c.paths) ? c.paths.map((r) => (typeof r === 'string' ? r.slice(0, 300) : '')) : [];
-  const paths = Array.from({ length: FOTOS_DE_POLAROID[variant] }, (_, i) => rutas[i] ?? '');
+  // En la tira de película se guardan todas (hasta 12): un cuadro que se ocultó al encogerla vuelve con su foto.
+  const paths = variant === 'film' ? rutas.slice(0, MAX_CUADROS_DE_PELICULA) : Array.from({ length: FOTOS_DE_POLAROID[variant] }, (_, i) => rutas[i] ?? '');
   return { variant, paths, text: texto(c.text, 80) ?? '' };
 }
 
@@ -407,7 +436,9 @@ export function aMotor(
             : e.type === 'polaroid'
               ? {
                   variant: e.content.variant ?? 'classic',
-                  srcs: (e.content.paths ?? []).map((r) => (r ? (fuentes.imagenes?.get(r) ?? '') : '')),
+                  srcs: Array.from({ length: fotosDePolaroid(e.content.variant, e.ar) }, (_, i) => e.content.paths?.[i] ?? '').map((r) =>
+                    r ? (fuentes.imagenes?.get(r) ?? '') : '',
+                  ),
                   text: e.content.text ?? '',
                   ...(e.style.color ? { color: e.style.color } : {}),
                   ...comun,

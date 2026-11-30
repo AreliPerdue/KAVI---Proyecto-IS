@@ -4,7 +4,7 @@
  * guardada como PNG. Se dibuja a mano (y no copiando la página) para que salga igual en la web y en el teléfono.
  */
 import { fuenteDeSticker } from './annotations.js';
-import { CARA, CARITAS, fuenteDeAsset, MARCO_POLAROID, PELICULA, SIMBOLOS, SIN_FOTO } from './modules.js';
+import { CARA, CARITAS, fuenteDeAsset, MARCO_POLAROID, medidasDePelicula, PELICULA, SIMBOLOS, SIN_FOTO } from './modules.js';
 import { familiaDeLienzo, letrasListas } from './canvas-fonts.js';
 
 /** Las formas en una caja de 100 × 100, como trazos (las mismas que pinta `annotations.js`). */
@@ -71,14 +71,34 @@ const MODULOS_DE_EXPORTACION = {
     const u = w / 100;
     const variante = c.variant ?? 'classic';
     if (variante === 'film') {
+      // Como en el motor (T383): cuadros de tamaño fijo, uno por foto que manda la app, al centro de la tira.
+      const m = medidasDePelicula(h / w);
+      const k = u; // las medidas vienen en cqw: centésimas del ancho
       ctx.fillStyle = esColor(c.color) ? c.color : PELICULA;
       ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      for (let y = 3 * u; y < h; y += 10 * u) for (const x of [4.5 * u, w - 9.5 * u]) ctx.fillRect(x, y, 5 * u, Math.min(4 * u, h - y));
-      const ancho = w - 28 * u;
-      const alto = ancho * 0.78;
-      const hueco = (h - 14 * u - 3 * alto) / 2;
-      for (let i = 0; i < 3; i++) llenar(ctx, imgs[i], 14 * u, 7 * u + i * (alto + hueco), ancho, alto);
+      const paso = 0.1 * m.s * k;
+      const hoyo = 0.04 * m.s * k;
+      const banda = 0.05 * m.s * k;
+      const orilla = 0.045 * m.s * k;
+      const largo = m.vertical ? h : w;
+      for (let t = 0.03 * m.s * k; t < largo; t += paso) {
+        for (const o of [orilla, (m.vertical ? w : h) - orilla - banda]) {
+          if (m.vertical) ctx.fillRect(o, t, banda, Math.min(hoyo, h - t));
+          else ctx.fillRect(t, o, Math.min(hoyo, w - t), banda);
+        }
+      }
+      const cuantos = Math.max(1, Array.isArray(c.srcs) ? c.srcs.length : 1);
+      const ancho = m.ancho * k;
+      const alto = m.alto * k;
+      const hueco = m.hueco * k;
+      const ocupa = cuantos * (m.vertical ? alto : ancho) + (cuantos - 1) * hueco;
+      const inicio = (largo - ocupa) / 2;
+      for (let i = 0; i < cuantos; i++) {
+        const t = inicio + i * ((m.vertical ? alto : ancho) + hueco);
+        if (m.vertical) llenar(ctx, imgs[i], (w - ancho) / 2, t, ancho, alto);
+        else llenar(ctx, imgs[i], t, (h - alto) / 2, ancho, alto);
+      }
       return;
     }
     const v = VARIANTES[variante] ?? VARIANTES.classic;

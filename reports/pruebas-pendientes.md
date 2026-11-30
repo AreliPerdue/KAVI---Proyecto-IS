@@ -1042,3 +1042,8 @@ Automatizado: `lib/library/__tests__/club-presence.test.ts`, `hooks/__tests__/us
 Automatizado: `app/(app)/canvas/__tests__/canvas.test.tsx` (la vista previa gana a la dirección de R2).
 - [ ] (manual, navegador del teléfono con datos) Poner foto en una polaroid de la portada: aparece en el acto y sigue
   ahí al salir y volver a entrar.
+
+## Tira de película que se alarga (T383)
+Automatizado: `lib/library/__tests__/canvas.test.ts` (cuántos cuadros caben, fotos guardadas). Visto en el demo.
+- [ ] (manual, teléfono) Estirar y encoger la tira con el dedo: aparecen y desaparecen cuadros del mismo tamaño; las
+  fotos regresan al volver a estirarla; exportar la página y la miniatura del Journal se ven igual.

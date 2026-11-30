@@ -925,6 +925,11 @@ Plan y decisiones en `docs/gym/AUDITORIA.md`. Cada fase cierra con typecheck, li
   cargaba y no se volvía a intentar. Arreglo: lo recién puesto se ve con su vista previa (como en el lector) y una
   foto que no cargó se reintenta en el motor (1.5, 3, 6 y 12 s). Prueba en `canvas/__tests__/canvas.test.tsx`.
   (13h RF-CC14) Dep: T343
+- [x] T383 **Tira de película en la portada del Journal: al estirarla solo se separaban y encogían los tres cuadros**
+  (30 nov 2026). Ahora los cuadros tienen tamaño fijo y caben más al alargarla (hasta 12), acostada si es más ancha
+  que alta; las fotos de los cuadros ocultos se conservan. `cuadrosDePelicula` en `lib/library/canvas.ts` con las
+  mismas medidas en el motor (`medidasDePelicula`), al exportar y en las miniaturas. Visto en el demo (estirada a 5
+  cuadros y acostada). (13h RF-CC14) Dep: T343
 
 ## Fase L — KAVI Library (spec 13, aprobada el 12 oct 2026)
 Se diseña y desarrolla **aparte**: el módulo vive oculto (fuera de Más y de la barra) hasta la etapa L7.

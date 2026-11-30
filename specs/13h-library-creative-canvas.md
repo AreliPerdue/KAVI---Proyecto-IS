@@ -174,6 +174,10 @@ llevar texto, pero nunca debe sentirse como un formulario ni como una nota grand
     (3 fotos). Se agrega eligiendo la variante; **Poner foto** (en la doble y la tira, primero el hueco), **Pie de
     foto** y **Cambiar polaroid** (conserva las fotos que caben; las que sobran se borran de R2 a la hora). El color
     de su papel se cambia en Estilo. No se deforma desde las esquinas.
+  - **Tira de película que se alarga (T383, pedido de Areli del 30 nov 2026):** sus cuadros tienen un tamaño fijo
+    respecto del ancho de la tira; al estirarla caben más cuadros (hasta 12) y al encogerla menos, en vez de
+    separarse los tres de siempre. Más ancha que alta, se acuesta (perforaciones arriba y abajo). Las fotos de los
+    cuadros que dejan de caber se guardan y vuelven al estirarla otra vez. Nueva, sale con tres cuadros.
   - **Cita:** la cita (obligatoria), quién la dice, capítulo y un comentario; se escribe en su hoja antes de pegarla
     y se edita con doble toque o "Editar cita". Letra con serifa, que crece con la caja.
   - **Calificación:** estrellas o corazones del 0 al 5 de medio en medio, o un número del 0 al 10; al pegarla se
