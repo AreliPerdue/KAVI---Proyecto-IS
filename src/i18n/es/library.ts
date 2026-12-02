@@ -310,6 +310,15 @@ export const library = {
     textSizeValue: (n: number) => `${n} %`,
     textFont: 'Letra',
     // T321: interlineado, márgenes y alineación de un libro que se reacomoda.
+    // T322: brillo y luz cálida.
+    brightness: 'Brillo',
+    warmLight: 'Luz cálida',
+    warmSchedules: { off: 'Apagada', always: 'Siempre', sunset: 'De noche', custom: 'Horario' } as Record<'off' | 'always' | 'sunset' | 'custom', string>,
+    warmIntensity: 'Intensidad de la luz cálida',
+    warmIntensities: { soft: 'Suave', medium: 'Media', strong: 'Fuerte' } as Record<'soft' | 'medium' | 'strong', string>,
+    warmFrom: 'Desde',
+    warmTo: 'Hasta',
+    warmSunsetHint: 'Del atardecer al amanecer, con la hora del sol de tu zona horaria.',
     lineHeight: 'Interlineado',
     lineHeights: { original: 'Original', tight: 'Junto', relaxed: 'Holgado', loose: 'Amplio' } as Record<'original' | 'tight' | 'relaxed' | 'loose', string>,
     margins: 'Márgenes',

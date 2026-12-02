@@ -855,6 +855,22 @@ describe('zoom, tamaño y letra (spec 13c, T288)', () => {
     expect(mockEnviados.at(-1)).toEqual({ type: 'text', size: 150, font: 'original', lineHeight: 'original', margins: 'normal', align: 'original' });
   });
 
+  it('brillo y luz cálida (T322): el velo y el ámbar van sobre la página, y se eligen en Lectura', async () => {
+    usePreferencesStore.setState({ readerLight: { brillo: 100, horario: 'off', intensidad: 'medium', desde: 1260, hasta: 420 } });
+    await render(<Lector />);
+    await responder({ type: 'opened', total: 12 });
+    expect(screen.queryByTestId('velo-de-brillo')).toBeNull();
+    expect(screen.queryByTestId('luz-calida')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: R.mode }));
+    await fireEvent.press(screen.getByRole('tab', { name: '60 %' }));
+    await fireEvent.press(screen.getByRole('tab', { name: R.warmSchedules.always }));
+    expect(usePreferencesStore.getState().readerLight).toMatchObject({ brillo: 60, horario: 'always' });
+    expect(screen.getByTestId('velo-de-brillo')).toHaveStyle({ opacity: 0.4 });
+    expect(screen.getByTestId('luz-calida')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: R.warmSchedules.custom }));
+    expect(screen.getByText(R.warmFrom)).toBeTruthy();
+  });
+
   it('acercado, una pastilla dice cuánto y "Ajustar a la página" vuelve a la página entera (RF-BH1)', async () => {
     await render(<Lector />);
     await responder({ type: 'opened', total: 12 });
@@ -890,7 +906,7 @@ describe('zoom, tamaño y letra (spec 13c, T288)', () => {
     expect(screen.getByText(R.textPdfHint)).toBeTruthy();
     expect(screen.queryByText(R.fonts.serif)).toBeNull();
     // 80 % de un EPUB es la página entera en un PDF: no baja de 100 %.
-    expect(screen.getByText(R.textSizeValue(100))).toBeTruthy();
+    expect(screen.getByLabelText(`${R.textSize}: ${R.textSizeValue(100)}`)).toBeTruthy();
     expect(screen.getByRole('button', { name: R.textSmaller })).toBeDisabled();
     await fireEvent.press(screen.getByRole('button', { name: R.textBigger }));
     expect(usePreferencesStore.getState().readerText.tamano).toBe(110);

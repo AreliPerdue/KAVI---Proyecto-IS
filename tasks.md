@@ -1086,7 +1086,12 @@ Decisiones B1–B9 aprobadas el 12 oct 2026 (T274); ver la tabla de la spec 13 �
   **Hecho (2 dic 2026):** en "Lectura", para los libros que se reacomodan: interlineado (Original, Junto, Holgado,
   Amplio), márgenes (Chicos, Normales, Grandes, Muy grandes; el `gap` de foliate) y alineación (Original, Izquierda,
   Justificada, con guiones). Se recuerdan con la letra (`readerText`). Visto en el demo (390 px y 1280 px).
-- [ ] T322 Brillo dentro del lector y filtro de luz cálida programable. (RF-BX5, RF-BX6) Dep: T288b
+- [x] T322 Brillo dentro del lector y filtro de luz cálida programable. (RF-BX5, RF-BX6) Dep: T288b
+  **Hecho (2 dic 2026):** `lib/library/reader-light.ts` y "Brillo" y "Luz cálida" en la hoja Lectura. El brillo es un
+  velo oscuro sobre la página en web y teléfono (el brillo de la pantalla del teléfono pide `expo-brightness` y una app
+  nueva: pendiente para la próxima compilación). La luz cálida es un ámbar multiplicado sobre la página (Suave, Media,
+  Fuerte): apagada, siempre, de noche (del atardecer al amanecer con la hora del sol de la zona horaria, sin pedir la
+  ubicación) u horario propio (puede cruzar la medianoche); se revisa cada minuto. Visto en el demo (390 px).
 - [ ] T323 Índice (TOC del EPUB, esquema del PDF) con el capítulo actual marcado. (RF-BX7) Dep: T279
 - [ ] T324 Cuánto falta del capítulo y estimado del libro. (RF-BX8) Dep: T323, T318
 - [ ] T325 Exportar subrayados y notas como Markdown o texto. (RF-BX9) Dep: T286, T287

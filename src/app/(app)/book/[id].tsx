@@ -17,6 +17,7 @@ import { JournalPagesGrid } from '@/components/library/journal-pages-grid';
 import { ReaderEngine, type ReaderEngineHandle } from '@/components/library/reader-engine';
 import { ReaderProgress } from '@/components/library/reader-progress';
 import { useDuracion } from '@/components/library/reading-summary';
+import { ReaderLightPicker } from '@/components/library/reader-light-picker';
 import { ReaderTextPicker } from '@/components/library/reader-text-picker';
 import { ReaderThemePicker } from '@/components/library/reader-theme-picker';
 import { SelectionBar } from '@/components/library/selection-bar';
@@ -94,6 +95,7 @@ import { alFinal, alInicio, plantillasVigentes } from '@/lib/library/cards';
 import { autoresDelClub, autoria, conCapaDelClub, esDeOtroEnElClub, esMia } from '@/lib/library/club-annotations';
 import { posicionParaSeguir } from '@/lib/library/club-live';
 import { nombreParaElMotor, seLeeConFoliate } from '@/lib/library/formats';
+import { COLOR_DE_LUZ, luzCalidaActiva, veloDeBrillo } from '@/lib/library/reader-light';
 import { avisoAlAlcanzar, presenciaEnPagina } from '@/lib/library/club-presence';
 import { FORMA_POR_OMISION, type FormaDeLeer } from '@/lib/library/reading-mode';
 import { coloresDe } from '@/lib/library/reader-theme';
@@ -456,6 +458,15 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
   // Letra y tamaño de un EPUB (RF-BH2, RF-BH3): al abrir y cada vez que cambian.
   const textoLectura = usePreferencesStore((s) => s.readerText);
   const setTextoLectura = usePreferencesStore((s) => s.setReaderText);
+  // Brillo y luz cálida (T322): la luz cálida programada se revisa cada minuto mientras se lee.
+  const luzLectura = usePreferencesStore((s) => s.readerLight);
+  const [minuto, setMinuto] = useState(() => Date.now());
+  useEffect(() => {
+    if (luzLectura.horario !== 'sunset' && luzLectura.horario !== 'custom') return;
+    const reloj = setInterval(() => setMinuto(Date.now()), 60_000);
+    return () => clearInterval(reloj);
+  }, [luzLectura.horario]);
+  const luzCalida = luzCalidaActiva(luzLectura, new Date(minuto));
   // Y en un libro que se reacomoda, interlineado, márgenes y alineación (T321).
   const { tamano: tamanoLectura, letra: letraLectura, interlineado, margenes, alineacion } = textoLectura;
   useEffect(() => {
@@ -1262,6 +1273,9 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
       {superpuestos ? null : barraArriba}
       <View style={styles.libro}>
         {!sinArchivo ? <ReaderEngine ref={motor} onMessage={alMensaje} /> : null}
+        {/* Brillo y luz cálida (spec 13g, RF-BX5 – RF-BX6; T322): encima de la página, sin quitarle los toques. */}
+        {luzCalida ? <View testID="luz-calida" pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: COLOR_DE_LUZ[luzLectura.intensidad], mixBlendMode: 'multiply' }]} /> : null}
+        {luzLectura.brillo < 100 ? <View testID="velo-de-brillo" pointerEvents="none" style={[StyleSheet.absoluteFill, styles.velo, { opacity: veloDeBrillo(luzLectura.brillo) }]} /> : null}
         {verPaginas && portadaJ ? (
           <View style={[styles.capa, styles.paginas, { paddingTop: superpuestos ? barras.arriba : 0 }]}>
             <JournalPagesGrid
@@ -1387,6 +1401,7 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
           </AppText>
           <ReaderTextPicker esPdf={!esEpub} />
           <ReaderThemePicker />
+          <ReaderLightPicker />
           {clubId ? (
             <>
               <AppText variant="label">{tc.layer}</AppText>
@@ -1491,6 +1506,8 @@ const styles = StyleSheet.create({
   entrada: { flex: 1, minWidth: 0, ...Typography.body, fontFamily: Fonts?.sans, paddingVertical: Spacing.sm },
   contador: { flexShrink: 0 },
   libro: { flex: 1 },
+  // El velo del brillo (T322): negro, más o menos opaco.
+  velo: { backgroundColor: '#000000' },
   capa: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: Spacing.md, padding: Spacing.xl },
   paginas: { alignItems: 'stretch', justifyContent: 'flex-start', padding: 0, zIndex: 1 },
   centrado: { textAlign: 'center' },

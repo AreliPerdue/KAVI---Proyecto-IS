@@ -41,6 +41,12 @@
 - **RF-BX6. Filtro de luz cálida:** un tono ámbar ajustable sobre la página para leer de noche, que se
   puede programar ("del atardecer al amanecer" o un horario). Va encima de cualquier tema (RF-BH5).
 
+- **Hecho (T321, T322, 2 dic 2026):** interlineado (Original, Junto, Holgado, Amplio), márgenes (Chicos a Muy grandes)
+  y alineación (Original, Izquierda, Justificada) en la hoja Lectura. Brillo en cuatro pasos como velo oscuro (el de la
+  pantalla del teléfono queda para cuando se compile la app con `expo-brightness`) y luz cálida ámbar en tres
+  intensidades: siempre, de noche (puesta y salida del sol calculadas para la zona horaria del aparato, sin pedir
+  ubicación) u horario propio.
+
 ## 3. Moverse por el libro (RF-BX7 – RF-BX9)
 
 - **RF-BX7. Índice:** la tabla de contenido del EPUB (o el esquema del PDF, si lo trae) en un panel; tocar un
