@@ -310,6 +310,11 @@ export const library = {
     textSizeValue: (n: number) => `${n} %`,
     textFont: 'Letra',
     // T321: interlineado, márgenes y alineación de un libro que se reacomoda.
+    // T327: PDF con texto que se reacomoda.
+    reflow: 'Texto que se reacomoda',
+    reflowHint: 'Lee el texto del PDF con tu letra, tamaño y tema, sin las páginas fijas. Útil en pantallas chicas.',
+    reflowOnHint: 'Se ve el texto de cada página, sin imágenes ni anotaciones. Apágalo para volver a las páginas.',
+    reflowScanned: 'Este PDF es un escaneo: no trae texto que se pueda reacomodar.',
     // T326: recortar márgenes y partir dobles páginas de un PDF.
     crop: 'Recortar márgenes',
     cropModes: { none: 'Sin recorte', auto: 'Automático', manual: 'A mano' } as Record<'none' | 'auto' | 'manual', string>,

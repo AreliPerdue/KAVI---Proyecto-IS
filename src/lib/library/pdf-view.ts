@@ -15,10 +15,12 @@ export type VistaPdf = {
   /** Si las pares llevan su propio recorte. */
   separado: boolean;
   partir: boolean;
+  /** Leer el texto del PDF reacomodado, como un EPUB (T327); entonces no se parte ni se recorta. */
+  reacomodar: boolean;
 };
 
 export const SIN_RECORTE: Recorte = { t: 0, r: 0, b: 0, l: 0 };
-export const VISTA_POR_OMISION: VistaPdf = { modo: 'none', impar: SIN_RECORTE, par: SIN_RECORTE, separado: false, partir: false };
+export const VISTA_POR_OMISION: VistaPdf = { modo: 'none', impar: SIN_RECORTE, par: SIN_RECORTE, separado: false, partir: false, reacomodar: false };
 /** Cuánto se mueve un lado a mano, por toque. */
 export const PASO_DE_RECORTE = 0.02;
 export const RECORTE_MAXIMO = 0.4;
@@ -38,13 +40,15 @@ export function vistaValida(valor: unknown): VistaPdf {
     par: recorteValido(v.par),
     separado: v.separado === true,
     partir: v.partir === true,
+    reacomodar: v.reacomodar === true,
   };
 }
 
 /** Lo que se le manda al motor: los recortes que valen ahora (sin recorte, ninguno) y si se parte. */
-export function vistaParaElMotor(v: VistaPdf): { odd: Recorte; even: Recorte; split: boolean } {
-  if (v.modo === 'none') return { odd: SIN_RECORTE, even: SIN_RECORTE, split: v.partir };
-  return { odd: v.impar, even: v.separado ? v.par : v.impar, split: v.partir };
+export function vistaParaElMotor(v: VistaPdf): { odd: Recorte; even: Recorte; split: boolean; reflow: boolean } {
+  if (v.reacomodar) return { odd: SIN_RECORTE, even: SIN_RECORTE, split: false, reflow: true };
+  if (v.modo === 'none') return { odd: SIN_RECORTE, even: SIN_RECORTE, split: v.partir, reflow: false };
+  return { odd: v.impar, even: v.separado ? v.par : v.impar, split: v.partir, reflow: false };
 }
 
 /** Mover un lado del recorte un paso, sin pasarse ni dejar menos del 20 % de la página. */

@@ -334,6 +334,8 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
   // Texto seleccionado (RF-BH7 – RF-BH9): qué dice y dónde está, para subrayar, definir o copiar.
   const [seleccionTexto, setSeleccionTexto] = useState<{ text: string; locator: LibraryLocator } | null>(null);
   const [copiable, setCopiable] = useState(true);
+  // Si el PDF trae texto (T327): sin texto (un escaneo) no se ofrece reacomodarlo.
+  const [pdfConTexto, setPdfConTexto] = useState(false);
   const [idiomaLibro, setIdiomaLibro] = useState<string | null>(null);
   const [estiloSubrayado, setEstiloSubrayado] = useState<EstiloDeSubrayado>('highlight');
   const [ultimoSubrayado, setUltimoSubrayado] = useState<string | null>(null);
@@ -565,6 +567,9 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
     switch (m.type) {
       case 'toc':
         setIndice(m.items);
+        return;
+      case 'pdfText':
+        setPdfConTexto(m.hasText);
         return;
       case 'cropAuto':
         // El recorte automático que calculó el motor (T326): impares y pares por separado.
@@ -1214,7 +1219,7 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
       );
 
   const pastillaZoom =
-    zoom > 1.001 ? (
+    zoom > 1.001 && !(item.data?.kind === 'pdf' && vistaPdf.reacomodar) ? (
       <View style={[styles.zoomCaja, { bottom: (superpuestos && controles && abierto ? altoAbajo : 0) + Spacing.sm }]} pointerEvents="box-none">
         <Pressable
           accessibilityRole="button"
@@ -1271,7 +1276,8 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
               onRehacer={editor.rehacer}
               onListo={() => setDibujando(false)}
             />
-          ) : !mensajeError ? (
+          ) : !mensajeError && !(item.data?.kind === 'pdf' && vistaPdf.reacomodar) ? (
+            // Reacomodado (T327) no se anota: no hay página donde poner las cosas.
             <AnnotationToolbar
               seleccionada={seleccionada}
               herramienta={herramienta}
@@ -1470,9 +1476,10 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
           <AppText variant="caption" color="textSecondary">
             {verPaginas ? r.modePagesHint : forma === 'scroll' ? r.modeScrollHint : forma === 'book' ? r.modeBookHint : Platform.OS === 'web' ? r.modePagedHintWeb : r.modePagedHint}
           </AppText>
-          <ReaderTextPicker esPdf={!esEpub} />
+          {/* Un PDF reacomodado (T327) se lee como texto: letra, interlineado, márgenes y alineación también. */}
+          <ReaderTextPicker esPdf={!esEpub && !(item.data?.kind === 'pdf' && vistaPdf.reacomodar)} />
           {item.data?.kind === 'pdf' ? (
-            <ReaderPdfViewPicker vista={vistaPdf} onCambiar={(v) => setPdfView(id, v)} onAutomatico={() => motor.current?.send({ type: 'cropAuto' })} />
+            <ReaderPdfViewPicker vista={vistaPdf} conTexto={pdfConTexto} onCambiar={(v) => setPdfView(id, v)} onAutomatico={() => motor.current?.send({ type: 'cropAuto' })} />
           ) : null}
           <ReaderThemePicker />
           <ReaderLightPicker />

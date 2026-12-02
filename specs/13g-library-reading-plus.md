@@ -83,6 +83,10 @@
   y pares) y partir dobles páginas. Lo anotado se guarda siempre en la página física del PDF: cambiar la vista no lo
   mueve. A mano no hay recuadro para arrastrar (se ajusta por lado), y en el libro real se ve la página entera.
 
+- **Hecho (T327, 2 dic 2026):** "Texto que se reacomoda" para un PDF con texto: los párrafos de cada página con la
+  letra, tamaño, interlineado, márgenes, alineación y tema del lector, sin imágenes ni anotaciones (no se anota en este
+  modo). Un PDF escaneado no lo ofrece y lo dice.
+
 ## 6. Criterios de aceptación
 
 - *Dado* un AZW3 sin DRM, *cuando* lo importo, *entonces* se agrega con su portada y se lee como un EPUB.

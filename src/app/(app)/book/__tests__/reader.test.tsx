@@ -228,6 +228,7 @@ it('abre el PDF en la página donde se quedó y muestra que está abriendo', asy
     odd: { t: 0, r: 0, b: 0, l: 0 },
     even: { t: 0, r: 0, b: 0, l: 0 },
     split: false,
+    reflow: false,
   });
   expect(mockEnviados[0]).toEqual({ type: 'openBegin', format: 'pdf', size: 1, position: { page: 120 }, mode: 'scroll' });
   expect(screen.getByText(R.opening)).toBeTruthy();
@@ -909,7 +910,7 @@ describe('zoom, tamaño y letra (spec 13c, T288)', () => {
     await fireEvent.press(screen.getByRole('tab', { name: R.cropModes.manual }));
     await fireEvent.press(screen.getByRole('button', { name: R.cropMore(R.cropSides.l) }));
     await fireEvent.press(screen.getByRole('button', { name: R.cropMore(R.cropSides.l) }));
-    expect(mockEnviados.at(-1)).toEqual({ type: 'pdfView', odd: { t: 0, r: 0, b: 0, l: 0.04 }, even: { t: 0, r: 0, b: 0, l: 0.04 }, split: false });
+    expect(mockEnviados.at(-1)).toEqual({ type: 'pdfView', odd: { t: 0, r: 0, b: 0, l: 0.04 }, even: { t: 0, r: 0, b: 0, l: 0.04 }, split: false, reflow: false });
     await fireEvent.press(screen.getByRole('tab', { name: R.cropModes.auto }));
     expect(mockEnviados).toContainEqual({ type: 'cropAuto' });
     await responder({ type: 'cropAuto', odd: { t: 0.05, r: 0.1, b: 0.05, l: 0.15 }, even: { t: 0.05, r: 0.15, b: 0.05, l: 0.1 } });
@@ -918,6 +919,19 @@ describe('zoom, tamaño y letra (spec 13c, T288)', () => {
     await fireEvent.press(screen.getByRole('switch', { name: R.splitPages }));
     expect(mockEnviados.at(-1)).toMatchObject({ type: 'pdfView', split: true });
     expect(screen.queryByRole('tab', { name: R.modeBook })).toBeNull();
+  });
+
+  it('PDF con texto que se reacomoda (T327): solo si trae texto; reacomodado no se anota', async () => {
+    usePreferencesStore.setState({ pdfViews: {} });
+    await render(<Lector />);
+    await responder({ type: 'opened', total: 12 });
+    await fireEvent.press(screen.getByRole('button', { name: R.mode }));
+    expect(screen.getByText(R.reflowScanned)).toBeTruthy();
+    await responder({ type: 'pdfText', hasText: true });
+    await fireEvent.press(screen.getByRole('switch', { name: R.reflow }));
+    expect(mockEnviados.at(-1)).toMatchObject({ type: 'pdfView', reflow: true, split: false });
+    expect(screen.queryByText(R.crop)).toBeNull();
+    expect(screen.queryByRole('button', { name: A.pen })).toBeNull();
   });
 
   it('cuánto falta (T324): del capítulo y del libro, bajo la barra', async () => {

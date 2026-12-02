@@ -24,7 +24,7 @@ export const URL_MOTOR = Platform.OS === 'web' ? '/reader/engine.html' : `${SITI
 export type Posicion = { page?: number; cfi?: string; fraction?: number };
 
 /** La vista de un PDF como la entiende el motor (T326). */
-export type VistaEnMotor = { odd: Recorte; even: Recorte; split: boolean };
+export type VistaEnMotor = { odd: Recorte; even: Recorte; split: boolean; reflow?: boolean };
 
 /** Una entrada del índice (13g, RF-BX7; T323): en EPUB lleva a un capítulo (`href`), en PDF a una página. */
 export type EntradaDeIndice = { label: string; depth: number; href?: string; page?: number; section?: number };
@@ -235,6 +235,8 @@ export type MensajeDelMotor =
   | { type: 'toc'; items: EntradaDeIndice[] }
   /** El recorte automático que calculó el motor (T326). */
   | { type: 'cropAuto'; odd: Recorte; even: Recorte }
+  /** Si el PDF trae texto (T327): sin texto (un escaneo) no se puede reacomodar. */
+  | { type: 'pdfText'; hasText: boolean }
   | { type: 'search'; count: number; index: number; searching?: boolean }
   | { type: 'cover'; dataUrl: string }
   /** El sticker hecho (PNG) con su medida, o que no se pudo. */
@@ -332,6 +334,8 @@ export function leerMensaje(crudo: unknown): MensajeDelMotor | null {
         ...(numero(m.chapterMinutes) && m.chapterMinutes >= 0 ? { chapterMinutes: m.chapterMinutes } : {}),
         ...(numero(m.bookMinutes) && m.bookMinutes >= 0 ? { bookMinutes: m.bookMinutes } : {}),
       };
+    case 'pdfText':
+      return { type: 'pdfText', hasText: m.hasText === true };
     case 'cropAuto':
       return { type: 'cropAuto', odd: recorteValido(m.odd), even: recorteValido(m.even) };
     case 'toc': {

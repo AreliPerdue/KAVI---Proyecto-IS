@@ -477,6 +477,32 @@
         padding: 3px 10px;
         border-color: #d4d4d4;
       }
+      /* PDF reacomodado (T327): el texto de cada página como un libro que se reacomoda, entre las barras. */
+      #reflujo {
+        position: fixed;
+        inset: 0;
+        overflow-y: auto;
+        box-sizing: border-box;
+        padding-top: calc(var(--reserva-arriba, 0px) + 24px);
+        padding-bottom: calc(var(--reserva-abajo, 0px) + 48px);
+        background: var(--papel);
+        color: var(--tinta);
+        -webkit-user-select: text;
+        user-select: text;
+      }
+      #reflujo section {
+        max-width: 720px;
+        margin: 0 auto;
+      }
+      #reflujo p {
+        margin: 0 0 0.8em;
+      }
+      #reflujo .reflujo-pagina {
+        margin: 1.2em 0 0.6em;
+        font: 600 12px/1 system-ui, sans-serif;
+        opacity: 0.45;
+        text-align: center;
+      }
       #epub {
         position: absolute;
         inset: 0;

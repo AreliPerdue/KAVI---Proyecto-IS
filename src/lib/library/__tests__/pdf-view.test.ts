@@ -9,15 +9,18 @@ it('lo guardado que no sirve vuelve al de omisión; los lados se quedan entre 0 
     par: SIN_RECORTE,
     separado: true,
     partir: true,
+    reacomodar: false,
   });
 });
 
 it('al motor: sin recorte, nada (pero sí partir); con un solo recorte, el mismo para las pares', () => {
   const impar = { t: 0.05, r: 0.1, b: 0.05, l: 0.12 };
   const par = { t: 0, r: 0, b: 0, l: 0.2 };
-  expect(vistaParaElMotor({ ...VISTA_POR_OMISION, impar, partir: true })).toEqual({ odd: SIN_RECORTE, even: SIN_RECORTE, split: true });
-  expect(vistaParaElMotor({ ...VISTA_POR_OMISION, modo: 'manual', impar, par })).toEqual({ odd: impar, even: impar, split: false });
-  expect(vistaParaElMotor({ ...VISTA_POR_OMISION, modo: 'auto', impar, par, separado: true })).toEqual({ odd: impar, even: par, split: false });
+  expect(vistaParaElMotor({ ...VISTA_POR_OMISION, impar, partir: true })).toEqual({ odd: SIN_RECORTE, even: SIN_RECORTE, split: true, reflow: false });
+  expect(vistaParaElMotor({ ...VISTA_POR_OMISION, modo: 'manual', impar, par })).toEqual({ odd: impar, even: impar, split: false, reflow: false });
+  expect(vistaParaElMotor({ ...VISTA_POR_OMISION, modo: 'auto', impar, par, separado: true })).toEqual({ odd: impar, even: par, split: false, reflow: false });
+  // Reacomodado (T327): ni recorte ni dobles partidas.
+  expect(vistaParaElMotor({ ...VISTA_POR_OMISION, modo: 'manual', impar, partir: true, reacomodar: true })).toEqual({ odd: SIN_RECORTE, even: SIN_RECORTE, split: false, reflow: true });
 });
 
 it('a mano se mueve un lado de 2 en 2 %, sin bajar de 0 ni dejar menos del 20 % de la página', () => {

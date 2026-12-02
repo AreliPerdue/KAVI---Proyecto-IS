@@ -1080,3 +1080,8 @@ Automatizado: `lib/library/__tests__/pdf-view.test.ts` y el lector. Visto en el 
 - [ ] (manual) Un escaneo real: automático quita el blanco; partir lee izquierda y luego derecha y la cuenta se duplica.
 - [ ] (manual) Subrayar con las dobles partidas, apagar "partir": el subrayado sigue sobre el mismo texto.
 - [ ] (manual, teléfono) Recortar a mano y pasar páginas con el dedo; el zoom (letra grande) sigue funcionando.
+
+## PDF con texto que se reacomoda (T327)
+Automatizado: `lib/library/__tests__/reflow.test.ts` y el lector. Visto en el demo con un PDF armado para la prueba.
+- [ ] (manual) Un PDF real de texto (un artículo, un libro): los párrafos salen bien unidos; cambiar letra y tamaño;
+  ir a una página desde el índice y buscar. Un PDF escaneado dice que no tiene texto. En el teléfono, sin conexión.

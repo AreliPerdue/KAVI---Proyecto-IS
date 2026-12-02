@@ -15,15 +15,41 @@ const LADOS: readonly (keyof Recorte)[] = ['t', 'b', 'l', 'r'];
  * mano, igual en todas o distinto en impares y pares) y partir las dobles páginas de un escaneo. El libro se ve
  * cambiar detrás de la hoja.
  */
-export function ReaderPdfViewPicker({ vista, onCambiar, onAutomatico }: { vista: VistaPdf; onCambiar: (v: VistaPdf) => void; onAutomatico: () => void }) {
+export function ReaderPdfViewPicker({
+  vista,
+  conTexto,
+  onCambiar,
+  onAutomatico,
+}: {
+  vista: VistaPdf;
+  /** Si el PDF trae texto (T327): solo entonces se puede reacomodar. */
+  conTexto: boolean;
+  onCambiar: (v: VistaPdf) => void;
+  onAutomatico: () => void;
+}) {
   const theme = useTheme();
   const r = useT().library.reader;
   const [lado, setLado] = useState<'impar' | 'par'>('impar');
   const editando = vista.separado ? lado : 'impar';
   const recorte = vista[editando];
   const cambiarLado = (cual: keyof Recorte, paso: 1 | -1) => onCambiar({ ...vista, [editando]: moverLado(recorte, cual, paso) });
+  // Reacomodado (T327): ni recorte ni dobles; solo el interruptor para volver a las páginas.
+  const reacomodo = conTexto ? (
+    <>
+      <SwitchRow label={r.reflow} value={vista.reacomodar} onValueChange={(v) => onCambiar({ ...vista, reacomodar: v })} />
+      <AppText variant="caption" color="textSecondary">
+        {vista.reacomodar ? r.reflowOnHint : r.reflowHint}
+      </AppText>
+    </>
+  ) : (
+    <AppText variant="caption" color="textSecondary">
+      {r.reflowScanned}
+    </AppText>
+  );
+  if (vista.reacomodar) return <View style={styles.seccion}>{reacomodo}</View>;
   return (
     <View style={styles.seccion}>
+      {reacomodo}
       <AppText variant="label">{r.crop}</AppText>
       <Segmented
         label={r.crop}

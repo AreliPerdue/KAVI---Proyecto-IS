@@ -36,8 +36,9 @@ import { exportarPagina } from './export.js';
 import { crearRecortador } from './clip.js';
 import { crearLapiz } from './ink.js';
 import { crearPresencia } from './presence.js';
+import { crearReflujo, tieneTexto } from './reflow.js';
 import { buscarEnPedazos } from './text-search.js';
-import { alineacionValida, caraDeLetra, estilosDeTexto, familiaDe, interlineadoValido, letraValida, MARGEN, margenValido, tamanoValido } from './text.js';
+import { ALINEACION, alineacionValida, caraDeLetra, estilosDeTexto, familiaDe, INTERLINEADO, interlineadoValido, letraValida, MARGEN, margenValido, tamanoValido } from './text.js';
 import { cargarLetrasDeLienzo } from './canvas-fonts.js';
 import { escucharPellizco, escucharRuedaConCtrl, pellizcando } from './zoom.js';
 
@@ -236,6 +237,21 @@ const anotaciones = crearCapa(
 const presencia = crearPresencia({ pdf: () => pdf, epub: () => epub, cajasDe: (l) => anotaciones.cajasDe(l) }, enviar);
 marcarPresencia = presencia.aplicar;
 
+/** El PDF como texto que se reacomoda (13g, RF-BX12; T327), con la letra, el tamaño y el tema del lector. */
+const reflujo = crearReflujo({ pdf: () => pdf, estilo: estiloDeReflujo }, enviar);
+
+function estiloDeReflujo() {
+  return {
+    fontFamily: familiaDe(texto.letra) ?? 'Georgia, "Times New Roman", serif',
+    fontSize: `${(18 * texto.tamano) / 100}px`,
+    lineHeight: String(INTERLINEADO[texto.interlineado] ?? 1.6),
+    textAlign: ALINEACION[texto.alineacion] ?? 'left',
+    hyphens: texto.alineacion === 'justify' ? 'auto' : 'manual',
+    paddingLeft: MARGEN[texto.margenes],
+    paddingRight: MARGEN[texto.margenes],
+  };
+}
+
 /** El fragmento de imagen (13c, RF-BH20; T317). */
 const recortador = crearRecortador({ pdf: () => pdf, epub: () => epub }, enviar);
 
@@ -290,6 +306,7 @@ function cerrar() {
   lapiz.cerrar();
   zoom = 1;
   salirDelLibro();
+  reflujo.salir();
   if (pdf) {
     pdf.observador.disconnect();
     pdf.tarea.destroy();
@@ -381,7 +398,7 @@ function medirProvisionales() {
 // por las páginas que se ven (`pdf.mapa`): partidas, cada hoja física da dos, primero la izquierda.
 
 const SIN_RECORTE = { t: 0, r: 0, b: 0, l: 0 };
-let vistaPdf = { odd: SIN_RECORTE, even: SIN_RECORTE, split: false };
+let vistaPdf = { odd: SIN_RECORTE, even: SIN_RECORTE, split: false, reflow: false };
 
 /** Un recorte con sentido: hasta 40 % por lado y que siempre quede al menos 20 % de la página. */
 function recorteValido(r) {
@@ -458,10 +475,24 @@ const vistaDeFisica = (f) => (vistaPdf.split ? 2 * f - 1 : f);
  * mismo lugar: la misma hoja física, del mismo lado.
  */
 function cambiarVistaPdf(m) {
-  const nueva = { odd: recorteValido(m.odd), even: recorteValido(m.even ?? m.odd), split: m.split === true };
+  // Reacomodado (T327), el texto va por páginas físicas: no se parten las dobles.
+  const reflow = m.reflow === true;
+  const nueva = { odd: recorteValido(m.odd), even: recorteValido(m.even ?? m.odd), split: m.split === true && !reflow, reflow };
   const igual = JSON.stringify(nueva) === JSON.stringify(vistaPdf);
+  const reflowCambio = nueva.reflow !== vistaPdf.reflow;
   vistaPdf = nueva;
   if (!pdf || igual) return;
+  if (reflowCambio) {
+    const fisica = pdf.fisica(pdf.pagina || 1);
+    if (reflow) {
+      void reflujo.entrar(fisica);
+      return;
+    }
+    reflujo.salir();
+    pdf.pagina = 0;
+    irAPaginaPdf(vistaDeFisica(fisica), false);
+    return;
+  }
   const e = pdf.mapa[(pdf.pagina || 1) - 1];
   const partirCambio = (pdf.mapa.length !== pdf.doc.numPages) !== vistaPdf.split;
   for (const n of [...pdf.renderizadas.keys()]) despintar(n);
@@ -608,9 +639,12 @@ async function abrirPdf(fuente, posicion) {
   pdf.copiable = !permisos || permisos.includes(lib.PermissionFlag.COPY);
   enviar({ type: 'opened', total: pdf.total, copiable: pdf.copiable });
   void indicePdf(doc);
+  // Si trae texto, se puede leer reacomodado (T327); un escaneo no.
+  void tieneTexto(doc).then((si) => pdf?.doc === doc && enviar({ type: 'pdfText', hasText: si }));
 
   const inicio = Math.min(Math.max(1, posicion?.page ?? 1), pdf.total);
-  if (forma === 'book') await entrarAlLibro(inicio);
+  if (vistaPdf.reflow) await reflujo.entrar(pdf.fisica(inicio));
+  else if (forma === 'book') await entrarAlLibro(inicio);
   else irAPaginaPdf(inicio, false);
   if (acercado() && forma !== 'book') enviar({ type: 'zoom', level: zoom });
 }
@@ -743,7 +777,7 @@ function pasarPantalla(paso) {
 
 /** La posición con su pantalla: "p. 12 · 2/3" cuando la página no cabe entera. */
 function avisarPantalla() {
-  if (!pdf || forma !== 'paged') return;
+  if (!pdf || forma !== 'paged' || reflujo.activo()) return;
   const hoja = hojaActual();
   const p = hoja && acercado() ? pantallasDe(hoja) : null;
   const total = p ? p.filas * p.columnas : 1;
@@ -756,7 +790,8 @@ function avisarPantalla() {
 
 /** La página que ocupa el tercio de arriba de la pantalla es "donde voy" (RF-BR9). */
 function avisarPosicion() {
-  if (!pdf || forma !== 'scroll') return;
+  // Reacomodado (T327), la posición la avisa el texto; las páginas escondidas no cuentan.
+  if (!pdf || forma !== 'scroll' || reflujo.activo()) return;
   const { raiz, paginas, total } = pdf;
   const linea = raiz.scrollTop + raiz.clientHeight / 3;
   let actual = 1;
@@ -903,6 +938,11 @@ async function cambiarForma(pedida) {
   // Con las dobles páginas partidas (T326) no hay libro real: se lee por páginas de lado.
   const nueva = pedida === 'book' && pdf && vistaPdf.split ? 'paged' : pedida;
   if (nueva === forma) return;
+  // Reacomodado (T327) se lee siempre de arriba a abajo: la forma vale al volver a las páginas.
+  if (pdf && reflujo.activo()) {
+    forma = nueva;
+    return;
+  }
   const antes = forma;
   // Dónde va: lo sabe quien está a la vista.
   const pagina = libro?.pagina?.() ?? pdf?.pagina ?? 1;
@@ -1523,10 +1563,12 @@ function cambiarTexto(tamano, letra, mas = {}) {
     letrasDelDocumento(caras);
     // En un PDF el tamaño de letra es el acercamiento (T340): se lee por pantallas sin cambiar las páginas.
     // Se acerca desde la orilla de arriba a la izquierda: se sigue leyendo desde el principio de lo que se veía.
-    if (pdf && antes.tamano !== texto.tamano && forma !== 'book') {
+    // Reacomodado (T327) el tamaño es el del texto: la página escondida no se acerca.
+    if (pdf && antes.tamano !== texto.tamano && forma !== 'book' && !reflujo.activo()) {
       const r = pdf.raiz.getBoundingClientRect();
       fijarZoom(zoomDeLetra(), { x: r.left, y: r.top });
     }
+    reflujo.estilo();
     if (!epub) return;
     epub.view.renderer.setStyles?.(estilosEpub());
     epub.view.renderer.setAttribute('gap', MARGEN[texto.margenes]);
@@ -1570,6 +1612,8 @@ function letraConGestos(objetivo) {
 // ─── Ir a ────────────────────────────────────────────────────────────────────
 
 async function irA({ page, cfi, fraction, href, physical, x }) {
+  // Reacomodado (T327), por página física.
+  if (pdf && reflujo.activo()) return reflujo.irA(Number.isFinite(page) ? page : Math.round((fraction ?? 0) * (pdf.doc.numPages - 1)) + 1);
   // La página de una anotación es la del archivo: con dobles partidas, su mitad según dónde está (T326).
   if (pdf && physical && Number.isFinite(page)) page = vistaDeFisica(page) + (vistaPdf.split && x >= 0.5 ? 1 : 0);
   // Un capítulo del índice de un EPUB (T323): a donde empieza.
@@ -1715,6 +1759,8 @@ async function irAResultado() {
   const r = busqueda.resultados[busqueda.actual];
   enviar({ type: 'search', count: busqueda.resultados.length, index: busqueda.actual });
   if (!r) return;
+  // Reacomodado (T327): a la página donde está, en el texto.
+  if (pdf && reflujo.activo()) return reflujo.irA(r.pagina);
   if (forma === 'book' && libro) {
     if (pdf) libro.irA(r.pagina);
     else if (r.cfi) libro.irACfi(r.cfi);

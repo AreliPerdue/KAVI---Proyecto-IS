@@ -1116,7 +1116,12 @@ Decisiones B1–B9 aprobadas el 12 oct 2026 (T274); ver la tabla de la spec 13 �
   **Distinto de la spec / pendiente:** "a mano" es con pasos por lado en vez de arrastrar un recuadro; en el libro real
   se ve la página entera (sin recorte); partidas, la búsqueda lleva a la mitad izquierda de la hoja y la marca de "Aquí
   va Ana" usa la página que ve cada quien.
-- [ ] T327 PDF con texto que se reacomoda (saca el texto y lo muestra como EPUB). (RF-BX12) Dep: T279, T288
+- [x] T327 PDF con texto que se reacomoda (saca el texto y lo muestra como EPUB). (RF-BX12) Dep: T279, T288
+  **Hecho (2 dic 2026):** `public/reader/reflow.js`: el texto de cada página (pdf.js) en párrafos (por el hueco entre
+  renglones, uniendo palabras partidas con guion), con la letra, tamaño, interlineado, márgenes, alineación y tema del
+  lector; una sección por página, así la barra, el índice y la búsqueda siguen por página. "Texto que se reacomoda" en
+  Lectura solo si el PDF trae texto (`pdfText`; un escaneo lo dice). Reacomodado no se anota, no hay recorte ni
+  dobles partidas. Visto en el demo (390 px).
 
 ### L3 · Herramientas sobre la página
 - [x] T286 Capa de anotaciones con posición estable, panel de anotaciones, capas y bloqueo, deshacer.
