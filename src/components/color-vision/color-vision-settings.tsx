@@ -12,6 +12,8 @@ import type { AjusteDeVision } from '@/lib/color-vision-pref';
 import { INTENSIDADES_DE_VISION, TIPOS_DE_VISION } from '@/lib/color-vision-sim';
 import { dimensionName } from '@/lib/theme-name';
 
+import { ColorVisionTest } from './color-vision-test';
+
 /**
  * Colores para daltonismo (spec 05, RF-T12 – RF-T13; T387): encenderlo, el tipo (con lo que significa en palabras de
  * todos los días) y la intensidad, con la vista previa de las 7 dimensiones como se pintarán. Se guarda en la cuenta.
@@ -87,6 +89,11 @@ export function ColorVisionSettings() {
               })}
             </View>
           </SettingsGroup>
+          {paleta ? (
+            <SettingsGroup title={v.test}>
+              <ColorVisionTest ajuste={ajuste} paleta={paleta} onParecidos={(par) => cambiar({ parecidos: [...ajuste.parecidos, par] })} />
+            </SettingsGroup>
+          ) : null}
         </>
       ) : null}
     </View>
