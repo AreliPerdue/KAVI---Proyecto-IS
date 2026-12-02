@@ -1284,6 +1284,19 @@ Decisiones B1–B9 aprobadas el 12 oct 2026 (T274); ver la tabla de la spec 13 �
   `textOn` en `lib/color.ts`; `PersonInitial` en los bloques, la agenda y los chips del mes; el interruptor en
   Perfil → Presentación. Éxito en `#004488` / `#77AADD` por contraste (ver spec 05, RF-T9).
 
+### Daltonismo por tipo e intensidad (spec 05 RF-T12 – RF-T18, aprobada el 2 dic 2026: en la cuenta, todo, texturas opcionales)
+- [x] T386 Simulación de visión (Machado 2009: protán, deután y tritán con intensidad; monocromía) y elección de la paleta
+  de 7 dimensiones que mejor se separa para un tipo e intensidad. (RF-T13, RF-T16) Dep: T357
+  **Hecho (2 dic 2026):** `lib/color-vision-matrices.ts` (las 33 matrices de Machado de `colour-science`, BSD) y
+  `lib/color-vision-sim.ts`: `simular` (RGB lineal, interpolando entre pasos; monocromía por luminancia), distancia en
+  OKLab con peso de claridad, `elegirPaleta` (de 41 colores de Paul Tol y Okabe-Ito, cambia un color a la vez mientras
+  crezca la menor distancia simulada; luego reparte por tono de siempre) y `paresMasParecidos` para la prueba rápida.
+- [ ] T387 Tipo e intensidad en Perfil → Presentación, con la explicación de cada uno y vista previa. (RF-T12, RF-T13)
+  Dep: T386
+- [ ] T388 Prueba rápida "¿Los distingues?" que separa los pares parecidos. (RF-T14) Dep: T386
+- [ ] T389 Ajuste a mano por dimensión, separar por claridad y restablecer. (RF-T15, RF-T16) Dep: T387
+- [ ] T390 Texturas opcionales en los bloques y lo mismo en personas y estados. (RF-T17, RF-T18) Dep: T387
+
 ### Atajos del calendario (spec 04 RF-C19 – RF-C21, propuesta del 14 oct 2026; falta aprobarla)
 - [ ] T353 Fila de atajos personalizable arriba del calendario: agregar, quitar, reordenar y ocultar; Seguir leyendo,
   Entrenar, Una lista, Nueva actividad fija y Tiempo leído hoy. (RF-C19, RF-C20) Dep: T318

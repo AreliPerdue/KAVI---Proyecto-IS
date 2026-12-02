@@ -113,6 +113,44 @@ Pedido de Areli: que toda la app tenga colores amigables para personas con dalto
   - Las gráficas de Fitness ya eran monocromas (tinta), así que no cambian. Lo que la persona eligió tampoco
     cambia (RF-T11): las listas, sus pendientes y la biblioteca conservan sus colores.
 
+### Daltonismo por tipo e intensidad — propuesto y aprobado el 2 dic 2026 (T386 – T390)
+Pedido de Areli: que el modo daltonismo distinga los tipos y que cada persona pueda ajustar los colores a su nivel.
+Amplía RF-T7 – RF-T11 (lo de ahí se queda como la opción "No sé / segura para todos").
+
+**Lo que dice la investigación** (NEI; Machado, Oliveira y Fernandes 2009; Birch 2012):
+- **Rojo-verde**, lo más común (≈ 8 % de los hombres y 0.4 % de las mujeres de origen europeo):
+  - *protanomalía / protanopía* (el rojo se ve débil y oscuro);
+  - *deuteranomalía / deuteranopía* (el verde se ve débil). La deuteranomalía sola es ≈ 5 % de los hombres.
+- **Azul-amarillo**, raro: *tritanomalía / tritanopía* (azul con verde, amarillo con rosa).
+- **Monocromía** (acromatopsia), muy rara: todo en grises.
+- Las formas "-anomalía" van de leves a fuertes; las "-anopía" son el extremo. Por eso, además del tipo, cuenta la
+  intensidad. El modelo de Machado (2009) simula cada tipo con una intensidad de 0 a 1, y con él se puede comprobar
+  si dos colores se distinguen para esa persona.
+
+**Requisitos:**
+- RF-T12. **Tipo** en Perfil → Presentación → Colores para daltonismo: No sé (la paleta segura de RF-T8), Rojo débil
+  (protán), Verde débil (deután), Azul-amarillo (tritán) o Sin colores (monocromía). Cada opción con una línea que la
+  explica en palabras de todos los días.
+- RF-T13. **Intensidad**: Leve, Moderada o Fuerte (en monocromía no aplica). Con el tipo y la intensidad, KAVI elige
+  para las 7 dimensiones los colores que mejor se separan **simulados con esa visión**: muy distintos entre sí y
+  también en claridad (lo claro y lo oscuro se distinguen aunque el tono no).
+- RF-T14. **Prueba rápida "¿Los distingues?"**: pares de dimensiones lado a lado; la persona marca los que se le
+  parecen y KAVI los separa más (cambia uno de los dos por el siguiente color que mejor se distinga de todos).
+- RF-T15. **Ajuste a mano**: cada dimensión puede tomar otro color (de una muestra de colores seguros para su tipo o
+  en HEX), con una vista previa de un bloque del calendario; "Restablecer" vuelve a los de su tipo e intensidad.
+- RF-T16. **Separar por claridad**: un control que acentúa la diferencia de claridad entre dimensiones (más oscuras
+  unas, más claras otras), útil en monocromía y en intensidad fuerte.
+- RF-T17. **Texturas en los bloques** (opcional): cada dimensión con su patrón (rayas, puntos, cuadros…) además del
+  color y el icono, para que nunca dependa solo del color.
+- RF-T18. Lo mismo aplica a los colores de personas del calendario compartido y a los de estado (RF-T9, RF-T10). Lo
+  que la persona pintó (RF-T11) no cambia.
+- **Decisiones de Areli (2 dic 2026):** se guarda **en la cuenta** (sigue a la persona en teléfono y web; migración
+  con RLS), se ajusta **todo** (tipo, intensidad, prueba rápida, a mano y claridad) y las **texturas** van como
+  opción, apagadas por omisión.
+- **Criterio.** *Dado* "Verde débil · Fuerte", *cuando* veo la semana, *entonces* las 7 dimensiones se distinguen en
+  la simulación de deuteranopía (diferencia mínima entre cualquier par por encima del umbral) y las activas en la
+  prueba "¿Los distingues?" cambian al marcar un par como parecido.
+
 ## Criterios de aceptación
 - Given el formulario de actividad, When elijo "Gimnasio", Then la actividad queda con dimensión física, color/icono del tema e `is_gym=true`.
 - Given un tema propio usado por 5 actividades, When lo elimino, Then las 5 actividades mantienen su apariencia y quedan sin tema, sin errores.
