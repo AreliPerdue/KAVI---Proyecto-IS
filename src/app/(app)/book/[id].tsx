@@ -456,9 +456,11 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
   // Letra y tamaño de un EPUB (RF-BH2, RF-BH3): al abrir y cada vez que cambian.
   const textoLectura = usePreferencesStore((s) => s.readerText);
   const setTextoLectura = usePreferencesStore((s) => s.setReaderText);
+  // Y en un libro que se reacomoda, interlineado, márgenes y alineación (T321).
+  const { tamano: tamanoLectura, letra: letraLectura, interlineado, margenes, alineacion } = textoLectura;
   useEffect(() => {
-    motor.current?.send({ type: 'text', size: textoLectura.tamano, font: textoLectura.letra });
-  }, [textoLectura.tamano, textoLectura.letra]);
+    motor.current?.send({ type: 'text', size: tamanoLectura, font: letraLectura, lineHeight: interlineado, margins: margenes, align: alineacion });
+  }, [tamanoLectura, letraLectura, interlineado, margenes, alineacion]);
   // Cuánto está acercado el PDF o el libro real (RF-BH1): con más de 100 %, la pastilla para ajustar.
   const [zoom, setZoom] = useState(1);
 

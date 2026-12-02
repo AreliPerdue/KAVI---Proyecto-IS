@@ -1,11 +1,11 @@
 import { AArrowDown, AArrowUp } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Chip, IconButton } from '@/components/ui';
+import { AppText, Chip, IconButton, Segmented } from '@/components/ui';
 import { IconSize, IconStroke, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
-import { LETRAS_DE_LECTURA, otroTamano, TAMANO_MAX, TAMANO_MIN } from '@/lib/library/reader-text';
+import { ALINEACIONES_DE_LECTURA, INTERLINEADOS, LETRAS_DE_LECTURA, MARGENES, otroTamano, TAMANO_MAX, TAMANO_MIN } from '@/lib/library/reader-text';
 import { usePreferencesStore } from '@/store/preferences-store';
 
 /**
@@ -56,6 +56,31 @@ export function ReaderTextPicker({ esPdf }: { esPdf: boolean }) {
               <Chip key={l} label={r.fonts[l]} selected={texto.letra === l} onPress={() => setTexto({ ...texto, letra: l })} compact />
             ))}
           </View>
+          {/* Interlineado, márgenes y alineación (spec 13g, RF-BX4; T321). */}
+          <AppText variant="label">{r.lineHeight}</AppText>
+          <Segmented
+            label={r.lineHeight}
+            options={INTERLINEADOS.map((v) => ({ value: v, label: r.lineHeights[v] }))}
+            value={texto.interlineado}
+            onChange={(v) => setTexto({ ...texto, interlineado: v })}
+            fullWidth
+          />
+          <AppText variant="label">{r.margins}</AppText>
+          <Segmented
+            label={r.margins}
+            options={MARGENES.map((v) => ({ value: v, label: r.marginOptions[v] }))}
+            value={texto.margenes}
+            onChange={(v) => setTexto({ ...texto, margenes: v })}
+            fullWidth
+          />
+          <AppText variant="label">{r.textAlign}</AppText>
+          <Segmented
+            label={r.textAlign}
+            options={ALINEACIONES_DE_LECTURA.map((v) => ({ value: v, label: r.textAligns[v] }))}
+            value={texto.alineacion}
+            onChange={(v) => setTexto({ ...texto, alineacion: v })}
+            fullWidth
+          />
           <AppText variant="caption" color="textSecondary">
             {r.textHint}
           </AppText>

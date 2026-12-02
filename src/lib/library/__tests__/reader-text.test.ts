@@ -18,6 +18,10 @@ it('un paso más grande o más chico, sin salirse', () => {
 
 it('lo guardado que no sirve vuelve al de omisión', () => {
   expect(textoValido(null)).toEqual(TEXTO_POR_OMISION);
-  expect(textoValido({ tamano: 140, letra: 'dyslexic' })).toEqual({ tamano: 140, letra: 'dyslexic' });
-  expect(textoValido({ tamano: 140, letra: 'comic-sans' })).toEqual({ tamano: 140, letra: 'original' });
+  const mas = { interlineado: 'original', margenes: 'normal', alineacion: 'original' };
+  // Lo guardado antes de T321 no trae interlineado, márgenes ni alineación: toman los de omisión.
+  expect(textoValido({ tamano: 140, letra: 'dyslexic' })).toEqual({ tamano: 140, letra: 'dyslexic', ...mas });
+  expect(textoValido({ tamano: 140, letra: 'comic-sans' })).toEqual({ tamano: 140, letra: 'original', ...mas });
+  expect(textoValido({ tamano: 100, letra: 'serif', interlineado: 'loose', margenes: 'xlarge', alineacion: 'justify' })).toMatchObject({ interlineado: 'loose', margenes: 'xlarge', alineacion: 'justify' });
+  expect(textoValido({ tamano: 100, letra: 'serif', interlineado: 'enorme', margenes: 0, alineacion: 'center' })).toMatchObject(mas);
 });

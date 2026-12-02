@@ -25,6 +25,18 @@ export const TAMANO_MIN = 70;
 export const TAMANO_MAX = 300; // como `reader-text.ts` (T340)
 
 export const letraValida = (valor) => (Object.prototype.hasOwnProperty.call(LETRAS, valor) ? valor : 'original');
+
+/**
+ * Interlineado, márgenes y alineación de un libro que se reacomoda (spec 13g, RF-BX4; T321), como en
+ * `lib/library/reader-text.ts`. Los márgenes van como el hueco a los lados que deja foliate (`gap`).
+ */
+export const INTERLINEADO = { original: null, tight: 1.3, relaxed: 1.65, loose: 2 };
+export const MARGEN = { small: '3%', normal: '7%', large: '12%', xlarge: '18%' };
+export const ALINEACION = { original: null, left: 'left', justify: 'justify' };
+const de = (tabla, valor, omision) => (Object.prototype.hasOwnProperty.call(tabla, valor) ? valor : omision);
+export const interlineadoValido = (v) => de(INTERLINEADO, v, 'original');
+export const margenValido = (v) => de(MARGEN, v, 'normal');
+export const alineacionValida = (v) => de(ALINEACION, v, 'original');
 export const tamanoValido = (valor) => (Number.isFinite(valor) ? Math.min(TAMANO_MAX, Math.max(TAMANO_MIN, Math.round(valor))) : 100);
 
 const datos = new Map(); // nombre → data URL
@@ -66,9 +78,13 @@ export function familiaDe(letra) {
  * Lo que se le pone a cada capítulo de un EPUB: el tamaño en la raíz (lo que el libro mida en `em`, `rem` o
  * `%` crece con él) y la letra en todo el texto salvo el código.
  */
-export function estilosDeTexto({ tamano, letra }, caras) {
+export function estilosDeTexto({ tamano, letra, interlineado = 'original', alineacion = 'original' }, caras) {
   const familia = familiaDe(letra);
+  const alto = INTERLINEADO[interlineado];
+  const alinear = ALINEACION[alineacion];
   return `${caras}
 html { font-size: ${tamano}% !important; touch-action: pan-x pan-y; }
-${familia ? `body, body *:not(code):not(pre):not(kbd):not(samp):not(svg *) { font-family: ${familia} !important; }` : ''}`;
+${familia ? `body, body *:not(code):not(pre):not(kbd):not(samp):not(svg *) { font-family: ${familia} !important; }` : ''}
+${alto ? `body, body p, body li, body div, body blockquote, body span { line-height: ${alto} !important; }` : ''}
+${alinear ? `body p, body li, body div, body blockquote { text-align: ${alinear} !important; hyphens: ${alinear === 'justify' ? 'auto' : 'manual'}; -webkit-hyphens: ${alinear === 'justify' ? 'auto' : 'manual'}; }` : ''}`;
 }

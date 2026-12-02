@@ -37,7 +37,7 @@ import { crearRecortador } from './clip.js';
 import { crearLapiz } from './ink.js';
 import { crearPresencia } from './presence.js';
 import { buscarEnPedazos } from './text-search.js';
-import { caraDeLetra, estilosDeTexto, familiaDe, letraValida, tamanoValido } from './text.js';
+import { alineacionValida, caraDeLetra, estilosDeTexto, familiaDe, interlineadoValido, letraValida, MARGEN, margenValido, tamanoValido } from './text.js';
 import { cargarLetrasDeLienzo } from './canvas-fonts.js';
 import { escucharPellizco, escucharRuedaConCtrl, pellizcando } from './zoom.js';
 
@@ -176,7 +176,7 @@ async function atender(m) {
     case 'clearSelection':
       return anotaciones.soltarSeleccion();
     case 'text':
-      return cambiarTexto(m.size, m.font);
+      return cambiarTexto(m.size, m.font, m);
     case 'zoom':
       return fijarZoom(typeof m.level === 'number' ? m.level : 1);
     case 'insets':
@@ -665,6 +665,8 @@ async function abrirEpub(fuente, posicion, nombre) {
   await view.open(archivo);
   margenEpub(view);
   view.renderer.setAttribute('max-inline-size', '720px');
+  // Los márgenes a los lados (T321).
+  view.renderer.setAttribute('gap', MARGEN[texto.margenes]);
   formaEpub(view);
   await cargandoTexto;
   view.renderer.setStyles?.(estilosEpub());
@@ -1325,7 +1327,7 @@ function acercarLibroConGestos(raiz) {
 
 // ─── Letra y tamaño de un EPUB (RF-BH2, RF-BH3; T288) ─────────────────────────
 
-let texto = { tamano: 100, letra: 'original' };
+let texto = { tamano: 100, letra: 'original', interlineado: 'original', margenes: 'normal', alineacion: 'original' };
 let cssTexto = estilosDeTexto(texto, '');
 let cargandoTexto = Promise.resolve();
 
@@ -1334,9 +1336,16 @@ function estilosEpub() {
   return `${estilosDeTema()}\n${cssTexto}`;
 }
 
-function cambiarTexto(tamano, letra) {
-  const nuevo = { tamano: tamanoValido(tamano), letra: letraValida(letra) };
-  if (nuevo.tamano === texto.tamano && nuevo.letra === texto.letra) return cargandoTexto;
+/** Letra, tamaño y, en un libro que se reacomoda, interlineado, márgenes y alineación (T321). */
+function cambiarTexto(tamano, letra, mas = {}) {
+  const nuevo = {
+    tamano: tamanoValido(tamano),
+    letra: letraValida(letra),
+    interlineado: interlineadoValido(mas.lineHeight),
+    margenes: margenValido(mas.margins),
+    alineacion: alineacionValida(mas.align),
+  };
+  if (['tamano', 'letra', 'interlineado', 'margenes', 'alineacion'].every((k) => nuevo[k] === texto[k])) return cargandoTexto;
   const antes = texto;
   texto = nuevo;
   cargandoTexto = (async () => {
@@ -1351,8 +1360,9 @@ function cambiarTexto(tamano, letra) {
     }
     if (!epub) return;
     epub.view.renderer.setStyles?.(estilosEpub());
+    epub.view.renderer.setAttribute('gap', MARGEN[texto.margenes]);
     // En el libro real las hojas se acomodaron con la letra de antes: se vuelven a hacer en el mismo lugar.
-    if (forma === 'book' && (antes.tamano !== texto.tamano || antes.letra !== texto.letra)) await entrarAlLibro(libro?.cfi?.() ?? epub.ultimo);
+    if (forma === 'book' && ['tamano', 'letra', 'interlineado', 'margenes', 'alineacion'].some((k) => antes[k] !== texto[k])) await entrarAlLibro(libro?.cfi?.() ?? epub.ultimo);
   })();
   return cargandoTexto;
 }

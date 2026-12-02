@@ -837,21 +837,22 @@ describe('subrayar, definir y copiar (spec 13c, T287)', () => {
 });
 
 describe('zoom, tamaño y letra (spec 13c, T288)', () => {
-  beforeEach(() => usePreferencesStore.setState({ readerText: { tamano: 100, letra: 'original' } }));
+  const MAS = { interlineado: 'original' as const, margenes: 'normal' as const, alineacion: 'original' as const };
+  beforeEach(() => usePreferencesStore.setState({ readerText: { tamano: 100, letra: 'original', ...MAS } }));
 
   it('manda al motor el tamaño y la letra al abrir y cuando cambian', async () => {
-    usePreferencesStore.setState({ readerText: { tamano: 120, letra: 'serif' } });
+    usePreferencesStore.setState({ readerText: { tamano: 120, letra: 'serif', ...MAS } });
     await render(<Lector />);
-    expect(mockEnviados).toContainEqual({ type: 'text', size: 120, font: 'serif' });
-    await act(async () => usePreferencesStore.setState({ readerText: { tamano: 130, letra: 'dyslexic' } }));
-    expect(mockEnviados.at(-1)).toEqual({ type: 'text', size: 130, font: 'dyslexic' });
+    expect(mockEnviados).toContainEqual({ type: 'text', size: 120, font: 'serif', lineHeight: 'original', margins: 'normal', align: 'original' });
+    await act(async () => usePreferencesStore.setState({ readerText: { tamano: 130, letra: 'dyslexic', ...MAS, interlineado: 'loose', alineacion: 'justify' } }));
+    expect(mockEnviados.at(-1)).toEqual({ type: 'text', size: 130, font: 'dyslexic', lineHeight: 'loose', margins: 'normal', align: 'justify' });
   });
 
   it('el pellizco en un EPUB pide otro tamaño y se guarda (RF-BH2)', async () => {
     await render(<Lector />);
     await responder({ type: 'textSize', size: 150 });
-    expect(usePreferencesStore.getState().readerText).toEqual({ tamano: 150, letra: 'original' });
-    expect(mockEnviados.at(-1)).toEqual({ type: 'text', size: 150, font: 'original' });
+    expect(usePreferencesStore.getState().readerText).toEqual({ tamano: 150, letra: 'original', ...MAS });
+    expect(mockEnviados.at(-1)).toEqual({ type: 'text', size: 150, font: 'original', lineHeight: 'original', margins: 'normal', align: 'original' });
   });
 
   it('acercado, una pastilla dice cuánto y "Ajustar a la página" vuelve a la página entera (RF-BH1)', async () => {
@@ -874,10 +875,15 @@ describe('zoom, tamaño y letra (spec 13c, T288)', () => {
     expect(usePreferencesStore.getState().readerText.tamano).toBe(110);
     await fireEvent.press(screen.getByRole('button', { name: R.fonts.dyslexic }));
     expect(usePreferencesStore.getState().readerText.letra).toBe('dyslexic');
+    // Interlineado, márgenes y alineación (T321).
+    await fireEvent.press(screen.getByRole('tab', { name: R.lineHeights.relaxed }));
+    await fireEvent.press(screen.getByRole('tab', { name: R.marginOptions.large }));
+    await fireEvent.press(screen.getByRole('tab', { name: R.textAligns.justify }));
+    expect(usePreferencesStore.getState().readerText).toMatchObject({ interlineado: 'relaxed', margenes: 'large', alineacion: 'justify' });
   });
 
   it('en la hoja Lectura de un PDF, el tamaño de letra (acercar, desde 100 %) sin elegir letra (T340)', async () => {
-    usePreferencesStore.setState({ readerText: { tamano: 80, letra: 'serif' } });
+    usePreferencesStore.setState({ readerText: { tamano: 80, letra: 'serif', ...MAS } });
     await render(<Lector />);
     await responder({ type: 'opened', total: 12 });
     await fireEvent.press(screen.getByRole('button', { name: R.mode }));
@@ -888,7 +894,9 @@ describe('zoom, tamaño y letra (spec 13c, T288)', () => {
     expect(screen.getByRole('button', { name: R.textSmaller })).toBeDisabled();
     await fireEvent.press(screen.getByRole('button', { name: R.textBigger }));
     expect(usePreferencesStore.getState().readerText.tamano).toBe(110);
-    expect(mockEnviados.at(-1)).toEqual({ type: 'text', size: 110, font: 'serif' });
+    expect(mockEnviados.at(-1)).toMatchObject({ type: 'text', size: 110, font: 'serif' });
+    // Interlineado, márgenes y alineación son de los libros que se reacomodan (T321).
+    expect(screen.queryByText(R.lineHeight)).toBeNull();
   });
 
   it('con letra grande, la barra dice la pantalla de la página sin cambiar el total (T340)', async () => {

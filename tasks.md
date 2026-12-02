@@ -1082,7 +1082,10 @@ Decisiones B1–B9 aprobadas el 12 oct 2026 (T274); ver la tabla de la spec 13 �
   guarda como EPUB y la hoja de importar dice "TXT". Títulos: "Capítulo/Chapter/Parte/Libro" con número, romano u
   ordinal, Prólogo/Epílogo/Introducción, o un número o romano solo; sin títulos, partes de ~60 mil caracteres.
   Visto en el demo.
-- [ ] T321 Interlineado, márgenes y alineación en EPUB y texto. (RF-BX4) Dep: T288
+- [x] T321 Interlineado, márgenes y alineación en EPUB y texto. (RF-BX4) Dep: T288
+  **Hecho (2 dic 2026):** en "Lectura", para los libros que se reacomodan: interlineado (Original, Junto, Holgado,
+  Amplio), márgenes (Chicos, Normales, Grandes, Muy grandes; el `gap` de foliate) y alineación (Original, Izquierda,
+  Justificada, con guiones). Se recuerdan con la letra (`readerText`). Visto en el demo (390 px y 1280 px).
 - [ ] T322 Brillo dentro del lector y filtro de luz cálida programable. (RF-BX5, RF-BX6) Dep: T288b
 - [ ] T323 Índice (TOC del EPUB, esquema del PDF) con el capítulo actual marcado. (RF-BX7) Dep: T279
 - [ ] T324 Cuánto falta del capítulo y estimado del libro. (RF-BX8) Dep: T323, T318

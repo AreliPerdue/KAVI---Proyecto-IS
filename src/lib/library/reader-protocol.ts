@@ -5,7 +5,7 @@ import { localizadorDeTexto, localizadorPegado, TEXTO_MAXIMO_DE_SUBRAYADO } from
 import { seLeeConFoliate } from '@/lib/library/formats';
 import { type HerramientaDeLapiz, type Trazo, trazosValidos } from '@/lib/library/ink';
 import type { FormaDeLeer } from '@/lib/library/reading-mode';
-import { type LetraDeLectura, tamanoValido } from '@/lib/library/reader-text';
+import { type AlineacionDeLectura, type Interlineado, type LetraDeLectura, type Margenes, tamanoValido } from '@/lib/library/reader-text';
 import type { LibraryAnnotationKind, LibraryItem, LibraryLocator } from '@/types/domain';
 
 /**
@@ -197,7 +197,7 @@ export type MensajeAlMotor =
   /** Quitar la selección de texto (al subrayar o cerrar la barra). */
   | { type: 'clearSelection' }
   /** Tamaño (%) y letra del texto de un EPUB (RF-BH2, RF-BH3; T288). */
-  | { type: 'text'; size: number; font: LetraDeLectura }
+  | { type: 'text'; size: number; font: LetraDeLectura; lineHeight?: Interlineado; margins?: Margenes; align?: AlineacionDeLectura }
   /** Volver a ver la página entera ("Ajustar", RF-BH1). */
   | { type: 'zoom'; level: number }
   /** Cuánto tapan arriba y abajo los controles que van encima del libro: la página se acomoda entre ellos. */

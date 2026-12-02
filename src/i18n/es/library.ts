@@ -309,11 +309,18 @@ export const library = {
     textBigger: 'Letra más grande',
     textSizeValue: (n: number) => `${n} %`,
     textFont: 'Letra',
+    // T321: interlineado, márgenes y alineación de un libro que se reacomoda.
+    lineHeight: 'Interlineado',
+    lineHeights: { original: 'Original', tight: 'Junto', relaxed: 'Holgado', loose: 'Amplio' } as Record<'original' | 'tight' | 'relaxed' | 'loose', string>,
+    margins: 'Márgenes',
+    marginOptions: { small: 'Chicos', normal: 'Normales', large: 'Grandes', xlarge: 'Muy grandes' } as Record<'small' | 'normal' | 'large' | 'xlarge', string>,
+    textAlign: 'Alineación',
+    textAligns: { original: 'Original', left: 'Izquierda', justify: 'Justificada' } as Record<'original' | 'left' | 'justify', string>,
     fonts: { original: 'Original', serif: 'Con serifas', sans: 'Sin serifas', dyslexic: 'Para dislexia', hand: 'Manuscrita' } as Record<
       'original' | 'serif' | 'sans' | 'dyslexic' | 'hand',
       string
     >,
-    textHint: 'Para todos los libros EPUB. También puedes pellizcar la página para cambiar el tamaño.',
+    textHint: 'Para todos los libros que se reacomodan (EPUB, Kindle, FB2 y TXT). También puedes pellizcar la página para cambiar el tamaño.',
     zoomPdfHint: 'En PDF, pellizca la página o usa Ctrl (⌘ en Mac) y la rueda para acercar. Doble toque la vuelve a ajustar.',
     textPdfHint:
       'En un PDF, la letra grande acerca la página: en páginas de lado se lee por pantallas (de arriba a abajo) y el libro conserva su número de páginas. Para todos tus libros.',
