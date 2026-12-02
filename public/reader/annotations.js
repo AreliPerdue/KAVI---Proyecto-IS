@@ -440,6 +440,8 @@ export function crearCapa(ctx, enviar) {
           padding: '0.25em 0.35em',
           // Su letra (T375): serifa o manuscrita, las que ya trae el motor; sin ella, la del sistema.
           fontFamily: familiaDeLienzo(a.content?.font),
+          // Su alineación (T381), como en Word; justificado deja el último renglón a la izquierda.
+          textAlign: ['center', 'right', 'justify'].includes(a.content?.align) ? a.content.align : 'left',
           fontSize: px ? `${Math.round(16 * escala)}px` : enLienzo ? `calc(${escala} * 2.1 * max(1cqw, 0.7071cqh))` : `calc(${escala} * 2.1cqw)`,
           lineHeight: '1.35',
         });

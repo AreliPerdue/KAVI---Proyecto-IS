@@ -120,6 +120,9 @@ export function colorDeTratamiento(t: Exclude<Tratamiento, 'printed'>, papel: st
  */
 export const LETRAS_DE_LIENZO = ['sans', 'serif', 'hand', 'brand', 'slogan'] as const;
 export type LetraDeLienzo = (typeof LETRAS_DE_LIENZO)[number];
+/** Cómo se alinea un texto del lienzo (T381), como en Word; sin elegir, a la izquierda. */
+export const ALINEACIONES_DE_TEXTO = ['left', 'center', 'right', 'justify'] as const;
+export type AlineacionDeTexto = (typeof ALINEACIONES_DE_TEXTO)[number];
 
 export const SENTIDOS = ['horizontal', 'down', 'up', 'stacked'] as const;
 export type SentidoDeTexto = (typeof SENTIDOS)[number];
@@ -176,6 +179,8 @@ export type ElementoDeLienzo = {
     direction?: Exclude<SentidoDeTexto, 'horizontal'>;
     /** Letra de un texto (T375); sin ella, la del sistema. */
     font?: Exclude<LetraDeLienzo, 'sans'>;
+    /** Alineación de un texto (T381); sin ella, a la izquierda. */
+    align?: Exclude<AlineacionDeTexto, 'left'>;
   };
   /**
    * Texto; forma; ruta de la imagen en R2; sticker (`<paquete>/<nombre>`) y su nombre. Polaroid: variante, rutas de
@@ -265,6 +270,9 @@ export function elementoValido(raw: unknown, paginas = MAX_PAGINAS): ElementoDeL
         ? { direction: estilo.direction as Exclude<SentidoDeTexto, 'horizontal'> }
         : {}),
       ...(tipo === 'textbox' && LETRAS_DE_LIENZO.includes(estilo.font as LetraDeLienzo) && estilo.font !== 'sans' ? { font: estilo.font as Exclude<LetraDeLienzo, 'sans'> } : {}),
+      ...(tipo === 'textbox' && ALINEACIONES_DE_TEXTO.includes(estilo.align as AlineacionDeTexto) && estilo.align !== 'left'
+        ? { align: estilo.align as Exclude<AlineacionDeTexto, 'left'> }
+        : {}),
       ...(numero(estilo.opacity) && estilo.opacity < 1 ? { opacity: entre(estilo.opacity, 0.1, 1) } : {}),
       ...(bordeValido(estilo.border) ? { border: bordeValido(estilo.border) as { width: number; color: string } } : {}),
       ...(estilo.shadow === true ? { shadow: true } : {}),
@@ -427,6 +435,7 @@ export function aMotor(
             ...(e.style.size ? { size: e.style.size } : {}),
             ...(e.style.direction ? { direction: e.style.direction } : {}),
             ...(e.style.font ? { font: e.style.font } : {}),
+            ...(e.style.align ? { align: e.style.align } : {}),
             ...comun,
           }
         : e.type === 'shape'

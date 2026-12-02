@@ -350,6 +350,21 @@ describe('texto en las tapas: sentido y tamaño (T363)', () => {
     expect(aMotor(doc)[0].content).toMatchObject({ font: 'hand' });
     expect(aMotor(doc)[1].content).not.toHaveProperty('font');
   });
+
+  it('la alineación (T381): centro, derecha o justificado, solo en el texto, y va al motor; izquierda es sin elegir', () => {
+    const doc = documentoValido({
+      pages: 1,
+      elements: [
+        { ...texto(), z: 1, style: { align: 'justify' } },
+        { ...texto({ id: 't2' }), z: 2, style: { align: 'left' } },
+        { ...texto({ id: 't3' }), z: 3, style: { align: 'diagonal' } },
+        { ...el('f'), z: 4, style: { align: 'center' } },
+      ],
+    });
+    expect(doc.elements.map((e) => e.style.align)).toEqual(['justify', undefined, undefined, undefined]);
+    expect(aMotor(doc)[0].content).toMatchObject({ align: 'justify' });
+    expect(aMotor(doc)[1].content).not.toHaveProperty('align');
+  });
 });
 
 it('sin color, hundido y relieve toman el tono del material; recortado siempre es del color de las hojas (T366)', () => {

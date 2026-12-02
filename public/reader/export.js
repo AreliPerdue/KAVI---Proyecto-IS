@@ -470,19 +470,49 @@ function cargar(src) {
 
 /** Renglones de un texto que caben en `ancho`, respetando los saltos que escribió la persona. */
 function renglones(ctx, texto, ancho) {
+  return renglonesConFin(ctx, texto, ancho).map((r) => r.texto);
+}
+
+/** Los renglones de un texto, y si cada uno cierra su párrafo (el último de un párrafo no se justifica). */
+function renglonesConFin(ctx, texto, ancho) {
   const salida = [];
   for (const parrafo of texto.split('\n')) {
     let linea = '';
     for (const palabra of parrafo.split(/(\s+)/)) {
       const prueba = linea + palabra;
       if (linea && ctx.measureText(prueba).width > ancho) {
-        salida.push(linea.trimEnd());
+        salida.push({ texto: linea.trimEnd(), fin: false });
         linea = palabra.trimStart();
       } else linea = prueba;
     }
-    salida.push(linea);
+    salida.push({ texto: linea, fin: true });
   }
   return salida;
+}
+
+/**
+ * Escribe un texto en su caja con su alineación (T381), como en el motor: a la izquierda, centrado, a la derecha o
+ * justificado (los espacios de cada renglón se estiran hasta el ancho, menos en el último de cada párrafo).
+ */
+function escribirAlineado(ctx, texto, { x, y, ancho, paso, alineacion }) {
+  renglonesConFin(ctx, texto, ancho).forEach((r, n) => {
+    const arriba = y + n * paso;
+    const mide = ctx.measureText(r.texto).width;
+    if (alineacion === 'justify' && !r.fin) {
+      const palabras = r.texto.split(/\s+/).filter(Boolean);
+      if (palabras.length > 1) {
+        const hueco = (ancho - palabras.reduce((t, p) => t + ctx.measureText(p).width, 0)) / (palabras.length - 1);
+        let cx = x;
+        for (const p of palabras) {
+          ctx.fillText(p, cx, arriba);
+          cx += ctx.measureText(p).width + hueco;
+        }
+        return;
+      }
+    }
+    const desde = alineacion === 'center' ? x + (ancho - mide) / 2 : alineacion === 'right' ? x + ancho - mide : x;
+    ctx.fillText(r.texto, desde, arriba);
+  });
 }
 
 /**
@@ -575,7 +605,7 @@ export async function exportarPagina({ items, pagina = 1, ancho = 1600, proporci
       ctx.beginPath();
       ctx.rect(0, 0, w, h);
       ctx.clip();
-      renglones(ctx, c.text ?? '', Math.max(1, w - 2 * px)).forEach((linea, n) => ctx.fillText(linea, px, py + n * tamano * 1.35 + tamano * 0.175));
+      escribirAlineado(ctx, c.text ?? '', { x: px, y: py + tamano * 0.175, ancho: Math.max(1, w - 2 * px), paso: tamano * 1.35, alineacion: c.align });
       if (borde) {
         ctx.strokeStyle = borde.color;
         ctx.lineWidth = borde.ancho * 2;

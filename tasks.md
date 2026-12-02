@@ -1295,9 +1295,12 @@ Reemplazan L5 (13e). Un recorte es una página 1 : √2 del visor de PDF (decisi
   oct 2026) Dep: T349b
   **Hecho (22 oct 2026):** `constants/canvas-templates-more.ts` y `canvas-template-kit.ts`, `conColores`/`coloresDe`,
   `PageColorRows`, paso de personalizar en `NewCanvasSheet` y botón en el editor.
-- [ ] T381 Alinear el texto en las portadas del Journal como en Word: a la izquierda, centrado, a la derecha y
+- [x] T381 Alinear el texto en las portadas del Journal como en Word: a la izquierda, centrado, a la derecha y
   justificado, en cada texto del lienzo de la portada (y del lomo y la contraportada). (13h, 13i; pedido de Areli del
-  30 nov 2026; falta aprobar la propuesta) Dep: T375
+  30 nov 2026, aprobado el 2 dic) Dep: T375
+  **Hecho (2 dic 2026):** `style.align` en `canvas.ts`; en Estilo, cuatro botones con los íconos de Word; el motor,
+  la exportación (`escribirAlineado`, justifica estirando los espacios menos en el último renglón) y las miniaturas.
+  Vale para todo texto del lienzo (recortes y páginas también). Visto en el demo (390 px y 1280 px).
 - [x] T377 "Yo como lector" con estilo KAVI (Zine, Bloques y Noche, con los colores de las dimensiones) y las letras
   de la marca en el lienzo (KAVI y Fina). (13h; Areli eligió los tres estilos el 26 oct 2026) Dep: T376
   **Hecho (26 oct 2026):** `kit`, `ESTILO_DE_LECTOR`, `medidaDeTitulo` y `vertical` (encoge lo de abajo) en

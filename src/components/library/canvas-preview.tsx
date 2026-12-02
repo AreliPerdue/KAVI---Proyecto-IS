@@ -122,6 +122,8 @@ export const CanvasPreview = memo(function CanvasPreview({
             const estiloDeTexto = [
               { fontSize: tamano, lineHeight: tamano * 1.35, color: color ?? TINTA_DE_TEXTO, paddingHorizontal: tamano * 0.35, paddingVertical: tamano * 0.25 },
               e.style.font ? { fontFamily: LETRA_DE_TEXTO[e.style.font] } : null,
+              // Su alineación (T381).
+              e.style.align ? { textAlign: e.style.align } : null,
               e.style.treatment === 'debossed' ? styles.hundido : e.style.treatment === 'embossed' ? styles.relieve : null,
             ];
             return (

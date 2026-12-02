@@ -778,6 +778,9 @@ export const library = {
       // T375: la letra de un texto.
       font: 'Letra',
       fonts: { sans: 'Normal', serif: 'Serifa', hand: 'Manuscrita', brand: 'KAVI', slogan: 'Fina' } as Record<'sans' | 'serif' | 'hand' | 'brand' | 'slogan', string>,
+      // T381: cómo se alinea un texto.
+      align: 'Alineación',
+      aligns: { left: 'Alinear a la izquierda', center: 'Centrar', right: 'Alinear a la derecha', justify: 'Justificar' } as Record<'left' | 'center' | 'right' | 'justify', string>,
       bigger: 'Letra más grande',
       color: 'Color',
       opacity: 'Opacidad',

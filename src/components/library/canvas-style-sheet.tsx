@@ -1,14 +1,17 @@
-import { Minus, Plus } from 'lucide-react-native';
+import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Minus, Plus } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { ActionRow, AppText, IconButton, Segmented, Sheet, SwitchRow } from '@/components/ui';
-import { IconSize, IconStroke, Spacing } from '@/constants/theme';
+import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
-import { BORDES, type ElementoDeLienzo, LETRAS_DE_LIENZO, type LetraDeLienzo, TAMANO_MAXIMO } from '@/lib/library/canvas';
+import { type AlineacionDeTexto, ALINEACIONES_DE_TEXTO, BORDES, type ElementoDeLienzo, LETRAS_DE_LIENZO, type LetraDeLienzo, TAMANO_MAXIMO } from '@/lib/library/canvas';
 
 /** Los pasos del tamaño de letra (T363): finos al principio, más grandes para los títulos. */
 const TAMANOS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5, 6, TAMANO_MAXIMO];
+
+/** Los íconos de cada alineación (T381), los de Word. */
+const ICONO_DE_ALINEACION = { left: AlignLeft, center: AlignCenter, right: AlignRight, justify: AlignJustify } as const;
 
 type Grosor = 'none' | 'thin' | 'thick';
 type Opacidad = '100' | '75' | '50' | '25';
@@ -81,6 +84,30 @@ export function CanvasStyleSheet({
             />
           </View>
         ) : null}
+        {elemento?.type === 'textbox' ? (
+          // Cómo se alinea (T381): a la izquierda, centrado, a la derecha o justificado, como en Word.
+          <View style={styles.grupo}>
+            <AppText variant="label" color="textSecondary">
+              {s.align}
+            </AppText>
+            <View style={styles.alineaciones} accessibilityRole="radiogroup" accessibilityLabel={s.align}>
+              {ALINEACIONES_DE_TEXTO.map((v) => {
+                const Icono = ICONO_DE_ALINEACION[v];
+                const elegida = (estilo.align ?? 'left') === v;
+                return (
+                  <IconButton
+                    key={v}
+                    label={s.aligns[v]}
+                    selected={elegida}
+                    onPress={() => onCambiar({ align: v === 'left' ? undefined : (v as Exclude<AlineacionDeTexto, 'left'>) })}
+                    style={[styles.alineacion, { backgroundColor: elegida ? theme.ink : theme.surfaceAlt }]}>
+                    <Icono size={IconSize.action} strokeWidth={IconStroke} color={elegida ? theme.onInk : theme.text} />
+                  </IconButton>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
         <View style={styles.grupo}>
           <AppText variant="label" color="textSecondary">
             {s.opacity}
@@ -123,4 +150,6 @@ const styles = StyleSheet.create({
   fila: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
   flex: { flex: 1 },
   valor: { minWidth: 56, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  alineaciones: { flexDirection: 'row', gap: Spacing.sm },
+  alineacion: { flex: 1, borderRadius: Radius.md, borderCurve: 'continuous' },
 });

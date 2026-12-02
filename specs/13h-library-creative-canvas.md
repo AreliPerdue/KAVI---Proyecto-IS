@@ -248,8 +248,7 @@ llevar texto, pero nunca debe sentirse como un formulario ni como una nota grand
   su letra: **Normal** (la del sistema), **Serifa** (Literata) o **Manuscrita** (Patrick Hand), las dos OFL que el
   motor ya trae para leer. Se ve igual en el lienzo, al leer el Journal y en la imagen exportada; en las miniaturas de
   la web, con las mismas letras; en el teléfono, con las parecidas del sistema (Georgia o serif; Noteworthy o casual).
-- **Alinear el texto** *(propuesta del 30 nov 2026, pedida por Areli para las portadas del Journal; falta
-  aprobarla; T381)*: en Estilo, junto a la letra, cuatro botones como en Word: **izquierda, centro, derecha y
+- **Alinear el texto** *(aprobada el 2 dic 2026, pedida por Areli para las portadas del Journal; T381)*: en Estilo, junto a la letra, cuatro botones como en Word: **izquierda, centro, derecha y
   justificado**. Cuenta para cada texto del lienzo (portada, lomo y contraportada del Journal, recortes y páginas),
   y se ve igual en el lienzo, al leer, al exportar y en las miniaturas. Por omisión, como hoy.
 - **Hecho (T374, 26 oct 2026, pedido de Areli: las 18 de "yo como lector" también para recortes):** una fila aparte,

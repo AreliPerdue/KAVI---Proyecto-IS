@@ -740,6 +740,8 @@ export const library: Dictionary['library'] = {
       smaller: 'Smaller text',
       font: 'Font',
       fonts: { sans: 'Regular', serif: 'Serif', hand: 'Handwritten', brand: 'KAVI', slogan: 'Thin' },
+      align: 'Alignment',
+      aligns: { left: 'Align left', center: 'Center', right: 'Align right', justify: 'Justify' },
       bigger: 'Bigger text',
       open: 'Style',
       color: 'Color',

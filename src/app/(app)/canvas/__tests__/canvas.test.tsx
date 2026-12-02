@@ -665,6 +665,21 @@ describe('texto: girar, sentido y tamaño (T363)', () => {
     expect(screen.getByRole('button', { name: C.style.bigger })).toBeDisabled();
   });
 
+  it('alineación como en Word (T381): centrar, a la derecha, justificar y volver a la izquierda; se deshace', async () => {
+    conTexto();
+    await montar();
+    await responder({ type: 'select', id: 't' });
+    await fireEvent.press(screen.getByRole('button', { name: C.style.open }));
+    expect(screen.getByRole('button', { name: C.style.aligns.left })).toBeSelected();
+    await fireEvent.press(screen.getByRole('button', { name: C.style.aligns.center }));
+    expect(ultimas()[0].content.align).toBe('center');
+    await fireEvent.press(screen.getByRole('button', { name: C.style.aligns.justify }));
+    expect(ultimas()[0].content.align).toBe('justify');
+    expect(screen.getByRole('button', { name: C.style.aligns.justify })).toBeSelected();
+    await fireEvent.press(screen.getByRole('button', { name: C.style.aligns.left }));
+    expect(ultimas()[0].content).not.toHaveProperty('align');
+  });
+
   it('en una tapa, el texto cambia de sentido; en un recorte no hay sentido', async () => {
     conTexto();
     await montar();
