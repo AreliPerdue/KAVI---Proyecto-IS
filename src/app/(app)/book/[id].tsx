@@ -93,6 +93,7 @@ import { lapizParaMotor, trazosDe } from '@/lib/library/ink';
 import { alFinal, alInicio, plantillasVigentes } from '@/lib/library/cards';
 import { autoresDelClub, autoria, conCapaDelClub, esDeOtroEnElClub, esMia } from '@/lib/library/club-annotations';
 import { posicionParaSeguir } from '@/lib/library/club-live';
+import { nombreParaElMotor, seLeeConFoliate } from '@/lib/library/formats';
 import { avisoAlAlcanzar, presenciaEnPagina } from '@/lib/library/club-presence';
 import { FORMA_POR_OMISION, type FormaDeLeer } from '@/lib/library/reading-mode';
 import { coloresDe } from '@/lib/library/reader-theme';
@@ -242,7 +243,7 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
     clubId && !vivo.enSesion
       ? presenciaEnPagina({
           yo: userId,
-          esEpub: item.data?.kind === 'epub',
+          esEpub: seLeeConFoliate(item.data?.kind),
           presentes: vivo.presentes,
           avance: avanceDelClub.data ?? [],
           miembros: miembrosDelClub.filter((m) => m.club_id === clubId),
@@ -342,7 +343,14 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
     }
     if (!url.data || abiertoCon.current === url.data) return;
     abiertoCon.current = url.data;
-    motor.current?.send({ type: 'open', format: pieza.kind === 'epub' ? 'epub' : 'pdf', url: url.data, position: irA ?? posicionGuardada(pieza), mode: forma });
+    motor.current?.send({
+      type: 'open',
+      format: seLeeConFoliate(pieza.kind) ? 'epub' : 'pdf',
+      url: url.data,
+      name: nombreParaElMotor(pieza.file_path),
+      position: irA ?? posicionGuardada(pieza),
+      mode: forma,
+    });
     // La forma con que se abre es la de ese momento; los cambios después van por `mode` (abajo).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.data, url.data, ruta, intento]);
@@ -533,7 +541,7 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
       case 'position': {
         setPosicion(m);
         // Si dirijo la sesión en vivo, los demás vienen conmigo (T309).
-        vivo.moverme(posicionParaSeguir(m, item.data?.kind === 'epub'));
+        vivo.moverme(posicionParaSeguir(m, seLeeConFoliate(item.data?.kind)));
         const lugar = cambioDePosicion(m);
         tiempo.alMoverse({ locator: lugar.last_position, progress: lugar.progress });
         if (pendiente.current) clearTimeout(pendiente.current.timer);
@@ -980,7 +988,7 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
     else void url.refetch();
   };
 
-  const esEpub = item.data?.kind === 'epub';
+  const esEpub = seLeeConFoliate(item.data?.kind);
   const total = posicion?.total ?? 0;
   const porPagina = !esEpub && total > 1;
   // Las pestañas del canto: todos los separadores, a la altura de su lugar en el libro.

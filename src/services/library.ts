@@ -1,6 +1,7 @@
 /** KAVI Library (spec 13). Fachada sobre el backend activo; hooks y UI solo importan esto. */
 import { nombreSeguro } from '@/lib/library/files';
 import { COLUMNAS_DE_PARTE, type ParteDeTapa } from '@/lib/library/cover/parts';
+import { extensionDe } from '@/lib/library/formats';
 import type { LibroLeido } from '@/lib/library/import';
 import { libraryApi } from '@/services/backend';
 import type { LibraryItem } from '@/types/domain';
@@ -131,7 +132,14 @@ export type ImportarLibro = {
   mas?: Partial<Pick<LibraryItem, 'publisher' | 'publish_place' | 'edition' | 'chapter_count' | 'synopsis'>>;
 };
 
-const TIPO_CONTENIDO: Record<LibroLeido['formato'], string> = { pdf: 'application/pdf', epub: 'application/epub+zip' };
+const TIPO_CONTENIDO: Record<LibroLeido['formato'], string> = {
+  pdf: 'application/pdf',
+  epub: 'application/epub+zip',
+  mobi: 'application/x-mobipocket-ebook',
+  azw3: 'application/vnd.amazon.ebook',
+  fb2: 'application/x-fictionbook+xml',
+  cbz: 'application/vnd.comicbook+zip',
+};
 
 /**
  * Guarda un libro importado (RF-BL11 – RF-BL14). Primero la fila, porque es la base la que cuida
@@ -141,7 +149,9 @@ const TIPO_CONTENIDO: Record<LibroLeido['formato'], string> = { pdf: 'applicatio
  */
 export async function importLibraryBook(userId: string, { id, libro, title, authors, genres, serie, mas }: ImportarLibro): Promise<LibraryItem> {
   const { archivo, formato, datos, color } = libro;
-  const nombre = /\.(pdf|epub)$/i.test(archivo.name) ? archivo.name : `${archivo.name}.${formato}`;
+  // Con la extensión de su formato (T319): foliate reconoce el cómic y el FB2 por el nombre.
+  const extension = extensionDe(formato, archivo.bytes);
+  const nombre = new RegExp(`\\.${extension}$`, 'i').test(archivo.name) ? archivo.name : `${archivo.name.replace(/\.[a-z0-9]{2,5}$/i, '')}.${extension}`;
   const portada = datos.cover ? `cover.${datos.cover.ext}` : null;
   const saga = serie?.nombre.trim() ? await libraryApi.ensureSeries(userId, serie.nombre) : null;
   const item = await libraryApi.createItem(userId, {
@@ -160,7 +170,7 @@ export async function importLibraryBook(userId: string, { id, libro, title, auth
     ...mas,
   });
   try {
-    await libraryApi.uploadFile(userId, id, nombre, archivo.bytes, TIPO_CONTENIDO[formato]);
+    await libraryApi.uploadFile(userId, id, nombre, archivo.bytes, extension === 'fbz' ? 'application/x-zip-compressed-fb2' : TIPO_CONTENIDO[formato]);
     if (datos.cover && portada) await libraryApi.uploadFile(userId, id, portada, datos.cover.bytes, datos.cover.mime);
   } catch (e) {
     await libraryApi.removeItem(id, { force: true }).catch(() => undefined);

@@ -9,7 +9,7 @@ export const library = {
   brandA11y: 'KAVI Library',
   greeting: (nombre: string | null) => (nombre ? `Qué gusto verte de nuevo, ${nombre}` : 'Qué gusto verte de nuevo'),
   emptyTitle: 'Tu biblioteca está vacía',
-  emptyDescription: 'Toca + para traer tus libros en PDF o EPUB y leerlos, subrayarlos y anotarlos.',
+  emptyDescription: 'Toca + para traer tus libros (PDF, EPUB, Kindle, FB2 o cómics) y leerlos, subrayarlos y anotarlos.',
   usage: (usado: string, tope: string) => `${usado} de ${tope}`,
   usageA11y: (usado: string, tope: string, porcentaje: number) => `Espacio usado: ${usado} de ${tope}, ${porcentaje} %`,
   usageAlmostFull: 'Tu biblioteca está casi llena.',

@@ -1058,3 +1058,9 @@ casos con RLS). Visto en el demo.
 Automatizado: `lib/library/__tests__/annotations.test.ts` (el ancla se guarda y se revisa). Visto en el demo (web).
 - [ ] (manual, teléfono) En un Journal: cuadro de texto, escribir, seleccionar y subrayar; moverlo, girarlo y
   estirarlo: el subrayado va con él. Quitar la caja quita su subrayado.
+
+## Más formatos: Kindle, FB2 y cómic (T319)
+Automatizado: `lib/library/__tests__/import-formats.test.ts` (reconocer, ficha, portada, DRM, FBZ, Windows-1251) y
+PGlite. Visto en el demo con libros armados para la prueba.
+- [ ] (manual) Un AZW3 y un MOBI reales sin DRM (de Gutenberg o Calibre): se importan con portada y se leen; uno con
+  DRM se rechaza con su motivo. Un CBZ real se lee en las tres formas de leer. En el teléfono, sin conexión.

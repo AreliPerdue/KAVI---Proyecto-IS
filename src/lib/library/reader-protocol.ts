@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 
 import { SITIO } from '@/lib/api';
 import { localizadorDeTexto, localizadorPegado, TEXTO_MAXIMO_DE_SUBRAYADO } from '@/lib/library/annotations';
+import { seLeeConFoliate } from '@/lib/library/formats';
 import { type HerramientaDeLapiz, type Trazo, trazosValidos } from '@/lib/library/ink';
 import type { FormaDeLeer } from '@/lib/library/reading-mode';
 import { type LetraDeLectura, tamanoValido } from '@/lib/library/reader-text';
@@ -124,12 +125,13 @@ export type FondoDePagina =
 export type PresenciaEnMotor = { id: string; color: string; ink: string; initial: string; label: string; live: boolean; page?: number; cfi?: string };
 
 export type MensajeAlMotor =
-  | { type: 'open'; format: 'pdf' | 'epub'; url: string; position?: Posicion; mode?: FormaDeLeer }
+  /** `name`: el nombre del archivo, para que foliate reconozca un cómic o un FB2 (T319). */
+  | { type: 'open'; format: 'pdf' | 'epub'; url: string; name?: string; position?: Posicion; mode?: FormaDeLeer }
   /**
    * El libro desde el teléfono (T285): la app lo lee de su copia local y lo manda en pedazos en base64;
    * el motor lo abre al llegar `openEnd`.
    */
-  | { type: 'openBegin'; format: 'pdf' | 'epub'; size: number; position?: Posicion; mode?: FormaDeLeer }
+  | { type: 'openBegin'; format: 'pdf' | 'epub'; size: number; name?: string; position?: Posicion; mode?: FormaDeLeer }
   | { type: 'openChunk'; data: string }
   /** El lienzo creativo (13h, RF-CC4; T351): páginas en blanco 1 : √2 que arma el motor. */
   | {
@@ -404,7 +406,7 @@ function localizadorDeDibujo(crudo: unknown): LibraryLocator | null {
 /** Dónde abrir una pieza (RF-BL17): donde se quedó. En EPUB manda el CFI; en PDF, la página. */
 export function posicionGuardada(item: Pick<LibraryItem, 'kind' | 'last_position' | 'progress'>): Posicion | undefined {
   const p = item.last_position;
-  if (item.kind === 'epub') {
+  if (seLeeConFoliate(item.kind)) {
     if (p?.cfi) return { cfi: p.cfi };
     return item.progress > 0 ? { fraction: item.progress } : undefined;
   }

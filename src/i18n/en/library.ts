@@ -6,7 +6,7 @@ export const library: Dictionary['library'] = {
   brandA11y: 'KAVI Library',
   greeting: (nombre) => (nombre ? `Nice to see you back, ${nombre}` : 'Nice to see you back'),
   emptyTitle: 'Your library is empty',
-  emptyDescription: 'Tap + to bring in your PDF or EPUB books and read, highlight and annotate them.',
+  emptyDescription: 'Tap + to bring in your books (PDF, EPUB, Kindle, FB2 or comics) and read, highlight and annotate them.',
   usage: (usado, tope) => `${usado} of ${tope}`,
   usageA11y: (usado, tope, porcentaje) => `Space used: ${usado} of ${tope}, ${porcentaje}%`,
   usageAlmostFull: 'Your library is almost full.',

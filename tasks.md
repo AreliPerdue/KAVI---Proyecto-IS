@@ -1071,8 +1071,11 @@ Decisiones B1–B9 aprobadas el 12 oct 2026 (T274); ver la tabla de la spec 13 �
   (cronómetro y resumen), `hooks/use-reading-sessions.ts` (sesión con guardado cada minuto por la cola),
   señal `activity` del motor, nota en la barra del lector, resumen en Detalles y hoja "Tiempo de lectura".
 
-### L2b · Más para leer (spec 13g, propuesta del 13 oct 2026; falta aprobarla)
-- [ ] T319 Kindle sin candado (MOBI, AZW3), FB2 y CBZ con foliate; DRM rechazado con su motivo. (RF-BX1, RF-BX2) Dep: T278
+### L2b · Más para leer (spec 13g, aprobada el 2 dic 2026)
+- [x] T319 Kindle sin candado (MOBI, AZW3), FB2 y CBZ con foliate; DRM rechazado con su motivo. (RF-BX1, RF-BX2) Dep: T278
+  **Hecho (2 dic 2026):** `lib/library/import/{kindle,fb2,comic}.ts`, `lib/library/formats.ts`, migración
+  `20261202100000_library_more_formats.sql` (PGlite: 9 casos). Visto en el demo: un MOBI, un FB2 y un CBZ armados
+  para la prueba se importan con su ficha y portada y se leen.
 - [ ] T320 TXT como libro que se reacomoda: EPUB mínimo en el dispositivo, capítulos por títulos, UTF-8 o
   Latin-1. (RF-BX3) Dep: T278
 - [ ] T321 Interlineado, márgenes y alineación en EPUB y texto. (RF-BX4) Dep: T288

@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 
+import { nombreParaElMotor, seLeeConFoliate } from '@/lib/library/formats';
 import type { FormaDeLeer } from '@/lib/library/reading-mode';
 import { asegurarCopia, leerEnPedazos } from '@/lib/library/offline/copies';
 import { type MensajeAlMotor, type Posicion, posicionGuardada } from '@/lib/library/reader-protocol';
@@ -14,7 +15,14 @@ import type { LibraryItem } from '@/types/domain';
 export function useAbrirCopiaLocal() {
   return useCallback(async (pieza: LibraryItem, ruta: string, forma: FormaDeLeer, enviar: (m: MensajeAlMotor) => void, posicion?: Posicion) => {
     const archivo = await asegurarCopia(pieza.id, ruta, downloadLibraryFile);
-    enviar({ type: 'openBegin', format: pieza.kind === 'epub' ? 'epub' : 'pdf', size: archivo.size, position: posicion ?? posicionGuardada(pieza), mode: forma });
+    enviar({
+      type: 'openBegin',
+      format: seLeeConFoliate(pieza.kind) ? 'epub' : 'pdf',
+      size: archivo.size,
+      name: nombreParaElMotor(pieza.file_path),
+      position: posicion ?? posicionGuardada(pieza),
+      mode: forma,
+    });
     await leerEnPedazos(archivo, (data) => enviar({ type: 'openChunk', data }));
     enviar({ type: 'openEnd' });
   }, []);

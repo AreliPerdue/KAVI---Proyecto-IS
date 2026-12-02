@@ -138,7 +138,7 @@ function textos(opf: string, nombre: string): string[] {
   return [...vistos];
 }
 
-function entidades(texto: string): string {
+export function entidades(texto: string): string {
   return texto
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
     .replace(/&#x([0-9a-f]+);/gi, (_, h: string) => String.fromCodePoint(Number.parseInt(h, 16)))

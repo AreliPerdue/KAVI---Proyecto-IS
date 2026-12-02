@@ -97,7 +97,7 @@ async function abrir(m, fuente) {
   cerrar();
   forma = formaDe(m.mode);
   if (m.format === 'pdf') await abrirPdf(fuente, m.position);
-  else if (m.format === 'epub') await abrirEpub(fuente, m.position);
+  else if (m.format === 'epub') await abrirEpub(fuente, m.position, m.name);
   else throw Object.assign(new Error('formato'), { name: 'FormatoDesconocido' });
 }
 
@@ -612,9 +612,17 @@ function avisarPosicion() {
 
 // ─── EPUB ────────────────────────────────────────────────────────────────────
 
-async function abrirEpub(fuente, posicion) {
+/**
+ * Lo que se abre con foliate: EPUB y, desde T319, Kindle (MOBI, AZW3), FB2 y cómic (CBZ). foliate reconoce el Kindle
+ * por su contenido, y el cómic y el FB2 por la extensión del nombre: por eso la app manda el nombre del archivo.
+ */
+const TIPO_POR_EXTENSION = { epub: 'application/epub+zip', cbz: 'application/vnd.comicbook+zip', fb2: 'application/x-fictionbook+xml', fbz: 'application/x-zip-compressed-fb2' };
+
+async function abrirEpub(fuente, posicion, nombre) {
   const [, { Overlayer }] = await Promise.all([import('./vendor/foliate/view.js'), import('./vendor/foliate/overlayer.js')]);
-  const archivo = new File([await bytesDeFuente(fuente)], 'libro.epub', { type: 'application/epub+zip' });
+  const limpio = typeof nombre === 'string' && /^[^/\\]{1,200}\.[a-z0-9]{2,5}$/i.test(nombre) ? nombre : 'libro.epub';
+  const extension = limpio.split('.').pop().toLowerCase();
+  const archivo = new File([await bytesDeFuente(fuente)], limpio, { type: TIPO_POR_EXTENSION[extension] ?? '' });
 
   const raiz = document.createElement('div');
   raiz.id = 'epub';

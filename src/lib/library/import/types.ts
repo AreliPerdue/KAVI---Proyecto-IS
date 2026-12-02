@@ -3,7 +3,7 @@ export type DatosLibro = {
   title?: string;
   authors: string[];
   genres: string[];
-  /** Solo en PDF; un EPUB se reacomoda y no tiene páginas fijas. */
+  /** En PDF y en un cómic; un EPUB se reacomoda y no tiene páginas fijas. */
   pageCount: number | null;
   /** La imagen de portada, si el archivo la trae. */
   cover: { bytes: Uint8Array; mime: string; ext: string } | null;
@@ -17,4 +17,5 @@ export type DatosLibro = {
 /** Un archivo elegido para importar, ya leído. */
 export type ArchivoElegido = { name: string; mime: string; bytes: Uint8Array };
 
-export type FormatoLibro = 'pdf' | 'epub';
+/** Los formatos que se traen (T319 suma Kindle, FB2 y cómic); todos menos el PDF se abren con foliate. */
+export type FormatoLibro = 'pdf' | 'epub' | 'mobi' | 'azw3' | 'fb2' | 'cbz';

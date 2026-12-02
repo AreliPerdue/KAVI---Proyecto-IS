@@ -7,11 +7,14 @@ import { LIBRARY_LIMITS } from '@/constants/library';
 import { t } from '@/i18n';
 import { AuthUiError } from '@/lib/auth-errors';
 
-/** Tipos que se ofrecen al elegir; el formato real se reconoce después por el contenido. */
-export const TIPOS_LIBRO = ['application/pdf', 'application/epub+zip'];
+/**
+ * Tipos que se ofrecen al elegir; el formato real se reconoce después por el contenido. Con Kindle, FB2 y cómics
+ * (T319) se ofrece cualquier archivo: Android no conoce sus tipos y los escondería.
+ */
+export const TIPOS_LIBRO = ['*/*'];
 
 /**
- * Elige un PDF o EPUB y lo lee (RF-BL11). `null` si la persona cancela. El tope de 50 MB se revisa
+ * Elige un libro y lo lee (RF-BL11). `null` si la persona cancela. El tope de 50 MB se revisa
  * antes de leerlo, para no cargar en memoria un archivo que de todos modos se rechaza (B2).
  */
 export async function elegirLibro(): Promise<ArchivoElegido | null> {

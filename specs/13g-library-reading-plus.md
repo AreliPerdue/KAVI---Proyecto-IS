@@ -1,6 +1,6 @@
 # Spec 13g · KAVI Library — Más para leer
 
-> **Propuesta (13 oct 2026), falta aprobarla.** Parte de la spec 13. Sale de una lista de Areli con lo que
+> **Aprobada (2 dic 2026; propuesta del 13 oct).** Parte de la spec 13. Sale de una lista de Areli con lo que
 > tienen los buenos lectores (ReadEra, Kindle, Moon+). Aquí va solo lo que no estaba ya en 13a – 13f; lo que
 > sí estaba se anota al final para no duplicarlo.
 
@@ -13,6 +13,19 @@
 - **RF-BX3. TXT:** un archivo de texto se lee como un libro que se reacomoda: se arma un EPUB mínimo en el
   dispositivo (un capítulo por cada línea que parezca título, "Capítulo 1", "I."), con su codificación
   detectada (UTF-8 o Latin-1).
+
+- **Hecho (T319, 2 dic 2026):**
+  - **Tipos nuevos** `mobi`, `azw3`, `fb2` y `cbz` (migración `20261202100000`); se leen con foliate como un EPUB
+    (`seLeeConFoliate`), así que su lugar y sus subrayados son CFI. El club sigue siendo solo para PDF y EPUB.
+  - **Al importar** se reconocen por el contenido: Kindle por su cabecera "BOOKMOBI" (AZW3 si es versión 8), FB2
+    por `<FictionBook>`, y entre los zips, FBZ (trae un `.fb2`) y cómic (puras imágenes). Título, autores,
+    editorial, sinopsis, saga y portada salen del EXTH (Kindle), de `<title-info>` (FB2, también en Windows-1251)
+    o de `ComicInfo.xml` y la primera página (cómic). Kindle con DRM se rechaza con su motivo.
+  - **Se guardan con la extensión de su formato** (foliate reconoce el cómic y el FB2 por el nombre) y el motor
+    recibe ese nombre al abrir (`name` en `open`/`openBegin`).
+  - **Las páginas fijas de foliate en la web:** `fixed-layout.js` importaba un polyfill por nombre de paquete que el
+    navegador no resolvía; `vendor-reader.mjs` lo quita al copiar (como el empaquetado del teléfono). Esto también
+    arregla los EPUB de diseño fijo en la web.
 
 ## 2. Letra y pantalla (RF-BX4 – RF-BX6)
 

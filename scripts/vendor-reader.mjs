@@ -13,7 +13,7 @@
  *   Atkinson Hyperlegible (sin serifas), OpenDyslexic (para dislexia) y Patrick Hand (manuscrita). Solo el
  *   alfabeto latino (con acentos y ñ), normal y negrita.
  */
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,6 +42,12 @@ cpSync(foliate, join(destino, 'foliate'), {
   // Se filtra por la ruta dentro del paquete: la absoluta ya pasa por `node_modules`.
   filter: (ruta) => !/^(tests|rollup|ui|node_modules)([/\\]|$)|eslint\.config\.js$|rollup\.config\.js$|^reader\.(html|js)$/.test(relative(foliate, ruta)),
 });
+
+// Las páginas fijas de foliate (cómics CBZ y EPUB de diseño fijo; T319) importan un polyfill por su nombre de paquete,
+// que el navegador no sabe resolver (y la CSP de /reader/ no deja un import map en línea). Los navegadores y WebViews
+// de hoy ya traen hojas de estilo construibles: se quita, como al empaquetar el motor del teléfono.
+const fijo = join(destino, 'foliate', 'fixed-layout.js');
+writeFileSync(fijo, readFileSync(fijo, 'utf8').replace(/^import 'construct-style-sheets-polyfill'\n?/m, ''));
 
 mkdirSync(join(destino, 'page-flip'), { recursive: true });
 cpSync(join(pageFlip, 'dist', 'js', 'page-flip.module.js'), join(destino, 'page-flip', 'page-flip.module.js'));

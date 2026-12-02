@@ -556,7 +556,7 @@ export type NewListItemInput = ListItemInput & Partial<Pick<ListItem, 'id' | 'so
 // ─── KAVI Library (spec 13) ───────────────────────────────────────────────────────────
 
 export type LibraryFamily = 'book' | 'creation';
-export type LibraryBookKind = 'pdf' | 'epub' | 'docx' | 'pages' | 'pptx' | 'keynote' | 'xlsx' | 'numbers';
+export type LibraryBookKind = 'pdf' | 'epub' | 'mobi' | 'azw3' | 'fb2' | 'cbz' | 'docx' | 'pages' | 'pptx' | 'keynote' | 'xlsx' | 'numbers';
 export type LibraryCreationKind = 'notebook' | 'journal' | 'album';
 export type LibraryKind = LibraryBookKind | LibraryCreationKind;
 export type ReadingMode = 'book' | 'scroll' | 'paged';
