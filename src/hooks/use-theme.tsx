@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { ColorblindColors, Colors, type ColorScheme, type ThemeColors } from '@/constants/theme';
+import { PALETA_SEGURA, type Paleta } from '@/lib/color-vision-sim';
 import { usePreferencesStore } from '@/store/preferences-store';
 
 /** Punto de partida cuando no hay preferencia guardada: KAVI nació en oscuro. */
@@ -38,11 +39,36 @@ export function useSchemeFromPreference(): ColorScheme {
 const SchemeContext = createContext<ColorScheme | null>(null);
 /** El modo daltonismo (spec 05, RF-T7) viaja igual que el esquema, por la misma razón. */
 const ColorblindContext = createContext<boolean | null>(null);
+/**
+ * Y la paleta de la persona (RF-T12 – RF-T15; T387): la de su tipo e intensidad con sus ajustes. Viaja por contexto
+ * para que cambiar un color repinte toda la pantalla, igual que el esquema. `null` = modo apagado.
+ */
+const PaletteContext = createContext<Paleta | null | undefined>(undefined);
+/** Las texturas en los bloques (RF-T17). */
+const TexturesContext = createContext<boolean>(false);
 
-export function ThemeSchemeProvider({ scheme, colorblind = false, children }: { scheme: ColorScheme; colorblind?: boolean; children: React.ReactNode }) {
+export function ThemeSchemeProvider({
+  scheme,
+  colorblind = false,
+  paleta,
+  texturas = false,
+  children,
+}: {
+  scheme: ColorScheme;
+  colorblind?: boolean;
+  /** Sin darla, con el modo encendido va la paleta segura (RF-T8). */
+  paleta?: Paleta | null;
+  texturas?: boolean;
+  children: React.ReactNode;
+}) {
+  const valor = colorblind ? (paleta ?? PALETA_SEGURA) : null;
   return (
     <SchemeContext.Provider value={scheme}>
-      <ColorblindContext.Provider value={colorblind}>{children}</ColorblindContext.Provider>
+      <ColorblindContext.Provider value={colorblind}>
+        <PaletteContext.Provider value={valor}>
+          <TexturesContext.Provider value={colorblind && texturas}>{children}</TexturesContext.Provider>
+        </PaletteContext.Provider>
+      </ColorblindContext.Provider>
     </SchemeContext.Provider>
   );
 }
@@ -62,6 +88,19 @@ export function useColorblind(): boolean {
   const delContexto = useContext(ColorblindContext);
   const propio = usePreferencesStore((s) => s.colorblind);
   return delContexto ?? propio;
+}
+
+/** La paleta de las dimensiones con el modo encendido, o `null` si está apagado. Fuera del proveedor, la segura. */
+export function useDimensionPalette(): Paleta | null {
+  const delContexto = useContext(PaletteContext);
+  const encendido = useColorblind();
+  if (delContexto !== undefined) return delContexto;
+  return encendido ? PALETA_SEGURA : null;
+}
+
+/** Si van texturas en los bloques (RF-T17). */
+export function useTextures(): boolean {
+  return useContext(TexturesContext);
 }
 
 export function useTheme(): ThemeColors {

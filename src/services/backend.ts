@@ -10,6 +10,7 @@ import type {
   AdminApi,
   AuthApi,
   AvailabilityApi,
+  ColorVisionApi,
   ConsentApi,
   ClubLiveApi,
   ConnectionsApi,
@@ -27,6 +28,7 @@ import { demoActivities } from '@/services/demo/activities';
 import { demoAdmin } from '@/services/demo/admin';
 import { demoAuth } from '@/services/demo/auth';
 import { demoAvailability } from '@/services/demo/availability';
+import { demoColorVision } from '@/services/demo/color-vision';
 import { demoConsent } from '@/services/demo/consent';
 import { demoConnections } from '@/services/demo/connections';
 import { demoExercises } from '@/services/demo/exercises';
@@ -41,6 +43,7 @@ import { demoWorkouts } from '@/services/demo/workouts';
 import { supabaseActivities } from '@/services/supabase/activities';
 import { supabaseAdmin } from '@/services/supabase/admin';
 import { supabaseAuth } from '@/services/supabase/auth';
+import { supabaseColorVision } from '@/services/supabase/color-vision';
 import { supabaseConsent } from '@/services/supabase/consent';
 import { supabaseExercises } from '@/services/supabase/exercises';
 import { supabaseLibrary } from '@/services/supabase/library';
@@ -66,4 +69,5 @@ export const adminApi: AdminApi = env.isDemoMode ? demoAdmin : supabaseAdmin;
 export const listsApi: ListsApi = env.isDemoMode ? demoLists : supabaseLists;
 export const libraryApi: LibraryApi = env.isDemoMode ? demoLibrary : supabaseLibrary;
 export const consentApi: ConsentApi = env.isDemoMode ? demoConsent : supabaseConsent;
+export const colorVisionApi: ColorVisionApi = env.isDemoMode ? demoColorVision : supabaseColorVision;
 export const clubLiveApi: ClubLiveApi = env.isDemoMode ? demoClubLive : supabaseClubLive;

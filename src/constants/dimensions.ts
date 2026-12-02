@@ -31,8 +31,12 @@ export const DIMENSION_BY_KEY: Record<Dimension, DimensionInfo> = Object.fromEnt
   DIMENSIONS.map((d) => [d.key, d]),
 ) as Record<Dimension, DimensionInfo>;
 
-/** El color con que se pinta una dimensión: el suyo o, con el modo daltonismo, el de la paleta segura (RF-T8). */
-export function dimensionColor(key: Dimension, colorblind: boolean): string {
+/**
+ * El color con que se pinta una dimensión: el suyo; con el modo daltonismo, el de la paleta segura (RF-T8) o, si se da,
+ * el de la paleta de la persona (RF-T12 – RF-T15; T387).
+ */
+export function dimensionColor(key: Dimension, colorblind: boolean | Readonly<Record<Dimension, string>> | null): string {
   const d = DIMENSION_BY_KEY[key];
+  if (colorblind && typeof colorblind === 'object') return colorblind[key] ?? d.colorblind;
   return colorblind ? d.colorblind : d.color;
 }

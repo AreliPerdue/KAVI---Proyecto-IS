@@ -8,6 +8,8 @@
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
+import { es } from '@/i18n/es';
+
 const mockConfirm = jest.fn();
 const mockSnackbar = jest.fn();
 const mockSignOut = { mutate: jest.fn(), isPending: false, error: null as Error | null };
@@ -25,6 +27,15 @@ jest.mock('@/hooks/use-profile', () => ({
   useUpdateMyProfile: () => mockUpdate,
 }));
 jest.mock('@/hooks/use-admin', () => ({ useIsAdmin: () => mockEsAdmin }));
+// El daltonismo vive en la cuenta (T387): aquí, en memoria; el interruptor lo guarda.
+let mockVision = { activo: false, tipo: 'unknown', intensidad: 'moderate', claridad: 0, texturas: false, parecidos: [], propios: {} };
+const mockGuardarVision = jest.fn((ajuste: typeof mockVision) => {
+  mockVision = ajuste;
+});
+jest.mock('@/hooks/use-color-vision', () => ({
+  useColorVision: () => mockVision,
+  useSaveColorVision: () => ({ mutate: (a: typeof mockVision) => mockGuardarVision(a) }),
+}));
 jest.mock('@/hooks/use-auth-actions', () => ({
   useSignOut: () => mockSignOut,
   useSignIn: () => mockSignIn,
@@ -218,6 +229,23 @@ describe('modo demo', () => {
  * que hay que fijar es que las tres opciones esten y que elegir una la guarde: sin
  * eso el ajuste se veria pero no haria nada.
  */
+describe('colores para daltonismo (T387)', () => {
+  beforeEach(() => {
+    mockVision = { ...mockVision, activo: false };
+    mockGuardarVision.mockClear();
+  });
+
+  it('el interruptor lo guarda en la cuenta y, encendido, ofrece ajustar los colores', async () => {
+    const { rerender } = await render(<Pantalla />);
+    expect(screen.queryByText(es.profile.colorblindAdjust)).toBeNull();
+    await fireEvent(screen.getByRole('switch', { name: es.profile.colorblindToggle }), 'valueChange', true);
+    expect(mockGuardarVision).toHaveBeenCalledWith(expect.objectContaining({ activo: true }));
+    await rerender(<Pantalla />);
+    await fireEvent.press(screen.getByText(es.profile.colorblindAdjust));
+    expect(globalThis.mockRouter.push).toHaveBeenCalledWith('/(app)/color-vision');
+  });
+});
+
 describe('apariencia (NFR-18)', () => {
   /* eslint-disable-next-line @typescript-eslint/no-require-imports -- tras los mocks */
   const { usePreferencesStore } = require('@/store/preferences-store') as typeof import('@/store/preferences-store');

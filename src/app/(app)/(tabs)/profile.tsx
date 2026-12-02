@@ -51,6 +51,7 @@ import {
 import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
 import { useActivitiesRange } from '@/hooks/use-activities-range';
 import { useChangePassword, useSignIn, useSignOut } from '@/hooks/use-auth-actions';
+import { useColorVision, useSaveColorVision } from '@/hooks/use-color-vision';
 import { useContacts } from '@/hooks/use-connections';
 import { useMyProfile, useUpdateMyProfile } from '@/hooks/use-profile';
 import { useIsAdmin } from '@/hooks/use-admin';
@@ -117,8 +118,11 @@ export default function ProfileScreen() {
   const setTimeFormat = usePreferencesStore((s) => s.setTimeFormat);
   const appearance = usePreferencesStore((s) => s.appearance);
   const setAppearance = usePreferencesStore((s) => s.setAppearance);
-  const colorblind = usePreferencesStore((s) => s.colorblind);
-  const setColorblind = usePreferencesStore((s) => s.setColorblind);
+  // El daltonismo vive en la cuenta (T387): el interruptor lo guarda ahí.
+  const ajusteDeVision = useColorVision();
+  const guardarVision = useSaveColorVision();
+  const colorblind = ajusteDeVision.activo;
+  const setColorblind = (activo: boolean) => guardarVision.mutate({ ...ajusteDeVision, activo });
   const language = usePreferencesStore((s) => s.language);
   const setLanguage = usePreferencesStore((s) => s.setLanguage);
   const readingLanguages = usePreferencesStore((s) => s.readingLanguages);
@@ -415,6 +419,14 @@ export default function ProfileScreen() {
           hint={tx.profile.colorblindHint}
           right={<Toggle label={tx.profile.colorblindToggle} value={colorblind} onValueChange={setColorblind} />}
         />
+        {colorblind ? (
+          <SettingsRow
+            icon={<Palette size={IconSize.inline} strokeWidth={IconStroke} color={theme.textSecondary} />}
+            label={tx.profile.colorblindAdjust}
+            hint={tx.profile.colorblindAdjustHint}
+            onPress={() => router.push('/(app)/color-vision')}
+          />
+        ) : null}
         <SettingsRow
           icon={<Clock size={IconSize.inline} strokeWidth={IconStroke} color={theme.textSecondary} />}
           label={tx.profile.timeFormat}

@@ -13,7 +13,7 @@ import { useActivityReminders, useReminderMutations } from '@/hooks/use-reminder
 import { useLibraryItem } from '@/hooks/use-library';
 import { useActivityShares, useShareMutations } from '@/hooks/use-shares';
 import { useWorkoutByActivity, useWorkoutMutations } from '@/hooks/use-workouts';
-import { useColorblind, useTheme } from '@/hooks/use-theme';
+import { useColorblind, useDimensionPalette, useTheme } from '@/hooks/use-theme';
 import { textOn } from '@/lib/color';
 import { withSafeColor } from '@/lib/color-vision';
 import { formatDayTitle, formatTimeRange, fromIso } from '@/lib/dates';
@@ -39,6 +39,7 @@ type PendingAction = 'edit' | 'delete';
 export default function ActivityDetailScreen() {
   const theme = useTheme();
   const colorblind = useColorblind();
+  const paleta = useDimensionPalette();
   const tx = useT();
   const lang = useLanguage();
   const router = useRouter();
@@ -81,7 +82,7 @@ export default function ActivityDetailScreen() {
   }
 
   const data = activity.data;
-  const color = activityColor(colorblind ? withSafeColor(data) : data, theme);
+  const color = activityColor(colorblind ? withSafeColor(data, paleta) : data, theme);
   const invitados = shares.data ?? [];
   const porRespuesta = {
     accepted: invitados.filter((s) => s.status === 'accepted'),

@@ -1291,8 +1291,15 @@ Decisiones B1–B9 aprobadas el 12 oct 2026 (T274); ver la tabla de la spec 13 �
   `lib/color-vision-sim.ts`: `simular` (RGB lineal, interpolando entre pasos; monocromía por luminancia), distancia en
   OKLab con peso de claridad, `elegirPaleta` (de 41 colores de Paul Tol y Okabe-Ito, cambia un color a la vez mientras
   crezca la menor distancia simulada; luego reparte por tono de siempre) y `paresMasParecidos` para la prueba rápida.
-- [ ] T387 Tipo e intensidad en Perfil → Presentación, con la explicación de cada uno y vista previa. (RF-T12, RF-T13)
+- [x] T387 Tipo e intensidad en Perfil → Presentación, con la explicación de cada uno y vista previa. (RF-T12, RF-T13)
   Dep: T386
+  **Hecho (2 dic 2026):** tabla privada `user_color_vision` (migración `20261202110000`, RLS solo del dueño: el perfil
+  lo ven los contactos y esto no; PGlite 7 casos); `ColorVisionApi` en Supabase y demo; `useColorVision` (cae al
+  interruptor del dispositivo mientras carga o si nunca se guardó) y `useSaveColorVision` (al instante, y deja el
+  encendido en el dispositivo); `VisionThemeProvider` calcula la paleta (`paletaDe`) y la reparte por contexto
+  (`useDimensionPalette`); calendario, temas, filtros y la actividad pintan con ella. Pantalla "Colores para daltonismo"
+  (`/(app)/color-vision`) con el tipo explicado, la intensidad y la vista previa; "Ajustar mis colores" en Presentación.
+  Visto en el demo (390 px).
 - [ ] T388 Prueba rápida "¿Los distingues?" que separa los pares parecidos. (RF-T14) Dep: T386
 - [ ] T389 Ajuste a mano por dimensión, separar por claridad y restablecer. (RF-T15, RF-T16) Dep: T387
 - [ ] T390 Texturas opcionales en los bloques y lo mismo en personas y estados. (RF-T17, RF-T18) Dep: T387

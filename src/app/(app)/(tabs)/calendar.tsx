@@ -35,7 +35,7 @@ import { usePreferencesStore } from '@/store/preferences-store';
 import { useListItemsByDate, useListMutations, useLists, useListRunsByDate, useOverdueListItems } from '@/hooks/use-lists';
 import { rutinasEnRango } from '@/lib/list-runs';
 import { useShrinkOnScroll } from '@/hooks/use-shrink-on-scroll';
-import { useColorblind, useTheme } from '@/hooks/use-theme';
+import { useColorblind, useDimensionPalette, useTheme } from '@/hooks/use-theme';
 import { withSafeColor } from '@/lib/color-vision';
 import { fromDayKey, rangeForView, shiftAnchor, toDayKey } from '@/lib/dates';
 import { useAuth, useSnackbar } from '@/providers';
@@ -48,6 +48,8 @@ import { useLanguage, useT } from '@/i18n';
 export default function CalendarScreen() {
   const theme = useTheme();
   const colorblind = useColorblind();
+  // La paleta de la persona (T387): la de su tipo e intensidad, con sus ajustes.
+  const paleta = useDimensionPalette();
   const tx = useT();
   const lang = useLanguage();
   const router = useRouter();
@@ -284,10 +286,10 @@ export default function CalendarScreen() {
     }
     const todas = [...(activities.data ?? []), ...derivadas];
     // Con el modo daltonismo, cada actividad toma el color de su dimensión (RF-T8); "por persona" manda encima.
-    const propias = colorblind ? todas.map(withSafeColor) : todas;
+    const propias = colorblind ? todas.map((a) => withSafeColor(a, paleta)) : todas;
     const all = [...applyFilters(propias, filters), ...overlayActivities];
     return byPerson ? all.map((a) => ({ ...a, color: colorOf(a.owner_id) })) : all;
-  }, [activities.data, filters, derivadas, overlayActivities, byPerson, colorOf, colorblind]);
+  }, [activities.data, filters, derivadas, overlayActivities, byPerson, colorOf, colorblind, paleta]);
   const isShared = (a: Activity) => a.owner_id !== userId;
   const activeFilterCount = filters.dimensions.length + filters.themeIds.length;
   const showEmpty = activities.isSuccess && data.length === 0;

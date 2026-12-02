@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Button, LoadingState, Sheet, TextField, ThemeIcon } from '@/components/ui';
 import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
 import { dimensionColor } from '@/constants/dimensions';
-import { useColorblind, useTheme } from '@/hooks/use-theme';
+import { useDimensionPalette, useTheme } from '@/hooks/use-theme';
 import { themeColor } from '@/lib/color-vision';
 import { useThemes, useThemesByDimension } from '@/hooks/use-themes';
 import type { Theme } from '@/types/domain';
@@ -30,7 +30,7 @@ export function ThemePicker({
   onSelect: (theme: Theme | null) => void;
 }) {
   const theme = useTheme();
-  const colorblind = useColorblind();
+  const paleta = useDimensionPalette();
   const router = useRouter();
   const themes = useThemes();
   const tx = useT();
@@ -68,7 +68,7 @@ export function ThemePicker({
       {filtered.map(({ dimension, themes: list }) => (
         <View key={dimension.key} style={styles.group}>
           <View style={styles.groupHeader}>
-            <View style={[styles.dimensionDot, { backgroundColor: dimensionColor(dimension.key, colorblind) }]} />
+            <View style={[styles.dimensionDot, { backgroundColor: dimensionColor(dimension.key, paleta) }]} />
             <AppText variant="label" color="textSecondary">
               {dimensionName(dimension.key, lang)}
             </AppText>
@@ -76,7 +76,7 @@ export function ThemePicker({
           <View style={styles.grid}>
             {list.map((t) => {
               const selected = t.id === value;
-              const color = themeColor(t, colorblind);
+              const color = themeColor(t, paleta);
               return (
                 <Pressable
                   key={t.id}

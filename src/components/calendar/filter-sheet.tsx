@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText, Button, Chip, Sheet, SwitchRow, ThemeIcon } from '@/components/ui';
 import { DIMENSIONS, dimensionColor } from '@/constants/dimensions';
 import { Spacing } from '@/constants/theme';
-import { useColorblind } from '@/hooks/use-theme';
+import { useColorblind, useDimensionPalette } from '@/hooks/use-theme';
 import { useThemes } from '@/hooks/use-themes';
 import { textOn } from '@/lib/color';
 import { themeColor } from '@/lib/color-vision';
@@ -27,6 +27,7 @@ export function FilterSheet({
 }) {
   const themes = useThemes();
   const colorblind = useColorblind();
+  const paleta = useDimensionPalette();
   const tx = useT();
   const lang = useLanguage();
   const toggle = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
@@ -42,7 +43,7 @@ export function FilterSheet({
             <Chip
               key={d.key}
               label={dimensionName(d.key, lang)}
-              color={dimensionColor(d.key, colorblind)}
+              color={dimensionColor(d.key, paleta)}
               selected={filters.dimensions.includes(d.key)}
               onPress={() => onChange({ ...filters, dimensions: toggle(filters.dimensions, d.key) })}
             />
@@ -57,7 +58,7 @@ export function FilterSheet({
         <View style={styles.chips}>
           {(themes.data ?? []).map((t) => {
             const selected = filters.themeIds.includes(t.id);
-            const color = themeColor(t, colorblind);
+            const color = themeColor(t, paleta);
             return (
               <Chip
                 key={t.id}

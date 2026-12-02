@@ -470,6 +470,13 @@ export interface ListSharesApi {
 }
 
 /** Edad mínima y consentimiento (spec 03, RF-A13). */
+/** El ajuste de daltonismo de la persona (spec 05, RF-T12 – RF-T18; T387): en su cuenta, solo lo ve ella. */
+export interface ColorVisionApi {
+  /** Lo guardado, o `null` si nunca lo ha guardado. */
+  get(userId: string): Promise<unknown | null>;
+  save(userId: string, settings: Record<string, unknown>): Promise<void>;
+}
+
 export interface ConsentApi {
   /** Lo que la cuenta ya declaró y aceptó, y la última solicitud a su madre, padre o tutor. */
   getStatus(): Promise<ConsentStatus>;

@@ -11,9 +11,10 @@ import { SplashView } from '@/components/splash-view';
 import { Colors } from '@/constants/theme';
 import { useBrandFonts } from '@/hooks/use-brand-fonts';
 import { useSplashGate } from '@/hooks/use-splash-gate';
-import { ThemeSchemeProvider, useSchemeFromPreference } from '@/hooks/use-theme';
+import { useSchemeFromPreference } from '@/hooks/use-theme';
 import { queryClient } from '@/lib/query-client';
 import { AuthProvider, ConfirmProvider, SnackbarProvider, useAuth } from '@/providers';
+import { VisionThemeProvider } from '@/providers/vision-theme-provider';
 import { useLanguage } from '@/i18n';
 import { usePreferencesStore } from '@/store/preferences-store';
 
@@ -93,7 +94,6 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
 export default function RootLayout() {
   const appearance = usePreferencesStore((s) => s.appearance);
   const scheme = useSchemeFromPreference();
-  const colorblind = usePreferencesStore((s) => s.colorblind);
   const language = useLanguage();
 
   /*
@@ -153,7 +153,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.root}>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
-          <ThemeSchemeProvider scheme={scheme} colorblind={colorblind}>
+          <VisionThemeProvider scheme={scheme}>
             <ThemeProvider value={navigationThemes[scheme]}>
               <SnackbarProvider>
                 <ConfirmProvider>
@@ -163,7 +163,7 @@ export default function RootLayout() {
               {/* Con fondo claro los iconos del sistema tienen que ir oscuros. */}
               <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
             </ThemeProvider>
-          </ThemeSchemeProvider>
+          </VisionThemeProvider>
         </AuthProvider>
       </QueryClientProvider>
     </GestureHandlerRootView>
