@@ -1076,8 +1076,12 @@ Decisiones B1–B9 aprobadas el 12 oct 2026 (T274); ver la tabla de la spec 13 �
   **Hecho (2 dic 2026):** `lib/library/import/{kindle,fb2,comic}.ts`, `lib/library/formats.ts`, migración
   `20261202100000_library_more_formats.sql` (PGlite: 9 casos). Visto en el demo: un MOBI, un FB2 y un CBZ armados
   para la prueba se importan con su ficha y portada y se leen.
-- [ ] T320 TXT como libro que se reacomoda: EPUB mínimo en el dispositivo, capítulos por títulos, UTF-8 o
+- [x] T320 TXT como libro que se reacomoda: EPUB mínimo en el dispositivo, capítulos por títulos, UTF-8 o
   Latin-1. (RF-BX3) Dep: T278
+  **Hecho (2 dic 2026):** `lib/library/import/txt.ts` (`pareceTexto`, `esUtf8`, `capitulosDeTexto`, `epubDeTexto`): se
+  guarda como EPUB y la hoja de importar dice "TXT". Títulos: "Capítulo/Chapter/Parte/Libro" con número, romano u
+  ordinal, Prólogo/Epílogo/Introducción, o un número o romano solo; sin títulos, partes de ~60 mil caracteres.
+  Visto en el demo.
 - [ ] T321 Interlineado, márgenes y alineación en EPUB y texto. (RF-BX4) Dep: T288
 - [ ] T322 Brillo dentro del lector y filtro de luz cálida programable. (RF-BX5, RF-BX6) Dep: T288b
 - [ ] T323 Índice (TOC del EPUB, esquema del PDF) con el capítulo actual marcado. (RF-BX7) Dep: T279

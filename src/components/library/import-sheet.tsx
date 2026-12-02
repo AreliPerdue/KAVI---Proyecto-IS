@@ -49,7 +49,7 @@ function Contenido({ id, libro, onClose }: { id: string; libro: LibroLeido; onCl
   const l = tx.library;
   const showSnackbar = useSnackbar();
   const importar = useImportBook();
-  const { datos, archivo, formato, color } = libro;
+  const { datos, archivo, formato, origen, color } = libro;
 
   const [titulo, setTitulo] = useState(datos.title);
   // Lo que viene del archivo se guarda tal cual mientras no se toque: un autor "Cortázar, Julio"
@@ -97,7 +97,7 @@ function Contenido({ id, libro, onClose }: { id: string; libro: LibroLeido; onCl
             {vistaPrevia.title}
           </AppText>
           <AppText variant="caption" color="textSecondary" tabular>
-            {l.bookMeta(formato.toUpperCase(), formatBytes(archivo.bytes.length, lang), datos.pageCount)}
+            {l.bookMeta((origen ?? formato).toUpperCase(), formatBytes(archivo.bytes.length, lang), datos.pageCount)}
           </AppText>
         </View>
       </View>

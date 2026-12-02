@@ -6,9 +6,11 @@ import { leerEpub } from './epub';
 import { esFb2, fb2DeZip, leerFb2 } from './fb2';
 import { esKindle, formatoKindle, leerKindle } from './kindle';
 import { leerPdf } from './pdf';
+import { epubDeTexto, pareceTexto } from './txt';
 import type { ArchivoElegido, DatosLibro, FormatoLibro } from './types';
 
 import { LIBRARY_LIMITS } from '@/constants/library';
+import { uuidv4 } from '@/lib/gym/ids';
 import { t } from '@/i18n';
 import { AuthUiError } from '@/lib/auth-errors';
 
@@ -61,6 +63,8 @@ export function tituloDeNombre(nombre: string): string {
 
 export type LibroLeido = {
   formato: FormatoLibro;
+  /** Si se armó de otro archivo (T320: un TXT se vuelve EPUB al traerlo), cuál era; es lo que ve la persona. */
+  origen?: 'txt';
   archivo: ArchivoElegido;
   datos: DatosLibro & { title: string };
   /** Color dominante de la portada (RF-BL13); `null` si no hay imagen. */
@@ -71,6 +75,13 @@ export type LibroLeido = {
 export async function leerLibro(archivo: ArchivoElegido): Promise<LibroLeido> {
   if (archivo.bytes.length > LIBRARY_LIMITS.fileBytes) throw new AuthUiError(t().errors.libraryFileTooBig);
   const formato = formatoDe(archivo.bytes);
+  // Un TXT (T320): se arma un EPUB mínimo en el dispositivo, con sus capítulos, y desde ahí es un EPUB más.
+  if (!formato && pareceTexto(archivo.bytes)) {
+    const titulo = tituloDeNombre(archivo.name);
+    const epub = epubDeTexto(archivo.bytes, { titulo, id: uuidv4() });
+    const leido = await leerLibro({ name: `${archivo.name.replace(/\.[a-z0-9]{2,5}$/i, '')}.epub`, mime: 'application/epub+zip', bytes: epub });
+    return { ...leido, origen: 'txt' };
+  }
   if (!formato) throw new AuthUiError(t().errors.libraryFormat);
   const datos =
     formato === 'pdf'

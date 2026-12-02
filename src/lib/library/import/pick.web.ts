@@ -6,7 +6,7 @@ import { LIBRARY_LIMITS } from '@/constants/library';
 import { t } from '@/i18n';
 import { AuthUiError } from '@/lib/auth-errors';
 
-export const TIPOS_LIBRO = ['application/pdf', 'application/epub+zip', '.epub', '.mobi', '.azw3', '.azw', '.fb2', '.fbz', '.cbz'];
+export const TIPOS_LIBRO = ['application/pdf', 'application/epub+zip', '.epub', '.mobi', '.azw3', '.azw', '.fb2', '.fbz', '.cbz', '.txt', 'text/plain'];
 
 /** Igual que en el teléfono, pero el navegador entrega el `File` directo (RF-BL11). */
 export async function elegirLibro(): Promise<ArchivoElegido | null> {

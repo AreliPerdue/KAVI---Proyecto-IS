@@ -68,7 +68,7 @@ export const errors: Dictionary['errors'] = {
   libraryFilesUnavailable: 'Library files aren’t available right now. Try again later.',
   libraryFilesFailed: 'Couldn’t finish with the library files. Check your connection and try again.',
   libraryUploadFailed: 'The file couldn’t be uploaded to the library. Try again in a moment.',
-  libraryFormat: 'That file isn’t a book KAVI can read. You can bring in PDF, EPUB, unprotected Kindle (MOBI, AZW3), FB2 and CBZ comics.',
+  libraryFormat: 'That file isn’t a book KAVI can read. You can bring in PDF, EPUB, unprotected Kindle (MOBI, AZW3), FB2, TXT and CBZ comics.',
   libraryPassword: 'This PDF asks for a password to open, so KAVI can’t read it. Remove the password and try again.',
   libraryDrm: 'This book has the store’s protection (DRM) and only opens in its app. KAVI accepts files without that protection.',
   libraryDamaged: 'The file couldn’t be read. It may be damaged or not really the format its name says.',

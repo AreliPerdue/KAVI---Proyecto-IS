@@ -68,7 +68,7 @@ export const errors = {
   libraryFilesUnavailable: 'Los archivos de la biblioteca no están disponibles por ahora. Inténtalo más tarde.',
   libraryFilesFailed: 'No se pudo completar con los archivos de la biblioteca. Revisa tu conexión e inténtalo de nuevo.',
   libraryUploadFailed: 'No se pudo subir el archivo a la biblioteca. Inténtalo de nuevo en un momento.',
-  libraryFormat: 'Ese archivo no es un libro que KAVI lea. Puedes traer PDF, EPUB, Kindle sin protección (MOBI, AZW3), FB2 y cómics CBZ.',
+  libraryFormat: 'Ese archivo no es un libro que KAVI lea. Puedes traer PDF, EPUB, Kindle sin protección (MOBI, AZW3), FB2, TXT y cómics CBZ.',
   libraryPassword: 'Este PDF pide contraseña para abrirse y KAVI no puede leerlo. Quítale la contraseña y vuelve a intentarlo.',
   libraryDrm: 'Este libro tiene la protección de la tienda donde se compró (DRM) y solo se abre en su app. KAVI acepta archivos sin esa protección.',
   libraryDamaged: 'No se pudo leer el archivo. Puede estar dañado o no ser del formato que dice su nombre.',

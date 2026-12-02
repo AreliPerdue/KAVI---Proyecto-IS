@@ -27,6 +27,11 @@
     navegador no resolvía; `vendor-reader.mjs` lo quita al copiar (como el empaquetado del teléfono). Esto también
     arregla los EPUB de diseño fijo en la web.
 
+- **Hecho (T320, 2 dic 2026):** un archivo de texto (sin bytes nulos, casi todo imprimible) se vuelve un EPUB 3 mínimo
+  al traerlo: UTF-8 si está bien formado, si no Latin-1; un capítulo por cada línea que parezca título (con número,
+  romano u ordinal; un "Parte de la mañana…" no cuenta); con renglones en blanco, cada bloque es un párrafo, y si no,
+  cada línea. Su índice (`nav.xhtml`) trae los capítulos. Se guarda como EPUB y al importarlo dice "TXT".
+
 ## 2. Letra y pantalla (RF-BX4 – RF-BX6)
 
 - **RF-BX4. Interlineado y márgenes** en EPUB y texto: tres o cuatro pasos cada uno, más la alineación
