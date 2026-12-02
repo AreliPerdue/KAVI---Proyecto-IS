@@ -1393,6 +1393,22 @@ export const library = {
   },
   annotations: {
     panel: 'Anotaciones',
+    // T325: exportar lo anotado.
+    export: 'Exportar subrayados y notas',
+    exportAs: 'Exportar como',
+    exportMarkdown: 'Markdown',
+    exportText: 'Texto',
+    exportDone: 'Listo: se descargó el archivo.',
+    exportFile: {
+      by: (autores: string) => `de ${autores}`,
+      page: (n: number) => `p. ${n}`,
+      percent: (n: number) => `${n} %`,
+      styles: { highlight: 'resaltado', underline: 'subrayado', strike: 'tachado' } as Record<'highlight' | 'underline' | 'strike', string>,
+      note: 'Nota',
+      kinds: { postit: 'post-it', textbox: 'cuadro de texto', note: 'nota' } as Record<'postit' | 'textbox' | 'note', string>,
+      noChapter: 'Antes del primer capítulo',
+      empty: 'Aún no hay subrayados ni notas en este libro.',
+    },
     panelA11y: 'Ver todo lo anotado en este libro',
     postit: 'Pegar post-it',
     postitOn: 'Toca la página donde quieras pegarlo.',

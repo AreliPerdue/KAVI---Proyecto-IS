@@ -99,6 +99,9 @@ import { posicionParaSeguir } from '@/lib/library/club-live';
 import { nombreParaElMotor, seLeeConFoliate } from '@/lib/library/formats';
 import { COLOR_DE_LUZ, luzCalidaActiva, veloDeBrillo } from '@/lib/library/reader-light';
 import { faltaDelCapitulo, faltaDelLibro } from '@/lib/library/reading-remaining';
+import { exportarAnotaciones, type FormatoDeExportacion } from '@/lib/library/export-notes';
+import { nombreDeExportacion } from '@/lib/library/canvas-export';
+import { shareTextFile } from '@/lib/share';
 import { avisoAlAlcanzar, presenciaEnPagina } from '@/lib/library/club-presence';
 import { FORMA_POR_OMISION, type FormaDeLeer } from '@/lib/library/reading-mode';
 import { coloresDe } from '@/lib/library/reader-theme';
@@ -1035,6 +1038,18 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
         ? l.progressPage(paginaEn(f), total) + (f === fraccion && posicion?.screens ? ` · ${l.progressScreen(posicion.screen ?? 1, posicion.screens)}` : '')
         : l.progressPercent(Math.round(f * 100));
   const saltar = (f: number) => motor.current?.send(porPagina ? { type: 'goTo', page: paginaEn(f) } : { type: 'goTo', fraction: f });
+  /** Exportar subrayados y notas (13g, RF-BX9; T325): con su capítulo y página, a la hoja de compartir. */
+  const exportarLoAnotado = async (formato: FormatoDeExportacion) => {
+    const titulo = item.data?.title ?? '';
+    const contenido = exportarAnotaciones({ titulo, autores: item.data?.authors ?? [], anotaciones: lista ?? [], indice, formato, textos: tx.library.annotations.exportFile });
+    const nombre = nombreDeExportacion(titulo, 'kavi').replace(/\.png$/, formato === 'md' ? '.md' : '.txt');
+    try {
+      const r = await shareTextFile(contenido, nombre, formato === 'md' ? 'text/markdown' : 'text/plain');
+      if (r === 'downloaded') avisar({ message: tx.library.annotations.exportDone });
+    } catch (e) {
+      avisar({ message: e instanceof Error ? e.message : tx.errors.cantShareFiles });
+    }
+  };
   // Cuánto falta del capítulo y del libro (13g, RF-BX8; T324), en un segundo renglón bajo la barra.
   const delCapitulo = faltaDelCapitulo({ pagina: porPagina ? posicion?.page : undefined, total: porPagina ? total : undefined, indice, minutosDelCapitulo: esEpub ? posicion?.chapterMinutes : undefined });
   const delLibro = faltaDelLibro({ fraccion, segundosLeidos, minutosDelLibro: esEpub ? posicion?.bookMinutes : undefined });
@@ -1476,6 +1491,7 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
         onReintentar={() => void anotaciones.refetch()}
         onIr={irAAnotacion}
         autoria={clubId ? autoriaEnPanel : undefined}
+        onExportar={(formato) => void exportarLoAnotado(formato)}
       />
       <StickerSheet
         visible={eligiendoSticker}

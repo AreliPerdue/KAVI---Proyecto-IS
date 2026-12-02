@@ -1069,3 +1069,8 @@ PGlite. Visto en el demo con libros armados para la prueba.
 Automatizado: `components/library/__tests__/reader-toc-sheet.test.tsx`, protocolo y lector. Visto en el demo (TXT).
 - [ ] (manual) Un PDF con esquema (marcadores): el índice lleva a cada página y marca el capítulo al pasar páginas. Un
   EPUB real con subcapítulos, también en el libro real.
+
+## Exportar subrayados y notas (T325)
+Automatizado: `lib/library/__tests__/export-notes.test.ts` y el lector. Visto en el demo web (descarga del `.md`).
+- [ ] (manual, teléfono) Exportar en Markdown y en Texto abre la hoja del sistema y el archivo se abre en Notas o en
+  Archivos con acentos bien; en un EPUB con capítulos sale agrupado por capítulo.

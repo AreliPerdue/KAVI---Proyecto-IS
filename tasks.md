@@ -1100,7 +1100,11 @@ Decisiones B1–B9 aprobadas el 12 oct 2026 (T274); ver la tabla de la spec 13 �
   **Hecho (2 dic 2026):** `lib/library/reading-remaining.ts`; un segundo renglón bajo la barra: "Faltan 3 págs. del
   capítulo" (PDF, por el índice) o "Faltan 2 min del capítulo" (foliate, por el texto que queda) y "unos 3 h del
   libro" con tu ritmo (desde 10 min leídos y 3 % avanzado) o, en EPUB, el estimado de foliate. Visto en el demo (390 px).
-- [ ] T325 Exportar subrayados y notas como Markdown o texto. (RF-BX9) Dep: T286, T287
+- [x] T325 Exportar subrayados y notas como Markdown o texto. (RF-BX9) Dep: T286, T287
+  **Hecho (2 dic 2026):** `lib/library/export-notes.ts` (orden del libro, por capítulo con el índice —en EPUB por la
+  sección del CFI—, página o porcentaje, estilo y la nota del subrayado; también post-its, cuadros de texto y notas) y
+  `shareTextFile` en `lib/share.ts` (archivo temporal y hoja del sistema en el teléfono; en web, la hoja del navegador o
+  se descarga). "Exportar subrayados y notas" en el panel de anotaciones. Visto en el demo (archivo `.md` descargado).
 - [ ] T326 PDF: recortar márgenes (automático o a mano, pares e impares) y partir dobles páginas escaneadas.
   (RF-BX10, RF-BX11) Dep: T279
 - [ ] T327 PDF con texto que se reacomoda (saca el texto y lo muestra como EPUB). (RF-BX12) Dep: T279, T288

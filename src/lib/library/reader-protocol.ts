@@ -23,7 +23,7 @@ export const URL_MOTOR = Platform.OS === 'web' ? '/reader/engine.html' : `${SITI
 export type Posicion = { page?: number; cfi?: string; fraction?: number };
 
 /** Una entrada del índice (13g, RF-BX7; T323): en EPUB lleva a un capítulo (`href`), en PDF a una página. */
-export type EntradaDeIndice = { label: string; depth: number; href?: string; page?: number };
+export type EntradaDeIndice = { label: string; depth: number; href?: string; page?: number; section?: number };
 
 /** Lo que el motor necesita de una anotación para pintarla (spec 13c, T286). */
 export type AnotacionEnMotor = {
@@ -324,7 +324,7 @@ export function leerMensaje(crudo: unknown): MensajeDelMotor | null {
         const label = typeof x?.label === 'string' ? x.label.trim().slice(0, 200) : '';
         const depth = numero(x?.depth) ? Math.min(4, Math.max(0, Math.round(x.depth))) : 0;
         if (!label) return [];
-        if (typeof x.href === 'string' && x.href.length <= 500) return [{ label, depth, href: x.href }];
+        if (typeof x.href === 'string' && x.href.length <= 500) return [{ label, depth, href: x.href, ...(numero(x.section) && x.section >= 0 ? { section: Math.round(x.section) } : {}) }];
         if (numero(x.page) && x.page >= 1) return [{ label, depth, page: Math.round(x.page) }];
         return [];
       });

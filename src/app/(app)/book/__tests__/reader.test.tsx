@@ -19,6 +19,8 @@ const mockGuardar = jest.fn();
 let mockTodas: Record<string, unknown>[] = [];
 let mockSagas: Record<string, unknown>[] = [];
 
+const mockCompartirArchivo = jest.fn(async (..._a: unknown[]) => 'shared');
+jest.mock('@/lib/share', () => ({ shareTextFile: (...a: unknown[]) => mockCompartirArchivo(...a), shareText: jest.fn(), shareImage: jest.fn() }));
 jest.mock('@/components/library/reader-engine', () => {
   /* eslint-disable-next-line @typescript-eslint/no-require-imports -- dentro de la fábrica del mock */
   const React = require('react') as typeof import('react');
@@ -865,6 +867,30 @@ describe('zoom, tamaño y letra (spec 13c, T288)', () => {
     expect(screen.getByRole('button', { name: R.tocCurrent('Capítulo 2') })).toBeSelected();
     await fireEvent.press(screen.getByRole('button', { name: 'Capítulo 1' }));
     expect(mockEnviados.at(-1)).toEqual({ type: 'goTo', href: 'c1.xhtml' });
+  });
+
+  it('exportar subrayados y notas (T325): desde el panel, en Markdown, con su página', async () => {
+    mockLista = [
+      {
+        id: 'h1',
+        item_id: 'l1',
+        owner_id: 'u1',
+        kind: 'highlight',
+        locator: { page: 3, y: 0.1, rects: [{ page: 3, x: 0.1, y: 0.1, w: 0.3, h: 0.02 }] },
+        content: { text: 'La Maga', color: '#F1D35D' },
+        z: 1,
+        removed: false,
+        locked: false,
+        created_at: '2026-12-01T00:00:00Z',
+        updated_at: '2026-12-01T00:00:00Z',
+      },
+    ];
+    await render(<Lector />);
+    await responder({ type: 'opened', total: 12 });
+    await fireEvent.press(screen.getByRole('button', { name: es.library.annotations.panelA11y }));
+    await fireEvent.press(screen.getByRole('button', { name: es.library.annotations.export }));
+    await fireEvent.press(screen.getByRole('button', { name: es.library.annotations.exportMarkdown }));
+    expect(mockCompartirArchivo).toHaveBeenCalledWith(expect.stringContaining('> La Maga\n*p. 3 · resaltado*'), expect.stringMatching(/\.md$/), 'text/markdown');
   });
 
   it('cuánto falta (T324): del capítulo y del libro, bajo la barra', async () => {

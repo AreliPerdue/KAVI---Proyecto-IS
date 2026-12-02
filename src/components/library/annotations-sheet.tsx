@@ -1,4 +1,4 @@
-import { Bookmark, Highlighter, Image as ImageIcon, NotebookText, PenLine, Smile, StickyNote, Type } from 'lucide-react-native';
+import { Bookmark, Download, Highlighter, Image as ImageIcon, NotebookText, PenLine, Smile, StickyNote, Type } from 'lucide-react-native';
 import { memo, useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -30,17 +30,20 @@ type Props = {
   onIr: (a: LibraryAnnotation) => void;
   /** En una copia de club (13f, T307): quién la hizo y quién la cambió. */
   autoria?: (a: LibraryAnnotation) => string | null;
+  /** Exportar lo anotado como Markdown o texto (13g, RF-BX9; T325). */
+  onExportar?: (formato: 'md' | 'txt') => void;
 };
 
 /**
  * El panel de lo anotado (spec 13c, RF-BH17; T286): todo lo de la pieza en el orden del libro, con su
  * página (o su avance en EPUB). Se filtra por tipo y por color; tocar uno lleva ahí.
  */
-export function AnnotationsSheet({ visible, onClose, anotaciones, cargando, error, onReintentar, onIr, autoria }: Props) {
+export function AnnotationsSheet({ visible, onClose, anotaciones, cargando, error, onReintentar, onIr, autoria, onExportar }: Props) {
   const tx = useT();
   const a = tx.library.annotations;
   const theme = useTheme();
   const [filtro, setFiltro] = useState<FiltroDeAnotaciones>({ tipo: null, color: null });
+  const [exportando, setExportando] = useState(false);
 
   const todas = anotaciones ?? [];
   const { tipos, colores } = opcionesDeFiltro(todas);
@@ -83,6 +86,28 @@ export function AnnotationsSheet({ visible, onClose, anotaciones, cargando, erro
         </View>
       ) : (
         <>
+          {onExportar ? (
+            // Exportar (T325): subrayados y notas con su capítulo y página, para compartir.
+            exportando ? (
+              <View style={styles.exportar}>
+                <AppText variant="label" color="textSecondary">
+                  {a.exportAs}
+                </AppText>
+                <View style={styles.exportarBotones}>
+                  <Button title={a.exportMarkdown} variant="secondary" style={styles.flex} onPress={() => onExportar('md')} />
+                  <Button title={a.exportText} variant="secondary" style={styles.flex} onPress={() => onExportar('txt')} />
+                </View>
+              </View>
+            ) : (
+              <Button
+                title={a.export}
+                variant="ghost"
+                icon={<Download size={IconSize.inline} strokeWidth={IconStroke} color={theme.text} />}
+                onPress={() => setExportando(true)}
+                style={styles.sinCrecer}
+              />
+            )
+          ) : null}
           {tipos.length > 1 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtros} style={styles.sinCrecer}>
               <Chip label={a.all} selected={!vigente.tipo} onPress={() => setFiltro({ ...vigente, tipo: null })} compact />
@@ -167,6 +192,9 @@ const Fila = memo(function Fila({ anotacion, onPress, autor }: { anotacion: Libr
 });
 
 const styles = StyleSheet.create({
+  exportar: { gap: Spacing.xs, paddingBottom: Spacing.sm },
+  exportarBotones: { flexDirection: 'row', gap: Spacing.sm },
+  flex: { flex: 1 },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.md, padding: Spacing.xl },
   textoCentro: { textAlign: 'center', paddingVertical: Spacing.lg },
   filtros: { gap: Spacing.sm, alignItems: 'center', paddingVertical: Spacing.xs },
