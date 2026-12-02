@@ -18,6 +18,7 @@ import { ReaderEngine, type ReaderEngineHandle } from '@/components/library/read
 import { ReaderProgress } from '@/components/library/reader-progress';
 import { useDuracion } from '@/components/library/reading-summary';
 import { ReaderLightPicker } from '@/components/library/reader-light-picker';
+import { ReaderPdfViewPicker } from '@/components/library/reader-pdf-view-picker';
 import { ReaderTextPicker } from '@/components/library/reader-text-picker';
 import { entradaActual, ReaderTocSheet } from '@/components/library/reader-toc-sheet';
 import { ReaderThemePicker } from '@/components/library/reader-theme-picker';
@@ -82,6 +83,7 @@ import {
 import {
   type AnotacionEnMotor,
   type EntradaDeIndice,
+  type VistaEnMotor,
   type PresenciaEnMotor,
   cambioDePosicion,
   type CodigoDeError,
@@ -98,6 +100,7 @@ import { autoresDelClub, autoria, conCapaDelClub, esDeOtroEnElClub, esMia } from
 import { posicionParaSeguir } from '@/lib/library/club-live';
 import { nombreParaElMotor, seLeeConFoliate } from '@/lib/library/formats';
 import { COLOR_DE_LUZ, luzCalidaActiva, veloDeBrillo } from '@/lib/library/reader-light';
+import { VISTA_POR_OMISION, vistaParaElMotor } from '@/lib/library/pdf-view';
 import { faltaDelCapitulo, faltaDelLibro } from '@/lib/library/reading-remaining';
 import { exportarAnotaciones, type FormatoDeExportacion } from '@/lib/library/export-notes';
 import { nombreDeExportacion } from '@/lib/library/canvas-export';
@@ -197,7 +200,12 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
   const [consulta, setConsulta] = useState('');
   const [resultado, setResultado] = useState<{ count: number; index: number; searching: boolean } | null>(null);
 
-  const forma = usePreferencesStore((s) => s.readingModes[id] ?? FORMA_POR_OMISION);
+  const formaElegida = usePreferencesStore((s) => s.readingModes[id] ?? FORMA_POR_OMISION);
+  // La vista de un PDF (T326): su recorte y si se parten las dobles páginas. Partidas, no hay libro real.
+  const vistaGuardada = usePreferencesStore((s) => s.pdfViews[id]);
+  const vistaPdf = vistaGuardada ?? VISTA_POR_OMISION;
+  const setPdfView = usePreferencesStore((s) => s.setPdfView);
+  const forma = formaElegida === 'book' && vistaPdf.partir ? 'paged' : formaElegida;
   const setForma = usePreferencesStore((s) => s.setReadingMode);
   const [eligiendoForma, setEligiendoForma] = useState(false);
   // El libro real arranca solo con el libro; las otras, con los controles a la vista.
@@ -349,7 +357,7 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
       // Una vez por libro (y otra si se reintenta): de la copia, o bajándola si aún no está.
       if (abiertoCon.current === ruta) return;
       abiertoCon.current = ruta;
-      abrirCopia(pieza, ruta, forma, (m) => motor.current?.send(m), irA).catch(() => setError('offline'));
+      abrirCopia(pieza, ruta, forma, (m) => motor.current?.send(m), irA, seLeeConFoliate(pieza.kind) ? undefined : vistaParaElMotor(vistaPdf)).catch(() => setError('offline'));
       return;
     }
     if (!url.data || abiertoCon.current === url.data) return;
@@ -361,6 +369,7 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
       name: nombreParaElMotor(pieza.file_path),
       position: irA ?? posicionGuardada(pieza),
       mode: forma,
+      ...(seLeeConFoliate(pieza.kind) ? {} : { pdfView: vistaParaElMotor(vistaPdf) }),
     });
     // La forma con que se abre es la de ese momento; los cambios después van por `mode` (abajo).
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -467,6 +476,12 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
   // Letra y tamaño de un EPUB (RF-BH2, RF-BH3): al abrir y cada vez que cambian.
   const textoLectura = usePreferencesStore((s) => s.readerText);
   const setTextoLectura = usePreferencesStore((s) => s.setReaderText);
+  // La vista del PDF (T326): cada vez que cambia, el motor rehace las páginas en el mismo lugar.
+  const claveVista = JSON.stringify(vistaParaElMotor(vistaPdf));
+  const esPdfAbierto = abierto && item.data?.kind === 'pdf';
+  useEffect(() => {
+    if (esPdfAbierto) motor.current?.send({ type: 'pdfView', ...(JSON.parse(claveVista) as VistaEnMotor) });
+  }, [esPdfAbierto, claveVista]);
   // Brillo y luz cálida (T322): la luz cálida programada se revisa cada minuto mientras se lee.
   const luzLectura = usePreferencesStore((s) => s.readerLight);
   const [minuto, setMinuto] = useState(() => Date.now());
@@ -550,6 +565,10 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
     switch (m.type) {
       case 'toc':
         setIndice(m.items);
+        return;
+      case 'cropAuto':
+        // El recorte automático que calculó el motor (T326): impares y pares por separado.
+        setPdfView(id, { ...vistaPdf, modo: 'auto', impar: m.odd, par: m.even, separado: true });
         return;
       case 'opened':
         setAbierto(true);
@@ -1001,7 +1020,8 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
   const irAAnotacion = (a: LibraryAnnotation) => {
     const destino = destinoDe(a.locator);
     setVerPanel(false);
-    if (destino) motor.current?.send({ type: 'goTo', ...destino });
+    // La página de una anotación es la del archivo (T326): el motor sabe cuál se ve si las dobles están partidas.
+    if (destino) motor.current?.send({ type: 'goTo', ...destino, ...('page' in destino ? { physical: true, x: a.locator.x } : {}) });
     if (forma !== 'book' && SE_PINTAN.includes(a.kind) && esPegado(a)) elegir(a.id);
   };
 
@@ -1431,7 +1451,8 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
             options={[
               { value: 'scroll', label: r.modeScroll },
               { value: 'paged', label: r.modePaged },
-              { value: 'book', label: r.modeBook },
+              // Con las dobles páginas partidas (T326) no hay libro real.
+              ...(vistaPdf.partir ? [] : [{ value: 'book' as const, label: r.modeBook }]),
               // Un Journal también se ve en miniaturas (T364).
               ...(esJournal ? [{ value: 'pages' as const, label: r.modePages }] : []),
             ]}
@@ -1450,6 +1471,9 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
             {verPaginas ? r.modePagesHint : forma === 'scroll' ? r.modeScrollHint : forma === 'book' ? r.modeBookHint : Platform.OS === 'web' ? r.modePagedHintWeb : r.modePagedHint}
           </AppText>
           <ReaderTextPicker esPdf={!esEpub} />
+          {item.data?.kind === 'pdf' ? (
+            <ReaderPdfViewPicker vista={vistaPdf} onCambiar={(v) => setPdfView(id, v)} onAutomatico={() => motor.current?.send({ type: 'cropAuto' })} />
+          ) : null}
           <ReaderThemePicker />
           <ReaderLightPicker />
           {clubId ? (

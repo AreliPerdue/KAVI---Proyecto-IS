@@ -1896,7 +1896,8 @@ export function crearCapa(ctx, enviar) {
       return;
     }
     const pdf = ctx.pdf();
-    if (pdf) for (const n of pdf.renderizadas.keys()) pintarPaginaPdf(n, pdf.paginas[n - 1]);
+    // La página física de cada una que se ve (con dobles partidas, dos se ven de la misma; T326).
+    if (pdf) for (const n of pdf.renderizadas.keys()) pintarPaginaPdf(Number(pdf.paginas[n - 1].dataset.pagina), pdf.paginas[n - 1]);
     ctx.libro()?.recapar?.();
     pintarEpub();
     sincronizarEpub();

@@ -1105,8 +1105,17 @@ Decisiones B1–B9 aprobadas el 12 oct 2026 (T274); ver la tabla de la spec 13 �
   sección del CFI—, página o porcentaje, estilo y la nota del subrayado; también post-its, cuadros de texto y notas) y
   `shareTextFile` en `lib/share.ts` (archivo temporal y hoja del sistema en el teléfono; en web, la hoja del navegador o
   se descarga). "Exportar subrayados y notas" en el panel de anotaciones. Visto en el demo (archivo `.md` descargado).
-- [ ] T326 PDF: recortar márgenes (automático o a mano, pares e impares) y partir dobles páginas escaneadas.
+- [x] T326 PDF: recortar márgenes (automático o a mano, pares e impares) y partir dobles páginas escaneadas.
   (RF-BX10, RF-BX11) Dep: T279
+  **Hecho (2 dic 2026):** cada página del PDF va en un marco (`.marco-pagina`) que deja ver lo que queda; la página se
+  dibuja entera adentro, así lo anotado sigue en la página física (`data-pagina`) aunque se cambie la vista. Recorte
+  automático en el motor (`recorteAutomatico`: lo que no es blanco en hasta 12 páginas, aparte impares y pares) o a
+  mano con pasos de 2 % por lado (igual o distinto en pares e impares); partir dobles páginas duplica la cuenta
+  (`pdf.mapa`, primero la izquierda) y quita el libro real. Por libro, en el dispositivo (`pdfViews`). Visto en el demo
+  con un PDF de dobles páginas (scroll y de lado, 390 px).
+  **Distinto de la spec / pendiente:** "a mano" es con pasos por lado en vez de arrastrar un recuadro; en el libro real
+  se ve la página entera (sin recorte); partidas, la búsqueda lleva a la mitad izquierda de la hoja y la marca de "Aquí
+  va Ana" usa la página que ve cada quien.
 - [ ] T327 PDF con texto que se reacomoda (saca el texto y lo muestra como EPUB). (RF-BX12) Dep: T279, T288
 
 ### L3 · Herramientas sobre la página

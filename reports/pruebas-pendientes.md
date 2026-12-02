@@ -1074,3 +1074,9 @@ Automatizado: `components/library/__tests__/reader-toc-sheet.test.tsx`, protocol
 Automatizado: `lib/library/__tests__/export-notes.test.ts` y el lector. Visto en el demo web (descarga del `.md`).
 - [ ] (manual, teléfono) Exportar en Markdown y en Texto abre la hoja del sistema y el archivo se abre en Notas o en
   Archivos con acentos bien; en un EPUB con capítulos sale agrupado por capítulo.
+
+## Recortar márgenes y partir dobles páginas (T326)
+Automatizado: `lib/library/__tests__/pdf-view.test.ts` y el lector. Visto en el demo con un PDF de dobles páginas.
+- [ ] (manual) Un escaneo real: automático quita el blanco; partir lee izquierda y luego derecha y la cuenta se duplica.
+- [ ] (manual) Subrayar con las dobles partidas, apagar "partir": el subrayado sigue sobre el mismo texto.
+- [ ] (manual, teléfono) Recortar a mano y pasar páginas con el dedo; el zoom (letra grande) sigue funcionando.

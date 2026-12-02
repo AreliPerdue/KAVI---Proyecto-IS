@@ -96,6 +96,9 @@ function bytesDe(base64) {
 async function abrir(m, fuente) {
   cerrar();
   forma = formaDe(m.mode);
+  // La vista del PDF (T326) llega con el libro, así se arma de una vez con su recorte y sus dobles partidas.
+  if (m.format === 'pdf' && m.pdfView) cambiarVistaPdf(m.pdfView);
+  if (m.format === 'pdf' && forma === 'book' && vistaPdf.split) forma = 'paged';
   if (m.format === 'pdf') await abrirPdf(fuente, m.position);
   else if (m.format === 'epub') await abrirEpub(fuente, m.position, m.name);
   else throw Object.assign(new Error('formato'), { name: 'FormatoDesconocido' });
@@ -179,6 +182,10 @@ async function atender(m) {
       return cambiarTexto(m.size, m.font, m);
     case 'zoom':
       return fijarZoom(typeof m.level === 'number' ? m.level : 1);
+    case 'pdfView':
+      return cambiarVistaPdf(m);
+    case 'cropAuto':
+      return recorteAutomatico();
     case 'insets':
       return cambiarReserva(m.top, m.bottom);
   }
@@ -362,13 +369,174 @@ function escalaDe(base) {
   return Math.min((window.innerWidth - 16) / base.width, Math.max(80, alto) / base.height) * zoom;
 }
 
-/** Medida provisional de cada página mientras no se pinta: la de la primera. */
+/** Medida provisional de cada página mientras no se pinta: la de la primera, con su recorte (T326). */
 function medirProvisionales() {
-  const escala = escalaDe(pdf.base);
-  for (const div of pdf.paginas) {
-    div.style.width = `${Math.round(pdf.base.width * escala)}px`;
-    div.style.height = `${Math.round(pdf.base.height * escala)}px`;
+  pdf.paginas.forEach((div, i) => acomodarEnMarco(div, pdf.base, recorteDe(i + 1)));
+}
+
+// ─── Vista del PDF: recortar márgenes y partir dobles páginas (13g, RF-BX10 – RF-BX11; T326) ───────────────
+// Cada página va en un marco que deja ver solo lo que queda: la página se dibuja entera (más grande) y el marco
+// esconde los márgenes recortados o la otra mitad. Así lo anotado sigue en las coordenadas de la página física
+// (`data-pagina`), aunque se cambie el recorte o se partan las dobles páginas. La barra de avance y la navegación van
+// por las páginas que se ven (`pdf.mapa`): partidas, cada hoja física da dos, primero la izquierda.
+
+const SIN_RECORTE = { t: 0, r: 0, b: 0, l: 0 };
+let vistaPdf = { odd: SIN_RECORTE, even: SIN_RECORTE, split: false };
+
+/** Un recorte con sentido: hasta 40 % por lado y que siempre quede al menos 20 % de la página. */
+function recorteValido(r) {
+  const v = (x) => (Number.isFinite(x) ? Math.min(0.4, Math.max(0, x)) : 0);
+  const c = { t: v(r?.t), r: v(r?.r), b: v(r?.b), l: v(r?.l) };
+  if (c.t + c.b > 0.8) c.b = 0.8 - c.t;
+  if (c.l + c.r > 0.8) c.r = 0.8 - c.l;
+  return c;
+}
+
+/** Las páginas que se ven: una por hoja física o, partidas, dos (izquierda y derecha). */
+function mapaDePaginas(fisicas, partir) {
+  const mapa = [];
+  for (let f = 1; f <= fisicas; f++) {
+    if (partir) mapa.push({ fisica: f, mitad: 'izq' }, { fisica: f, mitad: 'der' });
+    else mapa.push({ fisica: f, mitad: null });
   }
+  return mapa;
+}
+
+/**
+ * Lo que se esconde de la página física al ver la página `n`: el recorte de su lado (impar o par, en las páginas que
+ * se ven) y, partida, la otra mitad. En una mitad, el recorte se mide contra esa mitad.
+ */
+function recorteDe(n) {
+  const e = pdf.mapa[n - 1];
+  const c = n % 2 === 1 ? vistaPdf.odd : vistaPdf.even;
+  if (!e?.mitad) return c;
+  return e.mitad === 'izq' ? { t: c.t, b: c.b, l: c.l / 2, r: 0.5 + c.r / 2 } : { t: c.t, b: c.b, l: 0.5 + c.l / 2, r: c.r / 2 };
+}
+
+/** La página entera a la escala que hace que lo que queda llene el lugar, dentro de su marco del tamaño de lo que queda. */
+function acomodarEnMarco(div, base, c) {
+  const escala = escalaDe({ width: base.width * (1 - c.l - c.r), height: base.height * (1 - c.t - c.b) });
+  const ancho = base.width * escala;
+  const alto = base.height * escala;
+  div.style.width = `${Math.round(ancho)}px`;
+  div.style.height = `${Math.round(alto)}px`;
+  div.style.left = `${-Math.round(c.l * ancho)}px`;
+  div.style.top = `${-Math.round(c.t * alto)}px`;
+  const marco = div.parentElement;
+  marco.style.width = `${Math.round(ancho * (1 - c.l - c.r))}px`;
+  marco.style.height = `${Math.round(alto * (1 - c.t - c.b))}px`;
+  return escala;
+}
+
+/** Arma las páginas que se ven (hoja → marco → página); se rehace al partir o dejar de partir. */
+function armarPaginas() {
+  pdf.pista.replaceChildren();
+  pdf.renderizadas.clear();
+  pdf.mapa = mapaDePaginas(pdf.doc.numPages, vistaPdf.split);
+  pdf.total = pdf.mapa.length;
+  pdf.paginas = pdf.mapa.map((e, i) => {
+    const hoja = document.createElement('div');
+    hoja.className = 'hoja';
+    const marco = document.createElement('div');
+    marco.className = 'marco-pagina';
+    const div = document.createElement('div');
+    div.className = 'pagina';
+    div.dataset.pagina = String(e.fisica);
+    div.dataset.vista = String(i + 1);
+    marco.append(div);
+    hoja.append(marco);
+    pdf.pista.append(hoja);
+    return div;
+  });
+}
+
+/** La página que se ve donde está una página física (la izquierda si está partida). */
+const vistaDeFisica = (f) => (vistaPdf.split ? 2 * f - 1 : f);
+
+/**
+ * La app manda la vista del PDF (recortes de las impares y las pares, y si se parten las dobles). Se rehace en el
+ * mismo lugar: la misma hoja física, del mismo lado.
+ */
+function cambiarVistaPdf(m) {
+  const nueva = { odd: recorteValido(m.odd), even: recorteValido(m.even ?? m.odd), split: m.split === true };
+  const igual = JSON.stringify(nueva) === JSON.stringify(vistaPdf);
+  vistaPdf = nueva;
+  if (!pdf || igual) return;
+  const e = pdf.mapa[(pdf.pagina || 1) - 1];
+  const partirCambio = (pdf.mapa.length !== pdf.doc.numPages) !== vistaPdf.split;
+  for (const n of [...pdf.renderizadas.keys()]) despintar(n);
+  if (partirCambio) {
+    armarPaginas();
+    void indicePdf(pdf.doc);
+    enviar({ type: 'opened', total: pdf.total, copiable: pdf.copiable });
+  }
+  const destino = partirCambio && e ? (vistaPdf.split ? 2 * e.fisica - 1 + (e.mitad === 'der' ? 1 : 0) : e.fisica) : pdf.pagina || 1;
+  medirProvisionales();
+  observar();
+  pdf.pantalla = null;
+  // Con otra cuenta de páginas, la posición se vuelve a avisar aunque sea "la misma" (la barra dice el total nuevo).
+  if (partirCambio) pdf.pagina = 0;
+  irAPaginaPdf(destino, false);
+}
+
+/**
+ * Recorte automático (RF-BX10): de varias páginas (sin la primera, que suele ser portada) se busca dónde empieza y
+ * acaba lo que no es blanco, por separado en las impares y las pares, con un poco de aire. Se manda a la app.
+ */
+async function recorteAutomatico() {
+  if (!pdf) return;
+  const fisicas = pdf.doc.numPages;
+  const muestra = [];
+  for (let f = Math.min(2, fisicas); f <= fisicas && muestra.length < 12; f++) muestra.push(f);
+  const lados = { odd: [], even: [] };
+  for (const f of muestra) {
+    const pagina = await pdf.doc.getPage(f);
+    const base = pagina.getViewport({ scale: 1 });
+    const escala = 200 / base.width;
+    const vista = pagina.getViewport({ scale: escala });
+    const lienzo = document.createElement('canvas');
+    lienzo.width = Math.ceil(vista.width);
+    lienzo.height = Math.ceil(vista.height);
+    const ctx = lienzo.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+    await pagina.render({ canvasContext: ctx, canvas: lienzo, viewport: vista }).promise.catch(() => undefined);
+    const caja = cajaDeTinta(ctx.getImageData(0, 0, lienzo.width, lienzo.height));
+    if (caja) (f % 2 === 1 ? lados.odd : lados.even).push(caja);
+  }
+  const unir = (cajas) => {
+    if (!cajas.length) return SIN_RECORTE;
+    const aire = 0.02;
+    const t = Math.min(...cajas.map((c) => c.t));
+    const b = Math.min(...cajas.map((c) => c.b));
+    const l = Math.min(...cajas.map((c) => c.l));
+    const r = Math.min(...cajas.map((c) => c.r));
+    return recorteValido({ t: t - aire, b: b - aire, l: l - aire, r: r - aire });
+  };
+  const odd = unir(lados.odd);
+  const even = lados.even.length ? unir(lados.even) : odd;
+  enviar({ type: 'cropAuto', odd, even });
+}
+
+/** Lo que no es blanco en una imagen: cuánto blanco queda arriba, abajo y a los lados (0–1). */
+function cajaDeTinta({ data, width, height }) {
+  let t = height;
+  let b = -1;
+  let l = width;
+  let r = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      if (data[i] < 235 || data[i + 1] < 235 || data[i + 2] < 235) {
+        if (y < t) t = y;
+        if (y > b) b = y;
+        if (x < l) l = x;
+        if (x > r) r = x;
+      }
+    }
+  }
+  if (b < 0) return null;
+  return { t: t / height, b: 1 - (b + 1) / height, l: l / width, r: 1 - (r + 1) / width };
 }
 
 /**
@@ -418,19 +586,10 @@ async function abrirPdf(fuente, posicion) {
   raiz.append(pista);
   document.body.append(raiz);
 
-  const paginas = [];
-  for (let n = 1; n <= total; n++) {
-    const hoja = document.createElement('div');
-    hoja.className = 'hoja';
-    const div = document.createElement('div');
-    div.className = 'pagina';
-    div.dataset.pagina = String(n);
-    hoja.append(div);
-    pista.append(hoja);
-    paginas.push(div);
-  }
-
-  pdf = { doc, tarea, raiz, pista, paginas, base, renderizadas: new Map(), observador: null, total, pagina: 0, pantalla: null };
+  pdf = { doc, tarea, raiz, pista, paginas: [], mapa: [], base, renderizadas: new Map(), observador: null, total, pagina: 0, pantalla: null, copiable: true };
+  // Las páginas que se ven, con su recorte y partidas si así se pidió (T326).
+  armarPaginas();
+  pdf.fisica = (n) => pdf.mapa[n - 1]?.fisica ?? n;
   // La letra grande (T340): un PDF se abre acercado al tamaño de letra elegido.
   zoom = zoomDeLetra();
   raiz.classList.toggle('paginado', forma === 'paged');
@@ -446,10 +605,11 @@ async function abrirPdf(fuente, posicion) {
   // Un PDF puede prohibir copiar su texto (RF-BH9): se sigue pudiendo subrayar, no copiar.
   const permisos = await doc.getPermissions().catch(() => null);
   const lib = await pdfjs();
-  enviar({ type: 'opened', total, copiable: !permisos || permisos.includes(lib.PermissionFlag.COPY) });
+  pdf.copiable = !permisos || permisos.includes(lib.PermissionFlag.COPY);
+  enviar({ type: 'opened', total: pdf.total, copiable: pdf.copiable });
   void indicePdf(doc);
 
-  const inicio = Math.min(Math.max(1, posicion?.page ?? 1), total);
+  const inicio = Math.min(Math.max(1, posicion?.page ?? 1), pdf.total);
   if (forma === 'book') await entrarAlLibro(inicio);
   else irAPaginaPdf(inicio, false);
   if (acercado() && forma !== 'book') enviar({ type: 'zoom', level: zoom });
@@ -466,7 +626,7 @@ function irAPaginaPdf(n, animar = true, desde = 'inicio') {
     pdf.raiz.scrollTop = 0;
     pdf.pista.classList.toggle('sin-animar', !animar);
     pdf.pista.style.transform = `translateX(${-(pagina - 1) * 100}%)`;
-    const hoja = pdf.paginas[pagina - 1]?.parentElement;
+    const hoja = pdf.paginas[pagina - 1]?.closest('.hoja');
     if (hoja && pagina !== pdf.pagina) {
       hoja.scrollTop = desde === 'final' ? hoja.scrollHeight : 0;
       hoja.scrollLeft = desde === 'final' ? hoja.scrollWidth : 0;
@@ -488,13 +648,13 @@ async function pintar(n) {
   if (!pdf || pdf.renderizadas.has(n)) return;
   const estado = { cancelado: false, tarea: null, capa: null };
   pdf.renderizadas.set(n, estado);
-  const pagina = await pdf.doc.getPage(n);
+  const fisica = pdf.fisica(n);
+  const pagina = await pdf.doc.getPage(fisica);
   if (estado.cancelado || !pdf) return;
   const div = pdf.paginas[n - 1];
   const base = pagina.getViewport({ scale: 1 });
-  const vista = pagina.getViewport({ scale: escalaDe(base) });
-  div.style.width = `${Math.round(vista.width)}px`;
-  div.style.height = `${Math.round(vista.height)}px`;
+  // Entera, a la escala con que lo que queda del recorte llena el lugar (T326).
+  const vista = pagina.getViewport({ scale: acomodarEnMarco(div, base, recorteDe(n)) });
   div.style.setProperty('--total-scale-factor', String(vista.scale));
 
   const ratio = Math.min(window.devicePixelRatio || 1, 3);
@@ -502,7 +662,7 @@ async function pintar(n) {
   canvas.width = Math.floor(vista.width * ratio);
   canvas.height = Math.floor(vista.height * ratio);
   div.append(canvas);
-  anotaciones.pintarPaginaPdf(n, div);
+  anotaciones.pintarPaginaPdf(fisica, div);
   estado.tarea = pagina.render({
     canvasContext: canvas.getContext('2d'),
     canvas,
@@ -546,7 +706,7 @@ function despintar(n) {
 const TRASLAPE = 0.08;
 
 function hojaActual() {
-  return pdf && forma === 'paged' ? pdf.paginas[(pdf.pagina || 1) - 1]?.parentElement : null;
+  return pdf && forma === 'paged' ? pdf.paginas[(pdf.pagina || 1) - 1]?.closest('.hoja') : null;
 }
 
 /** Las pantallas de una hoja acercada: filas, columnas, el paso de cada una y en cuál se está. */
@@ -601,7 +761,7 @@ function avisarPosicion() {
   const linea = raiz.scrollTop + raiz.clientHeight / 3;
   let actual = 1;
   for (const p of paginas) {
-    if (p.offsetTop <= linea) actual = Number(p.dataset.pagina);
+    if (p.parentElement.offsetTop <= linea) actual = Number(p.dataset.vista);
     else break;
   }
   // Al fondo del todo, la última página aunque no llegue al tercio.
@@ -739,7 +899,9 @@ function formaEpub(view) {
  * Cambiar de forma sin perder el lugar: en PDF, la misma página; en EPUB, el mismo CFI (foliate o el
  * libro real lo traducen a su página).
  */
-async function cambiarForma(nueva) {
+async function cambiarForma(pedida) {
+  // Con las dobles páginas partidas (T326) no hay libro real: se lee por páginas de lado.
+  const nueva = pedida === 'book' && pdf && vistaPdf.split ? 'paged' : pedida;
   if (nueva === forma) return;
   const antes = forma;
   // Dónde va: lo sabe quien está a la vista.
@@ -1213,7 +1375,7 @@ function fijarZoom(nuevo, centro = null) {
   const c = centro ? { x: centro.x - r.left, y: centro.y - r.top } : { x: raiz.clientWidth / 2, y: raiz.clientHeight / 2 };
   zoom = z;
   if (forma === 'paged') {
-    const hoja = () => pdf.paginas[(pdf.pagina || 1) - 1]?.parentElement;
+    const hoja = () => pdf.paginas[(pdf.pagina || 1) - 1]?.closest('.hoja');
     const antes = hoja();
     const x = (antes?.scrollLeft ?? 0) + c.x;
     const y = (antes?.scrollTop ?? 0) + c.y;
@@ -1407,7 +1569,9 @@ function letraConGestos(objetivo) {
 
 // ─── Ir a ────────────────────────────────────────────────────────────────────
 
-async function irA({ page, cfi, fraction, href }) {
+async function irA({ page, cfi, fraction, href, physical, x }) {
+  // La página de una anotación es la del archivo: con dobles partidas, su mitad según dónde está (T326).
+  if (pdf && physical && Number.isFinite(page)) page = vistaDeFisica(page) + (vistaPdf.split && x >= 0.5 ? 1 : 0);
   // Un capítulo del índice de un EPUB (T323): a donde empieza.
   if (epub && typeof href === 'string' && !cfi) {
     if (forma === 'book' && libro) {
@@ -1490,7 +1654,7 @@ async function indicePdf(doc) {
       if (salida.length >= MAX_INDICE) return;
       const label = String(x?.title ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
       const n = await pagina(x?.dest);
-      if (label && n) salida.push({ label, page: n, depth: nivel });
+      if (label && n) salida.push({ label, page: vistaDeFisica(n), depth: nivel });
       if (nivel < MAX_NIVEL) await recorrer(x?.items, nivel + 1);
     }
   };
@@ -1521,9 +1685,10 @@ async function buscar(consulta) {
   enviar({ type: 'search', searching: true, count: 0, index: -1 });
   const resultados = [];
   if (pdf) {
-    for (let n = 1; n <= pdf.total; n++) {
+    // Por hoja física (partidas, se busca una vez y se lleva a su mitad izquierda; T326).
+    for (let f = 1; f <= pdf.doc.numPages; f++) {
       if (busqueda.consulta !== consulta) return; // llegó otra búsqueda
-      for (const r of buscarEnPedazos(await pedazosPdf(n), consulta)) resultados.push({ pagina: n, ...r });
+      for (const r of buscarEnPedazos(await pedazosPdf(f), consulta)) resultados.push({ pagina: vistaDeFisica(f), ...r });
     }
   } else if (epub) {
     for await (const r of epub.view.search({ query: consulta })) {

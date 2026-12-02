@@ -195,6 +195,8 @@ beforeEach(() => {
   mockAlMoverse.mockReset();
   mockLista = [];
   mockPuedeDeshacer = false;
+  // La vista del PDF (T326) y el brillo (T322) no pasan de una prueba a otra.
+  usePreferencesStore.setState({ pdfViews: {}, readerLight: { brillo: 100, horario: 'off', intensidad: 'medium', desde: 1260, hasta: 420 } });
   for (const m of [mockCrear, mockCambiar, mockBorrar, mockDeshacer]) m.mockReset();
   mockEnviados.length = 0;
   mockGuardar.mockReset();
@@ -221,7 +223,12 @@ beforeEach(() => {
 
 it('abre el PDF en la página donde se quedó y muestra que está abriendo', async () => {
   await render(<Lector />);
-  expect(mockAbrirCopia).toHaveBeenCalledWith(expect.objectContaining({ id: 'l1' }), 'u1/l1/rayuela.pdf', 'scroll', expect.any(Function), undefined);
+  // Con la vista del PDF (T326): sin recorte ni dobles partidas.
+  expect(mockAbrirCopia).toHaveBeenCalledWith(expect.objectContaining({ id: 'l1' }), 'u1/l1/rayuela.pdf', 'scroll', expect.any(Function), undefined, {
+    odd: { t: 0, r: 0, b: 0, l: 0 },
+    even: { t: 0, r: 0, b: 0, l: 0 },
+    split: false,
+  });
   expect(mockEnviados[0]).toEqual({ type: 'openBegin', format: 'pdf', size: 1, position: { page: 120 }, mode: 'scroll' });
   expect(screen.getByText(R.opening)).toBeTruthy();
   await responder({ type: 'opened', total: 340 });
@@ -644,7 +651,8 @@ describe('anotaciones (spec 13c, T286)', () => {
     // En el orden del libro: la de la página 3 antes que la de la 9.
     expect(filas.map((f) => f.props.accessibilityLabel)).toEqual([A.rowA11y('Post-it', A.emptyText, 'p. 3'), A.rowA11y('Post-it', 'nota a1', 'p. 9')]);
     await fireEvent.press(filas[1]);
-    expect(mockEnviados).toContainEqual({ type: 'goTo', page: 9 });
+    // La página de una anotación es la del archivo (T326).
+    expect(mockEnviados).toContainEqual({ type: 'goTo', page: 9, physical: true, x: 0 });
     expect(mockEnviados.at(-1)).toEqual({ type: 'select', id: 'a1' });
   });
 
@@ -891,6 +899,25 @@ describe('zoom, tamaño y letra (spec 13c, T288)', () => {
     await fireEvent.press(screen.getByRole('button', { name: es.library.annotations.export }));
     await fireEvent.press(screen.getByRole('button', { name: es.library.annotations.exportMarkdown }));
     expect(mockCompartirArchivo).toHaveBeenCalledWith(expect.stringContaining('> La Maga\n*p. 3 · resaltado*'), expect.stringMatching(/\.md$/), 'text/markdown');
+  });
+
+  it('vista del PDF (T326): recortar a mano, automático y partir dobles páginas (sin libro real)', async () => {
+    usePreferencesStore.setState({ pdfViews: {} });
+    await render(<Lector />);
+    await responder({ type: 'opened', total: 12 });
+    await fireEvent.press(screen.getByRole('button', { name: R.mode }));
+    await fireEvent.press(screen.getByRole('tab', { name: R.cropModes.manual }));
+    await fireEvent.press(screen.getByRole('button', { name: R.cropMore(R.cropSides.l) }));
+    await fireEvent.press(screen.getByRole('button', { name: R.cropMore(R.cropSides.l) }));
+    expect(mockEnviados.at(-1)).toEqual({ type: 'pdfView', odd: { t: 0, r: 0, b: 0, l: 0.04 }, even: { t: 0, r: 0, b: 0, l: 0.04 }, split: false });
+    await fireEvent.press(screen.getByRole('tab', { name: R.cropModes.auto }));
+    expect(mockEnviados).toContainEqual({ type: 'cropAuto' });
+    await responder({ type: 'cropAuto', odd: { t: 0.05, r: 0.1, b: 0.05, l: 0.15 }, even: { t: 0.05, r: 0.15, b: 0.05, l: 0.1 } });
+    expect(mockEnviados.at(-1)).toMatchObject({ type: 'pdfView', odd: { l: 0.15 }, even: { l: 0.1 } });
+    expect(screen.getByRole('tab', { name: R.modeBook })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('switch', { name: R.splitPages }));
+    expect(mockEnviados.at(-1)).toMatchObject({ type: 'pdfView', split: true });
+    expect(screen.queryByRole('tab', { name: R.modeBook })).toBeNull();
   });
 
   it('cuánto falta (T324): del capítulo y del libro, bajo la barra', async () => {

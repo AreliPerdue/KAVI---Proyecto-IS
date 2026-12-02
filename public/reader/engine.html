@@ -66,7 +66,7 @@
         padding: var(--reserva-arriba, 0px) 0 var(--reserva-abajo, 0px);
       }
       /* Centrada con márgenes automáticos: acercada y más grande que la hoja, se recorre desde la orilla. */
-      #pdf.paginado .pagina {
+      #pdf.paginado .marco-pagina {
         margin: auto;
         flex: none;
       }
@@ -79,11 +79,22 @@
           transition: none;
         }
       }
-      .pagina {
+      /*
+       * El marco de cada página del PDF (T326): deja ver lo que queda del recorte o la mitad de una doble página. La
+       * página va entera adentro, corrida, así lo anotado sigue en sus coordenadas.
+       */
+      .marco-pagina {
         position: relative;
+        overflow: hidden;
         margin: 0 auto 12px;
         background: var(--papel);
         box-shadow: 0 2px 10px rgb(0 0 0 / 0.35);
+      }
+      .pagina {
+        position: absolute;
+        left: 0;
+        top: 0;
+        background: var(--papel);
         --scale-round-x: 1px;
         --scale-round-y: 1px;
       }

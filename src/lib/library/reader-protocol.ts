@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { SITIO } from '@/lib/api';
 import { localizadorDeTexto, localizadorPegado, TEXTO_MAXIMO_DE_SUBRAYADO } from '@/lib/library/annotations';
 import { seLeeConFoliate } from '@/lib/library/formats';
+import { type Recorte, recorteValido } from '@/lib/library/pdf-view';
 import { type HerramientaDeLapiz, type Trazo, trazosValidos } from '@/lib/library/ink';
 import type { FormaDeLeer } from '@/lib/library/reading-mode';
 import { type AlineacionDeLectura, type Interlineado, type LetraDeLectura, type Margenes, tamanoValido } from '@/lib/library/reader-text';
@@ -21,6 +22,9 @@ import type { LibraryAnnotationKind, LibraryItem, LibraryLocator } from '@/types
 export const URL_MOTOR = Platform.OS === 'web' ? '/reader/engine.html' : `${SITIO}/reader/`;
 
 export type Posicion = { page?: number; cfi?: string; fraction?: number };
+
+/** La vista de un PDF como la entiende el motor (T326). */
+export type VistaEnMotor = { odd: Recorte; even: Recorte; split: boolean };
 
 /** Una entrada del índice (13g, RF-BX7; T323): en EPUB lleva a un capítulo (`href`), en PDF a una página. */
 export type EntradaDeIndice = { label: string; depth: number; href?: string; page?: number; section?: number };
@@ -129,12 +133,16 @@ export type PresenciaEnMotor = { id: string; color: string; ink: string; initial
 
 export type MensajeAlMotor =
   /** `name`: el nombre del archivo, para que foliate reconozca un cómic o un FB2 (T319). */
-  | { type: 'open'; format: 'pdf' | 'epub'; url: string; name?: string; position?: Posicion; mode?: FormaDeLeer }
+  | { type: 'open'; format: 'pdf' | 'epub'; url: string; name?: string; position?: Posicion; mode?: FormaDeLeer; pdfView?: VistaEnMotor }
   /**
    * El libro desde el teléfono (T285): la app lo lee de su copia local y lo manda en pedazos en base64;
    * el motor lo abre al llegar `openEnd`.
    */
-  | { type: 'openBegin'; format: 'pdf' | 'epub'; size: number; name?: string; position?: Posicion; mode?: FormaDeLeer }
+  | { type: 'openBegin'; format: 'pdf' | 'epub'; size: number; name?: string; position?: Posicion; mode?: FormaDeLeer; pdfView?: VistaEnMotor }
+  /** La vista de un PDF (T326): recortes de impares y pares y si se parten las dobles páginas. */
+  | ({ type: 'pdfView' } & VistaEnMotor)
+  /** Pedir el recorte automático: el motor contesta `cropAuto` con los de impares y pares. */
+  | { type: 'cropAuto' }
   | { type: 'openChunk'; data: string }
   /** El lienzo creativo (13h, RF-CC4; T351): páginas en blanco 1 : √2 que arma el motor. */
   | {
@@ -162,8 +170,11 @@ export type MensajeAlMotor =
   /** Exportar una página del lienzo como PNG de `width` px (RF-CC25; T342). Contesta `exported`. */
   | { type: 'export'; width?: number; page?: number }
   | { type: 'openEnd' }
-  /** `href`: un capítulo del índice de un EPUB (T323). */
-  | ({ type: 'goTo'; href?: string } & Posicion)
+  /**
+   * `href`: un capítulo del índice de un EPUB (T323). `physical`: la página es la del archivo (la de una anotación),
+   * no la que se ve; con dobles partidas, `x` dice de qué mitad (T326).
+   */
+  | ({ type: 'goTo'; href?: string; physical?: boolean; x?: number } & Posicion)
   /** Cambiar la forma de leer sin perder el lugar (RF-BR8, T283). */
   | { type: 'mode'; mode: FormaDeLeer }
   /** Los colores de la página y de la letra (tema del lector, RF-BH5). */
@@ -222,6 +233,8 @@ export type MensajeDelMotor =
   | { type: 'position'; page?: number; pageEnd?: number; total?: number; cfi?: string; fraction: number; screen?: number; screens?: number; chapter?: string; chapterMinutes?: number; bookMinutes?: number }
   /** El índice del libro, al abrirlo (T323); vacío si no trae. */
   | { type: 'toc'; items: EntradaDeIndice[] }
+  /** El recorte automático que calculó el motor (T326). */
+  | { type: 'cropAuto'; odd: Recorte; even: Recorte }
   | { type: 'search'; count: number; index: number; searching?: boolean }
   | { type: 'cover'; dataUrl: string }
   /** El sticker hecho (PNG) con su medida, o que no se pudo. */
@@ -319,6 +332,8 @@ export function leerMensaje(crudo: unknown): MensajeDelMotor | null {
         ...(numero(m.chapterMinutes) && m.chapterMinutes >= 0 ? { chapterMinutes: m.chapterMinutes } : {}),
         ...(numero(m.bookMinutes) && m.bookMinutes >= 0 ? { bookMinutes: m.bookMinutes } : {}),
       };
+    case 'cropAuto':
+      return { type: 'cropAuto', odd: recorteValido(m.odd), even: recorteValido(m.even) };
     case 'toc': {
       const items = (Array.isArray(m.items) ? m.items : []).slice(0, 1000).flatMap((x: Record<string, unknown>): EntradaDeIndice[] => {
         const label = typeof x?.label === 'string' ? x.label.trim().slice(0, 200) : '';

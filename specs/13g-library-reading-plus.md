@@ -76,6 +76,13 @@
 - Word, Pages, PowerPoint y Excel: se convierten a PDF al importarlos (L6, T300).
 - Barra de avance con página o porcentaje: RF-BR10 (hecho, T279).
 
+- **Hecho (T323 – T326, 2 dic 2026):** índice en un panel (TOC del EPUB o esquema del PDF) con el capítulo actual
+  marcado; bajo la barra, cuánto falta del capítulo (páginas en PDF por el índice, minutos en EPUB) y del libro (con el
+  ritmo propio desde 10 min leídos, o el estimado de foliate); exportar subrayados y notas en Markdown o texto desde el
+  panel de anotaciones; recortar márgenes (automático, o a mano con pasos de 2 % por lado, igual o distinto en impares
+  y pares) y partir dobles páginas. Lo anotado se guarda siempre en la página física del PDF: cambiar la vista no lo
+  mueve. A mano no hay recuadro para arrastrar (se ajusta por lado), y en el libro real se ve la página entera.
+
 ## 6. Criterios de aceptación
 
 - *Dado* un AZW3 sin DRM, *cuando* lo importo, *entonces* se agrega con su portada y se lee como un EPUB.

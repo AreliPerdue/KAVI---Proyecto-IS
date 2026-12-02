@@ -7,6 +7,7 @@ import { type OrdenBiblioteca, ORDEN_POR_OMISION, ordenValido } from '@/lib/libr
 import { type FormaDeLeer, formasValidas, recordarForma } from '@/lib/library/reading-mode';
 import { type PreferenciaDeTema, TEMA_POR_OMISION, temaValido } from '@/lib/library/reader-theme';
 import { LAPIZ_POR_OMISION, lapizValido, type PreferenciaDeLapiz } from '@/lib/library/ink';
+import { type VistaPdf, vistaValida } from '@/lib/library/pdf-view';
 import { LUZ_POR_OMISION, luzValida, type PreferenciaDeLuz } from '@/lib/library/reader-light';
 import { type PreferenciaDeTexto, TEXTO_POR_OMISION, textoValido } from '@/lib/library/reader-text';
 import { type VistaDeSagas, VISTA_DE_SAGAS_POR_OMISION, vistaDeSagasValida } from '@/lib/library/series';
@@ -67,6 +68,7 @@ type Prefs = {
   readerTheme: PreferenciaDeTema;
   readerText: PreferenciaDeTexto;
   readerLight: PreferenciaDeLuz;
+  pdfViews: Record<string, VistaPdf>;
   readingLanguages: Language[];
   readerPen: PreferenciaDeLapiz;
   recentColors: string[];
@@ -132,6 +134,8 @@ type PreferencesState = {
   readerText: PreferenciaDeTexto;
   /** Brillo y luz cálida al leer (spec 13g, RF-BX5 – RF-BX6; T322). */
   readerLight: PreferenciaDeLuz;
+  /** La vista de cada PDF (13g, RF-BX10 – RF-BX11; T326): recorte y dobles partidas, por libro. */
+  pdfViews: Record<string, VistaPdf>;
   /**
    * Los idiomas que la persona lee además del de la app (T339): con español, Definir manda a la RAE aunque la
    * app esté en inglés. Vacío = solo el de la app.
@@ -164,6 +168,7 @@ type PreferencesState = {
   setReaderTheme: (tema: PreferenciaDeTema) => void;
   setReaderText: (texto: PreferenciaDeTexto) => void;
   setReaderLight: (luz: PreferenciaDeLuz) => void;
+  setPdfView: (itemId: string, vista: VistaPdf) => void;
   hydrate: () => Promise<void>;
 };
 
@@ -209,6 +214,7 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
   readerTheme: TEMA_POR_OMISION,
   readerText: TEXTO_POR_OMISION,
   readerLight: LUZ_POR_OMISION,
+  pdfViews: {},
   readingLanguages: [],
   readerPen: LAPIZ_POR_OMISION,
   hydrated: false,
@@ -364,6 +370,13 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
     persistir({ ...get(), readerLight: luz });
   },
 
+  setPdfView: (itemId, vista) => {
+    elegidoEnEstaSesion.add('pdfViews');
+    const pdfViews = { ...get().pdfViews, [itemId]: vista };
+    set({ pdfViews });
+    persistir({ ...get(), pdfViews });
+  },
+
   setReaderPen: (lapiz) => {
     elegidoEnEstaSesion.add('readerPen');
     const limpio = lapizValido(lapiz);
@@ -426,6 +439,7 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
       readerTheme: guardado('readerTheme', temaValido(prefs?.readerTheme)),
       readerText: guardado('readerText', textoValido(prefs?.readerText)),
       readerLight: guardado('readerLight', luzValida(prefs?.readerLight)),
+      pdfViews: guardado('pdfViews', Object.fromEntries(Object.entries(prefs?.pdfViews ?? {}).map(([k, v]) => [k, vistaValida(v)]))),
       readingLanguages: guardado('readingLanguages', idiomasValidos(prefs?.readingLanguages)),
       readerPen: guardado('readerPen', lapizValido(prefs?.readerPen)),
       recentColors: guardado('recentColors', coloresValidos(prefs?.recentColors)),
@@ -439,7 +453,7 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
 
 /** Se guarda el conjunto entero: son dos claves y así no pueden desincronizarse. */
 function persistir(
-  estado: Pick<PreferencesState, 'timeFormat' | 'timeFormatChosen' | 'language' | 'lastWorkoutTitle' | 'showWorkouts' | 'showBirthdays' | 'visto' | 'appearance' | 'colorblind' | 'selfColor' | 'pinnedViews' | 'accesos' | 'overlayRecientes' | 'libraryView' | 'libraryOrder' | 'librarySeriesView' | 'librarySpineHeights' | 'readingModes' | 'readerTheme' | 'readerText' | 'readerLight' | 'readingLanguages' | 'readerPen' | 'recentColors'>,
+  estado: Pick<PreferencesState, 'timeFormat' | 'timeFormatChosen' | 'language' | 'lastWorkoutTitle' | 'showWorkouts' | 'showBirthdays' | 'visto' | 'appearance' | 'colorblind' | 'selfColor' | 'pinnedViews' | 'accesos' | 'overlayRecientes' | 'libraryView' | 'libraryOrder' | 'librarySeriesView' | 'librarySpineHeights' | 'readingModes' | 'readerTheme' | 'readerText' | 'readerLight' | 'pdfViews' | 'readingLanguages' | 'readerPen' | 'recentColors'>,
 ): void {
   void setJson(PREFS_KEY, {
     timeFormat: estado.timeFormat,
@@ -463,6 +477,7 @@ function persistir(
     readerTheme: estado.readerTheme,
     readerText: estado.readerText,
     readerLight: estado.readerLight,
+    pdfViews: estado.pdfViews,
     readingLanguages: estado.readingLanguages,
     readerPen: estado.readerPen,
     recentColors: estado.recentColors,

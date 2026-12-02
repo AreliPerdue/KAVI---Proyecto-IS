@@ -310,6 +310,19 @@ export const library = {
     textSizeValue: (n: number) => `${n} %`,
     textFont: 'Letra',
     // T321: interlineado, márgenes y alineación de un libro que se reacomoda.
+    // T326: recortar márgenes y partir dobles páginas de un PDF.
+    crop: 'Recortar márgenes',
+    cropModes: { none: 'Sin recorte', auto: 'Automático', manual: 'A mano' } as Record<'none' | 'auto' | 'manual', string>,
+    cropAutoHint: 'Se quita el blanco de alrededor según las páginas del libro, aparte en pares e impares.',
+    cropOddEven: 'Distinto en pares e impares',
+    cropSide: 'Páginas',
+    cropOdd: 'Impares',
+    cropEven: 'Pares',
+    cropSides: { t: 'Arriba', b: 'Abajo', l: 'Izquierda', r: 'Derecha' } as Record<'t' | 'b' | 'l' | 'r', string>,
+    cropLess: (lado: string) => `Recortar menos: ${lado.toLowerCase()}`,
+    cropMore: (lado: string) => `Recortar más: ${lado.toLowerCase()}`,
+    splitPages: 'Partir dobles páginas',
+    splitPagesHint: 'Para escaneos con dos páginas por hoja: se lee la izquierda y luego la derecha. Mientras esté puesto, no hay libro real.',
     // T324: cuánto falta.
     chapterPagesLeft: (n: number) => (n === 1 ? 'Última página del capítulo' : `Faltan ${n} págs. del capítulo`),
     chapterMinutesLeft: (min: number) => (min < 1 ? 'Casi acabas el capítulo' : `Faltan ${min} min del capítulo`),
