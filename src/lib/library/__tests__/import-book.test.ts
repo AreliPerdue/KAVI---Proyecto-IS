@@ -45,7 +45,7 @@ it('sin título en el archivo, usa el nombre', async () => {
   expect(libro.datos.title).toBe('apuntes de calculo');
 });
 
-it('rechaza lo que no es PDF ni EPUB y lo que pasa de 50 MB', async () => {
-  await expect(leerLibro({ name: 'notas.txt', mime: 'text/plain', bytes: new TextEncoder().encode('hola') })).rejects.toThrow(es.errors.libraryFormat);
+it('rechaza lo que no es un libro y lo que pasa de 50 MB (un TXT sí entra desde T320)', async () => {
+  await expect(leerLibro({ name: 'foto.raw', mime: '', bytes: new Uint8Array([0x00, 0x01, 0x02, 0x00, 0x7f]) })).rejects.toThrow(es.errors.libraryFormat);
   await expect(leerLibro({ name: 'grande.pdf', mime: '', bytes: new Uint8Array(50 * 1024 * 1024 + 1) })).rejects.toThrow(es.errors.libraryFileTooBig);
 });
