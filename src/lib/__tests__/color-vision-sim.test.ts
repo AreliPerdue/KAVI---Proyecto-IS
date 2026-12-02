@@ -1,5 +1,5 @@
 /** Daltonismo por tipo e intensidad: simular y elegir la paleta (spec 05, RF-T12 – RF-T16; T386). */
-import { CANDIDATOS, distancia, elegirPaleta, menorDistancia, PALETA_SEGURA, paresMasParecidos, simular, SEVERIDAD } from '@/lib/color-vision-sim';
+import { CANDIDATOS, distancia, elegirPaleta, menorDistancia, PALETA_SEGURA, paresMasParecidos, porDistincion, SE_DISTINGUE, simular, SEVERIDAD } from '@/lib/color-vision-sim';
 
 it('simular: sin daltonismo no cambia; deuteranopía confunde rojo y verde; monocromía es gris', () => {
   expect(simular('#4CAF50', 'unknown', 1)).toBe('#4CAF50');
@@ -45,4 +45,14 @@ it('un par marcado como parecido en la prueba rápida se separa: ya no quedan ju
   const despues = elegirPaleta({ tipo: 'deutan', severidad: 0.7, parecidos: [[antes[a], antes[b]]] });
   const juntos = Object.values(despues).includes(antes[a]) && Object.values(despues).includes(antes[b]);
   expect(juntos).toBe(false);
+});
+
+it('a mano (T389): los candidatos, del que mejor se distingue de los otros seis al que peor', () => {
+  const otros = Object.values(PALETA_SEGURA).slice(1);
+  const { colores, bien } = porDistincion(otros, 'deutan', 1);
+  expect(colores).toHaveLength(CANDIDATOS.length - otros.length);
+  expect(colores.some((c) => otros.includes(c))).toBe(false);
+  const menor = (c: string) => Math.min(...otros.map((o) => distancia(c, o, 'deutan', 1)));
+  expect(menor(colores[0])).toBeGreaterThanOrEqual(menor(colores[colores.length - 1]));
+  expect(colores.slice(0, bien).every((c) => menor(c) >= SE_DISTINGUE - 1e-9)).toBe(true);
 });

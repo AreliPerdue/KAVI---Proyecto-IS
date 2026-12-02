@@ -43,5 +43,24 @@ it('elegir el tipo lo guarda y empieza de cero sus ajustes; la intensidad no va 
 it('la vista previa muestra las 7 dimensiones', async () => {
   mockAjuste = { ...AJUSTE_POR_OMISION, activo: true };
   await render(<ColorVisionSettings />);
-  for (const nombre of ['Física', 'Emocional', 'Social', 'Intelectual', 'Espiritual', 'Financiera', 'Ocupacional']) expect(screen.getByText(nombre)).toBeTruthy();
+  // En la vista previa y en "Elegir cada color".
+  for (const nombre of ['Física', 'Emocional', 'Social', 'Intelectual', 'Espiritual', 'Financiera', 'Ocupacional']) expect(screen.getAllByText(nombre)).toHaveLength(2);
+});
+
+it('separar por claridad, elegir un color a mano (de los que mejor se distinguen) y restablecer (T389)', async () => {
+  mockAjuste = { ...AJUSTE_POR_OMISION, activo: true, tipo: 'deutan', intensidad: 'strong' };
+  const { rerender } = await render(<ColorVisionSettings />);
+  await fireEvent.press(screen.getByRole('tab', { name: V.lightnessLevels[2] }));
+  expect(mockGuardar).toHaveBeenLastCalledWith(expect.objectContaining({ claridad: 2 }));
+  // La fila de "Elegir cada color" (la última con su nombre).
+  await fireEvent.press(screen.getAllByText('Física').at(-1) as never);
+  expect(screen.getByText(V.manualTitle('Física'))).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText(V.manualHex), '#123456');
+  await fireEvent.press(screen.getByRole('button', { name: V.manualUseHex }));
+  expect(mockGuardar).toHaveBeenLastCalledWith(expect.objectContaining({ propios: { fisica: '#123456' } }));
+  mockAjuste = { ...mockAjuste, propios: { fisica: '#123456' } };
+  await rerender(<ColorVisionSettings />);
+  expect(screen.getByText(V.manualChosen)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: V.reset }));
+  expect(mockGuardar).toHaveBeenLastCalledWith(expect.objectContaining({ claridad: 0, parecidos: [], propios: {} }));
 });

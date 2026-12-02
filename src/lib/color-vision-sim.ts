@@ -208,3 +208,17 @@ export function paresMasParecidos(paleta: Paleta, tipo: TipoDeVision, severidad:
   }
   return pares.sort((a, b) => a.d - b.d).map((x) => x.par);
 }
+
+/**
+ * Para elegir el color de una dimensión a mano (RF-T15): los candidatos, del que mejor se distingue de los otros colores
+ * de la paleta (vistos con esa visión) al que peor. `bien` dice cuántos se separan lo suficiente.
+ */
+export function porDistincion(otros: readonly string[], tipo: TipoDeVision, severidad: number, claridad = 0): { colores: string[]; bien: number } {
+  const medir = medidor(tipo, severidad, claridad);
+  const lista = CANDIDATOS.filter((c) => !otros.includes(c)).map((c) => ({ c, d: Math.min(...otros.map((o) => medir(c, o))) }));
+  lista.sort((a, b) => b.d - a.d);
+  return { colores: lista.map((x) => x.c), bien: lista.filter((x) => x.d >= SE_DISTINGUE).length };
+}
+
+/** Desde qué distancia (OKLab, simulada) dos colores se distinguen bien en una mirada rápida. */
+export const SE_DISTINGUE = 0.1;

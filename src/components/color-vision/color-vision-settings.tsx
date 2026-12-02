@@ -1,18 +1,20 @@
 import { Check, Eye } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Segmented, SettingsGroup, SettingsRow, ThemeIcon, Toggle } from '@/components/ui';
-import { DIMENSIONS } from '@/constants/dimensions';
+import { AppText, Button, Segmented, SettingsGroup, SettingsRow, ThemeIcon, Toggle } from '@/components/ui';
+import { type Dimension, DIMENSIONS } from '@/constants/dimensions';
 import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
 import { useColorVision, useSaveColorVision } from '@/hooks/use-color-vision';
-import { useDimensionPalette, useTheme } from '@/hooks/use-theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useLanguage, useT } from '@/i18n';
 import { textOn } from '@/lib/color';
-import type { AjusteDeVision } from '@/lib/color-vision-pref';
+import { type AjusteDeVision, ajusteValido, paletaDe } from '@/lib/color-vision-pref';
 import { INTENSIDADES_DE_VISION, TIPOS_DE_VISION } from '@/lib/color-vision-sim';
 import { dimensionName } from '@/lib/theme-name';
 
 import { ColorVisionTest } from './color-vision-test';
+import { DimensionColorSheet } from './dimension-color-sheet';
 
 /**
  * Colores para daltonismo (spec 05, RF-T12 – RF-T13; T387): encenderlo, el tipo (con lo que significa en palabras de
@@ -24,8 +26,13 @@ export function ColorVisionSettings() {
   const idioma = useLanguage();
   const ajuste = useColorVision();
   const guardar = useSaveColorVision();
-  const paleta = useDimensionPalette();
+  // La paleta del ajuste que se está editando (la misma que reparte el proveedor a la app).
+  const clave = JSON.stringify(ajuste);
+  const paleta = useMemo(() => paletaDe(ajusteValido(JSON.parse(clave))), [clave]);
   const cambiar = (cambio: Partial<AjusteDeVision>) => guardar.mutate({ ...ajuste, ...cambio });
+  // La dimensión cuyo color se elige a mano (T389).
+  const [eligiendo, setEligiendo] = useState<Dimension | null>(null);
+  const hayAjustes = ajuste.claridad > 0 || ajuste.parecidos.length > 0 || Object.keys(ajuste.propios).length > 0;
   return (
     <View style={styles.cuerpo}>
       <SettingsGroup footer={v.privacy}>
@@ -94,6 +101,49 @@ export function ColorVisionSettings() {
               <ColorVisionTest ajuste={ajuste} paleta={paleta} onParecidos={(par) => cambiar({ parecidos: [...ajuste.parecidos, par] })} />
             </SettingsGroup>
           ) : null}
+          {/* Separar por claridad (RF-T16; T389): más diferencia entre claros y oscuros. */}
+          <SettingsGroup title={v.lightness} footer={v.lightnessHint}>
+            <View style={styles.relleno}>
+              <Segmented
+                fullWidth
+                label={v.lightness}
+                options={[0, 1, 2].map((n) => ({ value: String(n) as '0' | '1' | '2', label: v.lightnessLevels[n] }))}
+                value={String(ajuste.claridad) as '0' | '1' | '2'}
+                onChange={(n) => cambiar({ claridad: Number(n) })}
+              />
+            </View>
+          </SettingsGroup>
+          {/* El color de cada dimensión a mano (RF-T15; T389). */}
+          <SettingsGroup title={v.manual} footer={v.manualHint}>
+            {DIMENSIONS.map((d) => {
+              const color = paleta?.[d.key] ?? d.colorblind;
+              return (
+                <SettingsRow
+                  key={d.key}
+                  icon={<View style={[styles.punto, { backgroundColor: color }]} />}
+                  label={dimensionName(d.key, idioma)}
+                  hint={ajuste.propios[d.key] ? v.manualChosen : undefined}
+                  onPress={() => setEligiendo(d.key)}
+                />
+              );
+            })}
+          </SettingsGroup>
+          {hayAjustes ? <Button title={v.reset} variant="ghost" onPress={() => cambiar({ claridad: 0, parecidos: [], propios: {} })} /> : null}
+          {paleta ? (
+            <DimensionColorSheet
+              dimension={eligiendo}
+              ajuste={ajuste}
+              paleta={paleta}
+              onClose={() => setEligiendo(null)}
+              onElegir={(hex) => {
+                const dimension = eligiendo;
+                setEligiendo(null);
+                if (!dimension) return;
+                const { [dimension]: _quitado, ...resto } = ajuste.propios;
+                cambiar({ propios: hex ? { ...ajuste.propios, [dimension]: hex } : resto });
+              }}
+            />
+          ) : null}
         </>
       ) : null}
     </View>
@@ -107,5 +157,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   relleno: { padding: Spacing.md },
   muestras: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, padding: Spacing.md },
+  punto: { width: 20, height: 20, borderRadius: 10 },
   muestra: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: Radius.md, borderCurve: 'continuous' },
 });

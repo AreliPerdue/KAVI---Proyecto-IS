@@ -1304,7 +1304,11 @@ Decisiones B1–B9 aprobadas el 12 oct 2026 (T274); ver la tabla de la spec 13 �
   **Hecho (2 dic 2026):** `color-vision-test.tsx`: los 6 pares más parecidos para la visión de la persona, sin nombre
   ni icono; "Se ven iguales" los guarda en `parecidos` (la paleta se vuelve a elegir y los separa), "Se distinguen" pasa
   al siguiente. Visto en el demo: el par morado–café de deután fuerte cambió al marcarlo.
-- [ ] T389 Ajuste a mano por dimensión, separar por claridad y restablecer. (RF-T15, RF-T16) Dep: T387
+- [x] T389 Ajuste a mano por dimensión, separar por claridad y restablecer. (RF-T15, RF-T16) Dep: T387
+  **Hecho (2 dic 2026):** "Separar por claridad" (Normal, Más, Mucho); "Elegir cada color" con una hoja por dimensión
+  (`dimension-color-sheet.tsx`) que ordena los colores seguros por cuánto se distinguen de las otras seis con la visión de
+  la persona (`porDistincion`), más HEX y "Usar el de mi tipo"; "Restablecer mis colores". La pantalla calcula su paleta
+  del ajuste que edita. Visto en el demo (390 px).
 - [ ] T390 Texturas opcionales en los bloques y lo mismo en personas y estados. (RF-T17, RF-T18) Dep: T387
 
 ### Atajos del calendario (spec 04 RF-C19 – RF-C21, propuesta del 14 oct 2026; falta aprobarla)
