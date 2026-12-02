@@ -585,6 +585,12 @@ export type LibraryLocator = {
    * ser negativo). Así se queda donde se soltó aunque sea en un margen o un hueco sin texto.
    */
   dy?: number;
+  /**
+   * Un subrayado hecho sobre el texto de algo pegado (un cuadro de texto o un post-it): va con esa pieza (`id`) y
+   * sus renglones en fracciones del ancho de la pieza, así se mueve, gira y se estira con ella (T385). `rects` de
+   * arriba queda como respaldo, en la página.
+   */
+  anchor?: { id: string; rects: { x: number; y: number; w: number; h: number }[] };
 };
 
 /** Una pieza de la librería: un libro importado o una creación (spec 13 §2). */

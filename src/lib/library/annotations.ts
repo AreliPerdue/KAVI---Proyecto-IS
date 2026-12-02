@@ -245,7 +245,21 @@ export function localizadorDeTexto(crudo: unknown): LibraryLocator | null {
   }
   const page = Math.min(...rects.map((r) => r.page));
   const y = Math.min(...rects.filter((r) => r.page === page).map((r) => r.y));
-  return { page, y, rects };
+  const anchor = anclaValida(l.anchor);
+  return { page, y, rects, ...(anchor ? { anchor } : {}) };
+}
+
+/** El ancla de un subrayado sobre algo pegado (T385): su id y sus renglones, en fracciones del ancho de la pieza. */
+function anclaValida(crudo: unknown): LibraryLocator['anchor'] | null {
+  if (!crudo || typeof crudo !== 'object') return null;
+  const a = crudo as Record<string, unknown>;
+  if (typeof a.id !== 'string' || !a.id || a.id.length > 64 || !Array.isArray(a.rects) || !a.rects.length || a.rects.length > 100) return null;
+  // En fracciones del ancho de la pieza: arriba y alto pueden pasar de 1 en una pieza más alta que ancha.
+  const enAncho = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 20;
+  const rects = (a.rects as Record<string, unknown>[])
+    .filter((r) => r && fraccion(r.x) && fraccion(r.w) && enAncho(r.y) && enAncho(r.h))
+    .map((r) => ({ x: r.x as number, y: r.y as number, w: r.w as number, h: r.h as number }));
+  return rects.length ? { id: a.id, rects } : null;
 }
 
 /**

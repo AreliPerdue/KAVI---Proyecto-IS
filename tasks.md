@@ -930,6 +930,12 @@ Plan y decisiones en `docs/gym/AUDITORIA.md`. Cada fase cierra con typecheck, li
   que alta; las fotos de los cuadros ocultos se conservan. `cuadrosDePelicula` en `lib/library/canvas.ts` con las
   mismas medidas en el motor (`medidasDePelicula`), al exportar y en las miniaturas. Visto en el demo (estirada a 5
   cuadros y acostada). (13h RF-CC14) Dep: T343
+- [x] T385 **Journal: el subrayado de un cuadro de texto se quedaba en su lugar al mover la caja** (2 dic 2026). Lo que se
+  subraya escribiendo en un cuadro de texto o un post-it se guardaba en la página, aparte de la caja. Ahora va con la
+  pieza (`locator.anchor`: su id y sus renglones en fracciones del ancho de la pieza) y se pinta dentro de ella: se
+  mueve, gira y se estira con ella, y si se quita la pieza, se va su subrayado. Vale en cualquier PDF y en el Journal.
+  Los subrayados hechos antes siguen en la página (no traen ancla): hay que quitarlos y volver a hacerlos. Visto en el
+  demo; prueba en `lib/library/__tests__/annotations.test.ts`. (13c RF-BH7) Dep: T287, T289
 
 ## Fase L — KAVI Library (spec 13, aprobada el 12 oct 2026)
 Se diseña y desarrolla **aparte**: el módulo vive oculto (fuera de Más y de la barra) hasta la etapa L7.

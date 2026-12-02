@@ -1053,3 +1053,8 @@ Automatizado: `services/demo/__tests__/library.test.ts`, `services/supabase/__te
 casos con RLS). Visto en el demo.
 - [ ] (manual, dos cuentas) Crear un club: aparece la copia con la marca de club junto al libro original; lo que la
   otra anota sale en la copia y no en el original. Con poco espacio, no se crea el club y lo dice.
+
+## Subrayado dentro de un cuadro de texto (T385)
+Automatizado: `lib/library/__tests__/annotations.test.ts` (el ancla se guarda y se revisa). Visto en el demo (web).
+- [ ] (manual, teléfono) En un Journal: cuadro de texto, escribir, seleccionar y subrayar; moverlo, girarlo y
+  estirarlo: el subrayado va con él. Quitar la caja quita su subrayado.

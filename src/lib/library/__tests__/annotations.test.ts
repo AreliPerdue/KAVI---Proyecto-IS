@@ -187,6 +187,17 @@ describe('subrayados (RF-BH7 – RF-BH8, T287)', () => {
     });
   });
 
+  it('sobre algo pegado, va con esa pieza: su id y los renglones en su caja (T385); un ancla rara se ignora', () => {
+    const rects = [{ page: 1, x: 0.2, y: 0.3, w: 0.2, h: 0.03 }];
+    const anchor = { id: 'caja-1', rects: [{ x: 0.05, y: 0.1, w: 0.6, h: 0.3 }] };
+    expect(localizadorDeTexto({ rects, anchor })).toEqual({ page: 1, y: 0.3, rects, anchor });
+    expect(localizadorDeTexto({ rects, anchor: { id: '', rects: anchor.rects } })).toEqual({ page: 1, y: 0.3, rects });
+    expect(localizadorDeTexto({ rects, anchor: { id: 'caja-1', rects: [{ x: 3, y: 0, w: 0.1, h: 0.1 }] } })).toEqual({ page: 1, y: 0.3, rects });
+    // Arriba y alto van en anchos de la pieza: en una pieza alta pasan de 1.
+    const alta = { id: 'caja-1', rects: [{ x: 0.1, y: 2.4, w: 0.8, h: 0.2 }] };
+    expect(localizadorDeTexto({ rects, anchor: alta })?.anchor).toEqual(alta);
+  });
+
   it('en EPUB, el CFI del rango y el avance', () => {
     expect(localizadorDeTexto({ cfi: 'epubcfi(/6/4!/4/2,/1:3,/1:9)', fraction: 0.4 })).toEqual({ cfi: 'epubcfi(/6/4!/4/2,/1:3,/1:9)', fraction: 0.4 });
   });

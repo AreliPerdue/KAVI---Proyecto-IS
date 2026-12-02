@@ -239,7 +239,7 @@ export function crearCapa(ctx, enviar) {
    */
   const deEncima = (a, opciones) =>
     conRespaldo(
-      () => (a.kind === 'ink' ? dibujo(a, opciones) : pegado(a, opciones)),
+      () => (a.kind === 'ink' ? dibujo(a, opciones) : conSusSubrayados(pegado(a, opciones), a.id)),
       () => {
         const hueco = document.createElement('div');
         hueco.className = 'anotacion rota';
@@ -254,6 +254,79 @@ export function crearCapa(ctx, enviar) {
   const colorDe = (a) => (/^#[0-9a-fA-F]{6}$/.test(a.content?.color ?? '') ? a.content.color : '#F1D35D');
   const estiloDe = (a) => (a.content?.style === 'underline' || a.content?.style === 'strike' ? a.content.style : 'highlight');
   const interactiva = () => ctx.forma() !== 'book';
+
+  // ─── Subrayados sobre algo pegado (T385) ──────────────────────────────────────
+  // Lo que se subraya en un cuadro de texto o un post-it va con esa pieza: se pinta dentro de ella, en 0–1 de su caja,
+  // y así se mueve, gira y se estira con ella. Antes se quedaba en la página y, al mover la caja, la mancha no la seguía.
+
+  /** Hasta cuántos anchos de la pieza llega un renglón hacia abajo (un cuadro de texto angosto y largo). */
+  const ALTO_MAXIMO_ANCLA = 20;
+  const anclaDe = (a) => (a.locator?.anchor && typeof a.locator.anchor.id === 'string' && Array.isArray(a.locator.anchor.rects) ? a.locator.anchor : null);
+
+  /**
+   * Pone dentro de una pieza pegada los subrayados que van con ella. Todo va en fracciones de su **ancho** (el alto
+   * de un cuadro de texto cambia al elegirlo o al escribir, y el texto se acomoda según el ancho): por eso van en una
+   * caja cuadrada del ancho de la pieza, donde los porcentajes de arriba y de alto también son del ancho.
+   */
+  function conSusSubrayados(el, id) {
+    const suyos = subrayados().filter((a) => anclaDe(a)?.id === id);
+    if (!suyos.length) return el;
+    const caja = document.createElement('div');
+    Object.assign(caja.style, { position: 'absolute', left: '0', top: '0', width: '100%', aspectRatio: '1 / 1', pointerEvents: 'none', zIndex: '2' });
+    for (const a of suyos) {
+      for (const q of anclaDe(a).rects) {
+        const marca = marcaDeTexto(a, q);
+        marca.classList.add('subrayado-anclado');
+        caja.append(marca);
+      }
+    }
+    el.append(caja);
+    return el;
+  }
+
+  /**
+   * Si una selección cae en el texto de algo pegado, sus renglones en 0–1 de esa pieza (sin su giro, para que al
+   * girarla vayan con ella).
+   */
+  function anclaDeRango(rango) {
+    const nodo = rango.commonAncestorContainer;
+    const pieza = (nodo?.nodeType === 1 ? nodo : nodo?.parentElement)?.closest?.('.anotacion[data-id]');
+    if (!pieza) return null;
+    const giro = pieza.style.rotate;
+    pieza.style.rotate = '';
+    try {
+      const r = pieza.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) return null;
+      const renglones = [];
+      for (const q of rango.getClientRects()) {
+        if (q.width < 1 || q.height < 1) continue;
+        const ultimo = renglones[renglones.length - 1];
+        if (ultimo && Math.min(ultimo.bottom, q.bottom) - Math.max(ultimo.top, q.top) > Math.min(ultimo.bottom - ultimo.top, q.height) * 0.5) {
+          ultimo.left = Math.min(ultimo.left, q.left);
+          ultimo.right = Math.max(ultimo.right, q.right);
+          ultimo.top = Math.min(ultimo.top, q.top);
+          ultimo.bottom = Math.max(ultimo.bottom, q.bottom);
+        } else renglones.push({ left: q.left, right: q.right, top: q.top, bottom: q.bottom });
+      }
+      // En fracciones del ancho de la pieza (también arriba y alto; ver `conSusSubrayados`).
+      const rects = renglones.slice(0, 100).map((q) => ({
+        x: redondear(entre((q.left - r.left) / r.width, 0, 1)),
+        y: redondear(entre((q.top - r.top) / r.width, 0, ALTO_MAXIMO_ANCLA)),
+        w: redondear(entre((q.right - q.left) / r.width, 0, 1)),
+        h: redondear(entre((q.bottom - q.top) / r.width, 0, ALTO_MAXIMO_ANCLA)),
+      }));
+      return rects.length ? { id: pieza.dataset.id, rects } : null;
+    } finally {
+      pieza.style.rotate = giro;
+    }
+  }
+
+  /** El lugar de una selección del PDF o de un Journal, con su ancla si cae sobre algo pegado. */
+  function lugarDeRango(rango) {
+    const locator = textoEnPdf(rango);
+    const ancla = locator && anclaDeRango(rango);
+    return ancla ? { ...locator, anchor: ancla } : locator;
+  }
 
   // ─── Lo pegado: post-it, cuadro de texto, imagen y sticker ────────────────────
 
@@ -1087,6 +1160,14 @@ export function crearCapa(ctx, enviar) {
   const esPaginaPdf = (x) => x.classList?.contains('pagina') || x.classList?.contains('hoja-pdf');
 
   function subrayadoEnPdf(e) {
+    // Los que van en algo pegado (T385): por dónde quedó cada renglón en la pantalla.
+    for (const marca of [...document.querySelectorAll('.subrayado-anclado')].reverse()) {
+      const q = marca.getBoundingClientRect();
+      if (e.clientX >= q.left && e.clientX <= q.right && e.clientY >= q.top && e.clientY <= q.bottom) {
+        const a = subrayados().find((x) => x.id === marca.dataset.id);
+        if (a) return a;
+      }
+    }
     const pagina = document.elementsFromPoint(e.clientX, e.clientY).find(esPaginaPdf);
     if (!pagina) return null;
     const n = Number(pagina.dataset.pagina);
@@ -1094,7 +1175,7 @@ export function crearCapa(ctx, enviar) {
     const px = (e.clientX - r.left) / r.width;
     const py = (e.clientY - r.top) / r.height;
     // El de más arriba en la capa gana.
-    return [...subrayados()].reverse().find((a) => (a.locator.rects ?? []).some((q) => q.page === n && px >= q.x && px <= q.x + q.w && py >= q.y && py <= q.y + q.h)) ?? null;
+    return [...subrayados()].reverse().find((a) => !anclaDe(a) && (a.locator.rects ?? []).some((q) => q.page === n && px >= q.x && px <= q.x + q.w && py >= q.y && py <= q.y + q.h)) ?? null;
   }
 
   /** Un subrayado bajo el dedo en el libro real: en PDF, en la hoja; en EPUB, dentro de la sombra de la hoja. */
@@ -1142,7 +1223,7 @@ export function crearCapa(ctx, enviar) {
     const texto = sel && !sel.isCollapsed ? sel.toString().trim() : '';
     if (!texto || !sel.rangeCount) return sinSeleccion();
     const rango = sel.getRangeAt(0);
-    const locator = doc === document ? textoEnPdf(rango) : textoEnEpub(rango, doc);
+    const locator = doc === document ? lugarDeRango(rango) : textoEnEpub(rango, doc);
     if (!locator) return;
     seleccionEnviada = true;
     enviar({ type: 'selection', text: texto.slice(0, 2000), locator });
@@ -1151,7 +1232,7 @@ export function crearCapa(ctx, enviar) {
   function seleccionDelDocumento() {
     const sel = document.getSelection();
     const texto = sel && !sel.isCollapsed && sel.rangeCount ? sel.toString().trim() : '';
-    const locator = texto ? textoEnPdf(sel.getRangeAt(0)) : null;
+    const locator = texto ? lugarDeRango(sel.getRangeAt(0)) : null;
     return locator ? { texto, locator } : null;
   }
 
@@ -1704,6 +1785,8 @@ export function crearCapa(ctx, enviar) {
   function pintarSubrayadosPdf(n, div) {
     const marcas = [];
     for (const a of subrayados()) {
+      // Los de algo pegado van dentro de esa pieza (T385); si la pieza ya no está, tampoco su subrayado.
+      if (anclaDe(a)) continue;
       const rects = (a.locator.rects ?? []).filter((q) => q.page === n);
       rects.forEach((q, i) => {
         marcas.push(marcaDeTexto(a, q));
