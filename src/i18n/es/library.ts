@@ -310,6 +310,10 @@ export const library = {
     textSizeValue: (n: number) => `${n} %`,
     textFont: 'Letra',
     // T321: interlineado, márgenes y alineación de un libro que se reacomoda.
+    // T323: el índice.
+    toc: 'Índice',
+    tocEmpty: 'Este libro no trae índice.',
+    tocCurrent: (capitulo: string) => `${capitulo}, donde vas`,
     // T322: brillo y luz cálida.
     brightness: 'Brillo',
     warmLight: 'Luz cálida',

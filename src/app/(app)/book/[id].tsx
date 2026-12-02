@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { BookOpen, ChevronDown, ChevronLeft, ChevronUp, GalleryHorizontal, LayoutGrid, NotebookText, Pencil, Radio, Rows3, Search, Shrink, X } from 'lucide-react-native';
+import { BookOpen, ChevronDown, ChevronLeft, ChevronUp, GalleryHorizontal, LayoutGrid, NotebookText, Pencil, Radio, Rows3, Search, Shrink, TableOfContents, X } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +19,7 @@ import { ReaderProgress } from '@/components/library/reader-progress';
 import { useDuracion } from '@/components/library/reading-summary';
 import { ReaderLightPicker } from '@/components/library/reader-light-picker';
 import { ReaderTextPicker } from '@/components/library/reader-text-picker';
+import { entradaActual, ReaderTocSheet } from '@/components/library/reader-toc-sheet';
 import { ReaderThemePicker } from '@/components/library/reader-theme-picker';
 import { SelectionBar } from '@/components/library/selection-bar';
 import { PenSheet } from '@/components/library/pen-sheet';
@@ -80,6 +81,7 @@ import {
 } from '@/lib/library/annotations';
 import {
   type AnotacionEnMotor,
+  type EntradaDeIndice,
   type PresenciaEnMotor,
   cambioDePosicion,
   type CodigoDeError,
@@ -183,8 +185,11 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
   const fuentesJ = useFuentesDeLienzos(hojasJ?.doc.elements ?? []);
   const [verPaginas, setVerPaginas] = useState(false);
   const [error, setError] = useState<CodigoDeError | 'offline' | null>(null);
-  const [posicion, setPosicion] = useState<Posicion | null>(null);
+  const [posicion, setPosicion] = useState<(Posicion & { chapter?: string }) | null>(null);
   const [buscando, setBuscando] = useState(false);
+  // El índice del libro (T323): lo manda el motor al abrir.
+  const [indice, setIndice] = useState<EntradaDeIndice[]>([]);
+  const [viendoIndice, setViendoIndice] = useState(false);
   const [consulta, setConsulta] = useState('');
   const [resultado, setResultado] = useState<{ count: number; index: number; searching: boolean } | null>(null);
 
@@ -539,6 +544,9 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
     // Todo lo que llega del motor mientras se lee es señal de que se está leyendo (RF-BR11).
     if (m.type !== 'ready' && m.type !== 'error') tiempo.actividad();
     switch (m.type) {
+      case 'toc':
+        setIndice(m.items);
+        return;
       case 'opened':
         setAbierto(true);
         setError(null);
@@ -1129,6 +1137,11 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
               <Pencil size={IconSize.action} strokeWidth={IconStroke} color={theme.text} />
             </IconButton>
           ) : null}
+          {!esJournal ? (
+            <IconButton label={r.toc} onPress={() => setViendoIndice(true)} disabled={!abierto}>
+              <TableOfContents size={IconSize.action} strokeWidth={IconStroke} color={abierto ? theme.text : theme.textTertiary} />
+            </IconButton>
+          ) : null}
           <IconButton label={tx.library.annotations.panelA11y} onPress={() => setVerPanel(true)} disabled={!abierto}>
             <NotebookText size={IconSize.action} strokeWidth={IconStroke} color={abierto ? theme.text : theme.textTertiary} />
           </IconButton>
@@ -1270,6 +1283,16 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
   return (
     <View style={[styles.pantalla, { backgroundColor: theme.background, paddingTop: insets.top }]}>
       <StatusBar hidden={pantallaCompleta} />
+      <ReaderTocSheet
+        visible={viendoIndice}
+        items={indice}
+        actual={entradaActual(indice, posicion?.chapter, posicion?.page)}
+        onClose={() => setViendoIndice(false)}
+        onIr={(x) => {
+          setViendoIndice(false);
+          motor.current?.send(x.href ? { type: 'goTo', href: x.href } : { type: 'goTo', page: x.page });
+        }}
+      />
       {superpuestos ? null : barraArriba}
       <View style={styles.libro}>
         {!sinArchivo ? <ReaderEngine ref={motor} onMessage={alMensaje} /> : null}

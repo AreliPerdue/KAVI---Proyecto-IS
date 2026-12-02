@@ -91,6 +91,15 @@ describe('leerMensaje · presencia del club (T380)', () => {
   });
 });
 
+describe('leerMensaje · índice (T323)', () => {
+  it('el índice: sus entradas con nivel, a un capítulo (href) o a una página; lo raro se ignora', () => {
+    expect(
+      leerMensaje(JSON.stringify({ type: 'toc', items: [{ label: ' Uno ', href: 'c1.xhtml', depth: 0 }, { label: 'Dos', page: 4, depth: 9 }, { label: '', href: 'x' }, { label: 'Sin lugar' }] })),
+    ).toEqual({ type: 'toc', items: [{ label: 'Uno', href: 'c1.xhtml', depth: 0 }, { label: 'Dos', page: 4, depth: 4 }] });
+    expect(leerMensaje(JSON.stringify({ type: 'position', fraction: 0.2, cfi: 'epubcfi(/6/4)', chapter: 'c2.xhtml' }))).toMatchObject({ chapter: 'c2.xhtml' });
+  });
+});
+
 describe('posicionGuardada (RF-BL17)', () => {
   it('PDF: la página donde se quedó', () => {
     expect(posicionGuardada({ kind: 'pdf', last_position: { page: 120 }, progress: 0.3 })).toEqual({ page: 120 });

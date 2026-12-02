@@ -1064,3 +1064,8 @@ Automatizado: `lib/library/__tests__/import-formats.test.ts` (reconocer, ficha, 
 PGlite. Visto en el demo con libros armados para la prueba.
 - [ ] (manual) Un AZW3 y un MOBI reales sin DRM (de Gutenberg o Calibre): se importan con portada y se leen; uno con
   DRM se rechaza con su motivo. Un CBZ real se lee en las tres formas de leer. En el teléfono, sin conexión.
+
+## Índice del libro (T323)
+Automatizado: `components/library/__tests__/reader-toc-sheet.test.tsx`, protocolo y lector. Visto en el demo (TXT).
+- [ ] (manual) Un PDF con esquema (marcadores): el índice lleva a cada página y marca el capítulo al pasar páginas. Un
+  EPUB real con subcapítulos, también en el libro real.

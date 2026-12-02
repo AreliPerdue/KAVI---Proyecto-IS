@@ -855,6 +855,18 @@ describe('zoom, tamaño y letra (spec 13c, T288)', () => {
     expect(mockEnviados.at(-1)).toEqual({ type: 'text', size: 150, font: 'original', lineHeight: 'original', margins: 'normal', align: 'original' });
   });
 
+  it('el índice (T323): llega del motor, marca el capítulo de ahora y lleva al que se toque', async () => {
+    mockPieza = { ...pdf, kind: 'epub', last_position: null };
+    await render(<Lector />);
+    await responder({ type: 'opened', total: null });
+    await responder({ type: 'toc', items: [{ label: 'Capítulo 1', href: 'c1.xhtml', depth: 0 }, { label: 'Capítulo 2', href: 'c2.xhtml', depth: 0 }] });
+    await responder({ type: 'position', fraction: 0.6, cfi: 'epubcfi(/6/6!/4)', chapter: 'c2.xhtml' });
+    await fireEvent.press(screen.getByRole('button', { name: R.toc }));
+    expect(screen.getByRole('button', { name: R.tocCurrent('Capítulo 2') })).toBeSelected();
+    await fireEvent.press(screen.getByRole('button', { name: 'Capítulo 1' }));
+    expect(mockEnviados.at(-1)).toEqual({ type: 'goTo', href: 'c1.xhtml' });
+  });
+
   it('brillo y luz cálida (T322): el velo y el ámbar van sobre la página, y se eligen en Lectura', async () => {
     usePreferencesStore.setState({ readerLight: { brillo: 100, horario: 'off', intensidad: 'medium', desde: 1260, hasta: 420 } });
     await render(<Lector />);

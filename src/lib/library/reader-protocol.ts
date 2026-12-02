@@ -22,6 +22,9 @@ export const URL_MOTOR = Platform.OS === 'web' ? '/reader/engine.html' : `${SITI
 
 export type Posicion = { page?: number; cfi?: string; fraction?: number };
 
+/** Una entrada del índice (13g, RF-BX7; T323): en EPUB lleva a un capítulo (`href`), en PDF a una página. */
+export type EntradaDeIndice = { label: string; depth: number; href?: string; page?: number };
+
 /** Lo que el motor necesita de una anotación para pintarla (spec 13c, T286). */
 export type AnotacionEnMotor = {
   id: string;
@@ -159,7 +162,8 @@ export type MensajeAlMotor =
   /** Exportar una página del lienzo como PNG de `width` px (RF-CC25; T342). Contesta `exported`. */
   | { type: 'export'; width?: number; page?: number }
   | { type: 'openEnd' }
-  | ({ type: 'goTo' } & Posicion)
+  /** `href`: un capítulo del índice de un EPUB (T323). */
+  | ({ type: 'goTo'; href?: string } & Posicion)
   /** Cambiar la forma de leer sin perder el lugar (RF-BR8, T283). */
   | { type: 'mode'; mode: FormaDeLeer }
   /** Los colores de la página y de la letra (tema del lector, RF-BH5). */
@@ -214,7 +218,10 @@ export type MensajeDelMotor =
    * `screen`/`screens`: con letra grande en un PDF, en qué pantalla de la página se va ("p. 12 · 2/3", T340); la
    * cuenta de páginas no cambia.
    */
-  | { type: 'position'; page?: number; pageEnd?: number; total?: number; cfi?: string; fraction: number; screen?: number; screens?: number }
+  /** `chapter`: en EPUB, el capítulo del índice donde va (T323). */
+  | { type: 'position'; page?: number; pageEnd?: number; total?: number; cfi?: string; fraction: number; screen?: number; screens?: number; chapter?: string }
+  /** El índice del libro, al abrirlo (T323); vacío si no trae. */
+  | { type: 'toc'; items: EntradaDeIndice[] }
   | { type: 'search'; count: number; index: number; searching?: boolean }
   | { type: 'cover'; dataUrl: string }
   /** El sticker hecho (PNG) con su medida, o que no se pudo. */
@@ -308,7 +315,19 @@ export function leerMensaje(crudo: unknown): MensajeDelMotor | null {
         ...(numero(m.screen) && numero(m.screens) && m.screens > 1 && m.screen >= 1 && m.screen <= m.screens
           ? { screen: Math.round(m.screen), screens: Math.round(m.screens) }
           : {}),
+        ...(typeof m.chapter === 'string' && m.chapter.length <= 500 ? { chapter: m.chapter } : {}),
       };
+    case 'toc': {
+      const items = (Array.isArray(m.items) ? m.items : []).slice(0, 1000).flatMap((x: Record<string, unknown>): EntradaDeIndice[] => {
+        const label = typeof x?.label === 'string' ? x.label.trim().slice(0, 200) : '';
+        const depth = numero(x?.depth) ? Math.min(4, Math.max(0, Math.round(x.depth))) : 0;
+        if (!label) return [];
+        if (typeof x.href === 'string' && x.href.length <= 500) return [{ label, depth, href: x.href }];
+        if (numero(x.page) && x.page >= 1) return [{ label, depth, page: Math.round(x.page) }];
+        return [];
+      });
+      return { type: 'toc', items };
+    }
     case 'search':
       return numero(m.count) && numero(m.index) ? { type: 'search', count: m.count, index: m.index, searching: m.searching === true } : null;
     case 'tap':

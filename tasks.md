@@ -1092,7 +1092,10 @@ Decisiones B1–B9 aprobadas el 12 oct 2026 (T274); ver la tabla de la spec 13 �
   nueva: pendiente para la próxima compilación). La luz cálida es un ámbar multiplicado sobre la página (Suave, Media,
   Fuerte): apagada, siempre, de noche (del atardecer al amanecer con la hora del sol de la zona horaria, sin pedir la
   ubicación) u horario propio (puede cruzar la medianoche); se revisa cada minuto. Visto en el demo (390 px).
-- [ ] T323 Índice (TOC del EPUB, esquema del PDF) con el capítulo actual marcado. (RF-BX7) Dep: T279
+- [x] T323 Índice (TOC del EPUB, esquema del PDF) con el capítulo actual marcado. (RF-BX7) Dep: T279
+  **Hecho (2 dic 2026):** el motor manda `toc` al abrir (EPUB: `book.toc`; PDF: `getOutline` con la página de cada
+  entrada) y el capítulo en cada `position` de EPUB; `goTo` acepta `href`. Panel "Índice" en la barra de arriba
+  (`reader-toc-sheet.tsx`), con niveles, el de ahora marcado y "Este libro no trae índice". Visto en el demo con el TXT.
 - [ ] T324 Cuánto falta del capítulo y estimado del libro. (RF-BX8) Dep: T323, T318
 - [ ] T325 Exportar subrayados y notas como Markdown o texto. (RF-BX9) Dep: T286, T287
 - [ ] T326 PDF: recortar márgenes (automático o a mano, pares e impares) y partir dobles páginas escaneadas.

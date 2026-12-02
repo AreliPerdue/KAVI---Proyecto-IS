@@ -447,6 +447,7 @@ async function abrirPdf(fuente, posicion) {
   const permisos = await doc.getPermissions().catch(() => null);
   const lib = await pdfjs();
   enviar({ type: 'opened', total, copiable: !permisos || permisos.includes(lib.PermissionFlag.COPY) });
+  void indicePdf(doc);
 
   const inicio = Math.min(Math.max(1, posicion?.page ?? 1), total);
   if (forma === 'book') await entrarAlLibro(inicio);
@@ -648,6 +649,8 @@ async function abrirEpub(fuente, posicion, nombre) {
       fraction: typeof fraction === 'number' ? fraction : 0,
       page: location ? location.current + 1 : undefined,
       total: location?.total,
+      // El capítulo donde va, para marcarlo en el índice (T323).
+      ...(typeof e.detail?.tocItem?.href === 'string' ? { chapter: e.detail.tocItem.href } : {}),
     });
   });
   // Los subrayados (T287) los dibuja foliate con su capa, con el color y el estilo de cada uno.
@@ -684,6 +687,7 @@ async function abrirEpub(fuente, posicion, nombre) {
   // El idioma del libro: con él, "Definir" sabe si va al diccionario de inglés o a la RAE (T287).
   const idioma = view.language?.canonical ?? [].concat(view.book?.metadata?.language ?? [])[0] ?? null;
   enviar({ type: 'opened', total: null, copiable: true, lang: typeof idioma === 'string' ? idioma : null });
+  enviar({ type: 'toc', items: indiceEpub(view.book?.toc) });
   if (posicion?.cfi) await view.init({ lastLocation: posicion.cfi });
   else if (posicion?.fraction) await view.goToFraction(posicion.fraction);
   else await view.init({ showTextStart: false });
@@ -1400,7 +1404,17 @@ function letraConGestos(objetivo) {
 
 // ─── Ir a ────────────────────────────────────────────────────────────────────
 
-async function irA({ page, cfi, fraction }) {
+async function irA({ page, cfi, fraction, href }) {
+  // Un capítulo del índice de un EPUB (T323): a donde empieza.
+  if (epub && typeof href === 'string' && !cfi) {
+    if (forma === 'book' && libro) {
+      const destino = epub.view.book?.resolveHref?.(href);
+      if (destino && Number.isInteger(destino.index)) return libro.irACfi(CFI_DE_SECCION(destino.index));
+      return;
+    }
+    await epub.view.goTo(href);
+    return;
+  }
   if (forma === 'book' && libro) {
     if (pdf) return libro.irA(page ?? Math.round((fraction ?? 0) * (pdf.total - 1)) + 1);
     if (cfi) return libro.irACfi(cfi);
@@ -1415,6 +1429,61 @@ async function irA({ page, cfi, fraction }) {
     if (cfi) await epub.view.goTo(cfi);
     else if (typeof fraction === 'number') await epub.view.goToFraction(Math.min(Math.max(0, fraction), 1));
   }
+}
+
+// ─── Índice (13g, RF-BX7; T323) ──────────────────────────────────────────────
+
+/** Hasta cuántas entradas y niveles se mandan: un índice enorme no cabe bien en el panel. */
+const MAX_INDICE = 1000;
+const MAX_NIVEL = 4;
+
+/** El CFI donde empieza una sección del EPUB (para el libro real, que se mueve por CFI). */
+const CFI_DE_SECCION = (indice) => `epubcfi(/6/${(indice + 1) * 2})`;
+
+/** La tabla de contenido del EPUB, plana con su nivel: lo que dice y a dónde lleva. */
+function indiceEpub(toc) {
+  const salida = [];
+  const recorrer = (items, nivel) => {
+    for (const x of items ?? []) {
+      if (salida.length >= MAX_INDICE) return;
+      const label = String(x?.label ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+      if (label && typeof x.href === 'string') salida.push({ label, href: x.href.slice(0, 500), depth: nivel });
+      if (nivel < MAX_NIVEL) recorrer(x?.subitems, nivel + 1);
+    }
+  };
+  recorrer(toc, 0);
+  return salida;
+}
+
+/** El esquema del PDF (si lo trae), con la página a la que lleva cada entrada. */
+async function indicePdf(doc) {
+  let esquema = null;
+  try {
+    esquema = await doc.getOutline();
+  } catch {
+    esquema = null;
+  }
+  const salida = [];
+  const pagina = async (destino) => {
+    try {
+      const d = typeof destino === 'string' ? await doc.getDestination(destino) : destino;
+      if (!Array.isArray(d) || !d[0]) return null;
+      return typeof d[0] === 'number' ? d[0] + 1 : (await doc.getPageIndex(d[0])) + 1;
+    } catch {
+      return null;
+    }
+  };
+  const recorrer = async (items, nivel) => {
+    for (const x of items ?? []) {
+      if (salida.length >= MAX_INDICE) return;
+      const label = String(x?.title ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+      const n = await pagina(x?.dest);
+      if (label && n) salida.push({ label, page: n, depth: nivel });
+      if (nivel < MAX_NIVEL) await recorrer(x?.items, nivel + 1);
+    }
+  };
+  await recorrer(esquema, 0);
+  if (pdf?.doc === doc) enviar({ type: 'toc', items: salida });
 }
 
 // ─── Buscar (RF-BR4) ─────────────────────────────────────────────────────────
