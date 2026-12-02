@@ -310,6 +310,10 @@ export const library = {
     textSizeValue: (n: number) => `${n} %`,
     textFont: 'Letra',
     // T321: interlineado, márgenes y alineación de un libro que se reacomoda.
+    // T324: cuánto falta.
+    chapterPagesLeft: (n: number) => (n === 1 ? 'Última página del capítulo' : `Faltan ${n} págs. del capítulo`),
+    chapterMinutesLeft: (min: number) => (min < 1 ? 'Casi acabas el capítulo' : `Faltan ${min} min del capítulo`),
+    bookLeft: (tiempo: string) => `unos ${tiempo} del libro`,
     // T323: el índice.
     toc: 'Índice',
     tocEmpty: 'Este libro no trae índice.',

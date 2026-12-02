@@ -20,6 +20,8 @@ type Props = {
   paso: number;
   /** Algo más junto a la etiqueta, discreto: el tiempo leído (RF-BR11). */
   nota?: string;
+  /** Cuánto falta del capítulo y del libro (13g, RF-BX8; T324), en un segundo renglón. */
+  falta?: string;
   /** Por dónde van los demás del club (13f, RF-BC9; T308): su inicial en su color, sobre la barra. */
   marcas?: readonly { id: string; fraction: number; color: string; inicial: string; nombre: string }[];
 };
@@ -28,7 +30,7 @@ type Props = {
  * La barra delgada de abajo del lector (RF-BR10): dice dónde va la lectura y deja saltar tocando o
  * arrastrando. Mientras se arrastra, el texto muestra a dónde se va a ir; al soltar, se va.
  */
-export function ReaderProgress({ fraction, etiqueta, onJump, a11yLabel, paso, nota, marcas }: Props) {
+export function ReaderProgress({ fraction, etiqueta, onJump, a11yLabel, paso, nota, falta, marcas }: Props) {
   const theme = useTheme();
   const [ancho, setAncho] = useState(0);
   const [arrastre, setArrastre] = useState<number | null>(null);
@@ -55,6 +57,11 @@ export function ReaderProgress({ fraction, etiqueta, onJump, a11yLabel, paso, no
       <AppText variant="caption" color={arrastre === null ? 'textSecondary' : 'text'} tabular style={styles.texto}>
         {arrastre === null && nota ? `${etiqueta(visible)} · ${nota}` : etiqueta(visible)}
       </AppText>
+      {arrastre === null && falta ? (
+        <AppText variant="caption" color="textTertiary" tabular style={styles.texto} numberOfLines={1}>
+          {falta}
+        </AppText>
+      ) : null}
       <GestureDetector gesture={gesto}>
         <View
           style={styles.zona}

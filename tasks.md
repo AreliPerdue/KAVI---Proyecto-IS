@@ -1096,7 +1096,10 @@ Decisiones B1–B9 aprobadas el 12 oct 2026 (T274); ver la tabla de la spec 13 �
   **Hecho (2 dic 2026):** el motor manda `toc` al abrir (EPUB: `book.toc`; PDF: `getOutline` con la página de cada
   entrada) y el capítulo en cada `position` de EPUB; `goTo` acepta `href`. Panel "Índice" en la barra de arriba
   (`reader-toc-sheet.tsx`), con niveles, el de ahora marcado y "Este libro no trae índice". Visto en el demo con el TXT.
-- [ ] T324 Cuánto falta del capítulo y estimado del libro. (RF-BX8) Dep: T323, T318
+- [x] T324 Cuánto falta del capítulo y estimado del libro. (RF-BX8) Dep: T323, T318
+  **Hecho (2 dic 2026):** `lib/library/reading-remaining.ts`; un segundo renglón bajo la barra: "Faltan 3 págs. del
+  capítulo" (PDF, por el índice) o "Faltan 2 min del capítulo" (foliate, por el texto que queda) y "unos 3 h del
+  libro" con tu ritmo (desde 10 min leídos y 3 % avanzado) o, en EPUB, el estimado de foliate. Visto en el demo (390 px).
 - [ ] T325 Exportar subrayados y notas como Markdown o texto. (RF-BX9) Dep: T286, T287
 - [ ] T326 PDF: recortar márgenes (automático o a mano, pares e impares) y partir dobles páginas escaneadas.
   (RF-BX10, RF-BX11) Dep: T279

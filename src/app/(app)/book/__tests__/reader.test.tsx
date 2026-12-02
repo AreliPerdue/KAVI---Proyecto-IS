@@ -867,6 +867,14 @@ describe('zoom, tamaño y letra (spec 13c, T288)', () => {
     expect(mockEnviados.at(-1)).toEqual({ type: 'goTo', href: 'c1.xhtml' });
   });
 
+  it('cuánto falta (T324): del capítulo y del libro, bajo la barra', async () => {
+    mockPieza = { ...pdf, kind: 'epub', last_position: null };
+    await render(<Lector />);
+    await responder({ type: 'opened', total: null });
+    await responder({ type: 'position', fraction: 0.4, cfi: 'epubcfi(/6/6!/4)', chapterMinutes: 7.5, bookMinutes: 125 });
+    expect(screen.getByText(`${R.chapterMinutesLeft(8)} · ${R.bookLeft('2 h 5 min')}`)).toBeTruthy();
+  });
+
   it('brillo y luz cálida (T322): el velo y el ámbar van sobre la página, y se eligen en Lectura', async () => {
     usePreferencesStore.setState({ readerLight: { brillo: 100, horario: 'off', intensidad: 'medium', desde: 1260, hasta: 420 } });
     await render(<Lector />);

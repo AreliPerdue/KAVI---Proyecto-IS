@@ -98,6 +98,7 @@ import { autoresDelClub, autoria, conCapaDelClub, esDeOtroEnElClub, esMia } from
 import { posicionParaSeguir } from '@/lib/library/club-live';
 import { nombreParaElMotor, seLeeConFoliate } from '@/lib/library/formats';
 import { COLOR_DE_LUZ, luzCalidaActiva, veloDeBrillo } from '@/lib/library/reader-light';
+import { faltaDelCapitulo, faltaDelLibro } from '@/lib/library/reading-remaining';
 import { avisoAlAlcanzar, presenciaEnPagina } from '@/lib/library/club-presence';
 import { FORMA_POR_OMISION, type FormaDeLeer } from '@/lib/library/reading-mode';
 import { coloresDe } from '@/lib/library/reader-theme';
@@ -185,7 +186,7 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
   const fuentesJ = useFuentesDeLienzos(hojasJ?.doc.elements ?? []);
   const [verPaginas, setVerPaginas] = useState(false);
   const [error, setError] = useState<CodigoDeError | 'offline' | null>(null);
-  const [posicion, setPosicion] = useState<(Posicion & { chapter?: string }) | null>(null);
+  const [posicion, setPosicion] = useState<(Posicion & { chapter?: string; total?: number; chapterMinutes?: number; bookMinutes?: number }) | null>(null);
   const [buscando, setBuscando] = useState(false);
   // El índice del libro (T323): lo manda el motor al abrir.
   const [indice, setIndice] = useState<EntradaDeIndice[]>([]);
@@ -1034,6 +1035,16 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
         ? l.progressPage(paginaEn(f), total) + (f === fraccion && posicion?.screens ? ` · ${l.progressScreen(posicion.screen ?? 1, posicion.screens)}` : '')
         : l.progressPercent(Math.round(f * 100));
   const saltar = (f: number) => motor.current?.send(porPagina ? { type: 'goTo', page: paginaEn(f) } : { type: 'goTo', fraction: f });
+  // Cuánto falta del capítulo y del libro (13g, RF-BX8; T324), en un segundo renglón bajo la barra.
+  const delCapitulo = faltaDelCapitulo({ pagina: porPagina ? posicion?.page : undefined, total: porPagina ? total : undefined, indice, minutosDelCapitulo: esEpub ? posicion?.chapterMinutes : undefined });
+  const delLibro = faltaDelLibro({ fraccion, segundosLeidos, minutosDelLibro: esEpub ? posicion?.bookMinutes : undefined });
+  const textoDeFalta =
+    [
+      delCapitulo ? ('paginas' in delCapitulo ? r.chapterPagesLeft(delCapitulo.paginas) : r.chapterMinutesLeft(delCapitulo.minutos)) : null,
+      delLibro !== null ? r.bookLeft(duracion(delLibro)) : null,
+    ]
+      .filter(Boolean)
+      .join(' · ') || undefined;
 
   const cerrarBusqueda = () => {
     setBuscando(false);
@@ -1275,6 +1286,7 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
             )}
             paso={porPagina ? 1 / (total - 1) : 0.02}
             nota={segundosLeidos >= 60 ? l.time.read(duracion(segundosLeidos)) : undefined}
+            falta={textoDeFalta}
             marcas={marcasDelClub}
           />
         </View>

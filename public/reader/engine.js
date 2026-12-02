@@ -651,6 +651,9 @@ async function abrirEpub(fuente, posicion, nombre) {
       total: location?.total,
       // El capítulo donde va, para marcarlo en el índice (T323).
       ...(typeof e.detail?.tocItem?.href === 'string' ? { chapter: e.detail.tocItem.href } : {}),
+      // Cuánto falta, en minutos, según la cantidad de texto (T324).
+      ...(Number.isFinite(e.detail?.time?.section) ? { chapterMinutes: e.detail.time.section } : {}),
+      ...(Number.isFinite(e.detail?.time?.total) ? { bookMinutes: e.detail.time.total } : {}),
     });
   });
   // Los subrayados (T287) los dibuja foliate con su capa, con el color y el estilo de cada uno.

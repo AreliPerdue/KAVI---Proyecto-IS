@@ -219,7 +219,7 @@ export type MensajeDelMotor =
    * cuenta de páginas no cambia.
    */
   /** `chapter`: en EPUB, el capítulo del índice donde va (T323). */
-  | { type: 'position'; page?: number; pageEnd?: number; total?: number; cfi?: string; fraction: number; screen?: number; screens?: number; chapter?: string }
+  | { type: 'position'; page?: number; pageEnd?: number; total?: number; cfi?: string; fraction: number; screen?: number; screens?: number; chapter?: string; chapterMinutes?: number; bookMinutes?: number }
   /** El índice del libro, al abrirlo (T323); vacío si no trae. */
   | { type: 'toc'; items: EntradaDeIndice[] }
   | { type: 'search'; count: number; index: number; searching?: boolean }
@@ -316,6 +316,8 @@ export function leerMensaje(crudo: unknown): MensajeDelMotor | null {
           ? { screen: Math.round(m.screen), screens: Math.round(m.screens) }
           : {}),
         ...(typeof m.chapter === 'string' && m.chapter.length <= 500 ? { chapter: m.chapter } : {}),
+        ...(numero(m.chapterMinutes) && m.chapterMinutes >= 0 ? { chapterMinutes: m.chapterMinutes } : {}),
+        ...(numero(m.bookMinutes) && m.bookMinutes >= 0 ? { bookMinutes: m.bookMinutes } : {}),
       };
     case 'toc': {
       const items = (Array.isArray(m.items) ? m.items : []).slice(0, 1000).flatMap((x: Record<string, unknown>): EntradaDeIndice[] => {
