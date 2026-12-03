@@ -1493,8 +1493,15 @@ Reemplazan L5 (13e). Un recorte es una página 1 : √2 del visor de PDF (decisi
   elegida, con "Puesta al centro · arrástrala para moverla"; si el motor no responde (una app sin el motor nuevo), queda
   el "toca donde quieras" de siempre. Barra de abajo con el nombre bajo cada icono (`canvas-tool-button.tsx`). Visto en
   el demo a 1280 y 390 px.
-- [ ] T392 Paneles a los lados en la web ancha (agregar a la izquierda, editar a la derecha, sin tapar la página) y
+- [x] T392 Paneles a los lados en la web ancha (agregar a la izquierda, editar a la derecha, sin tapar la página) y
   Capas con Subir y Bajar (panel en la web, hoja en el teléfono). (RF-CC32, RF-CC33) Dep: T391
+  **Hecho (3 dic 2026):** `SheetDock` en `components/ui/sheet.tsx`: dentro de él una hoja se dibuja ahí mismo, sin fondo
+  oscuro. En la web ancha las hojas para agregar (stickers, papeles, cita nueva, libro, fragmento, dato, módulos, color
+  de la forma) van en el panel izquierdo y las de editar (Estilo, color, cita, calificación, pie, nombre…) en uno
+  derecho de 340 px, con los cambios a la vista; con algo elegido y nada abierto, ese panel muestra Capas. Debajo de
+  1400 px y con el panel derecho abierto, Agregar se encoge a una columna de iconos (con "+" para abrirlo). Capas
+  (`canvas-layers.tsx`): de arriba abajo, con su nombre, candado si está bloqueada, Subir y Bajar un lugar con su grupo
+  (`unaCapa`); en el teléfono, desde "Capas" en la barra. Visto en el demo a 1280, 1600 y 390 px.
 - [ ] T393 Cita: "De" con los libros de la página u otra persona, página opcional y aspecto Normal, Tarjeta o Polaroid.
   (RF-CC34) Dep: T392
 - [ ] T394 Guías de alineación con imán al mover y al arrastrar; arrastrar del panel a la página en la web, con su

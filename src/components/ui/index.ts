@@ -12,7 +12,7 @@ export { ColorDot, ColorSwatch } from './color-swatch';
 export { ReorderableColumn, type DragControls, type ReorderableColumnProps } from './reorderable-column';
 export { Segmented, type SegmentedOption } from './segmented';
 export { IconButton } from './icon-button';
-export { Sheet, type SheetProps } from './sheet';
+export { Sheet, SheetDock, type SheetProps } from './sheet';
 export { FieldButton } from './field-button';
 export { DateInputSheet, fechaDesde } from './date-input-sheet';
 export { DatePickerSheet } from './date-picker-sheet';

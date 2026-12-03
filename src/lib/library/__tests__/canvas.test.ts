@@ -26,6 +26,7 @@ import {
   mover,
   quitar,
   rutasDeImagenes,
+  unaCapa,
 } from '@/lib/library/canvas';
 
 const el = (id: string, extra: Partial<ElementoDeLienzo> = {}): Omit<ElementoDeLienzo, 'z'> => ({
@@ -411,4 +412,19 @@ it('una pieza de un pack de la tienda llega al motor con su dirección (T343c)',
   const doc = [el('a', { type: 'asset', content: { asset: 'papeleria/flor', label: 'Flor', mode: 'trazo' } })].reduce(agregar, DOCUMENTO_VACIO);
   const [a] = aMotor(doc, { assets: new Map([['papeleria/flor', 'https://x/stickers/papeleria/flor.png?v=1']]) });
   expect(a.content).toMatchObject({ asset: 'papeleria/flor', mode: 'trazo', src: 'https://x/stickers/papeleria/flor.png?v=1' });
+});
+
+it('Capas (T392): subir y bajar un lugar, con su grupo; en la orilla no se mueve', () => {
+  const orden = (d: ReturnType<typeof conTres>) => [...d.elements].sort((x, y) => x.z - y.z).map((e) => e.id);
+  let d = conTres();
+  expect(orden(d)).toEqual(['a', 'b', 'c']);
+  d = unaCapa(d, ['a'], 'up');
+  expect(orden(d)).toEqual(['b', 'a', 'c']);
+  expect(unaCapa(d, ['c'], 'up')).toBe(d);
+  expect(unaCapa(d, ['b'], 'down')).toBe(d);
+  d = agrupar(d, ['b', 'a'], 'g1');
+  d = unaCapa(d, ['a'], 'up');
+  expect(orden(d)).toEqual(['c', 'b', 'a']);
+  d = unaCapa(d, ['b'], 'down');
+  expect(orden(d)).toEqual(['b', 'a', 'c']);
 });

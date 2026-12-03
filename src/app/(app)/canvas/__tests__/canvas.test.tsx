@@ -874,3 +874,27 @@ describe('panel "Agregar" (T391)', () => {
     for (const nombre of [C.short.style, C.short.front, C.short.back, C.short.duplicate, C.short.remove]) expect(screen.getByText(nombre)).toBeTruthy();
   });
 });
+
+describe('Capas (T392)', () => {
+  it('lista las piezas de arriba abajo; tocar una la elige y se sube o se baja un lugar', async () => {
+    await montar();
+    await agregar(C.shape);
+    await fireEvent.press(screen.getByRole('button', { name: C.shapes.star }));
+    await tocarPagina();
+    await fireEvent.press(screen.getByRole('button', { name: es.library.annotations.done }));
+    await agregar(C.polaroid);
+    await fireEvent.press(screen.getByRole('button', { name: C.variants.classic }));
+    await tocarPagina(0.5, 0.5);
+    await fireEvent.press(screen.getByRole('button', { name: es.library.annotations.done }));
+    await fireEvent.press(screen.getByRole('button', { name: C.layers.title }));
+    const polaroid = C.addPanel.polaroidName(C.variants.classic);
+    const nombres = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel).filter((n) => n === polaroid || n === C.shapes.star);
+    expect(nombres).toEqual([polaroid, C.shapes.star]);
+    await fireEvent.press(screen.getByRole('button', { name: C.shapes.star }));
+    const estrella = ultimas().find((x) => x.kind === 'shape');
+    expect(ultimoSelect()).toMatchObject({ id: estrella?.id });
+    await fireEvent.press(screen.getByRole('button', { name: C.layers.up }));
+    expect(ultimas().at(-1)?.kind).toBe('shape');
+    expect(screen.getByRole('button', { name: C.layers.up })).toBeDisabled();
+  });
+});

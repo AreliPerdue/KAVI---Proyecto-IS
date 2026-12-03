@@ -577,6 +577,24 @@ export function capa(doc: DocumentoDeLienzo, ids: readonly string[], hacia: 'fro
   return conElementos(doc, doc.elements.map((e) => (nuevos.has(e.id) ? { ...e, z: nuevos.get(e.id) as number } : e)));
 }
 
+/**
+ * Subir o bajar un lugar en las capas (13h, RF-CC33; T392): lo elegido (con su grupo) pasa encima o debajo de la pieza
+ * de al lado. Las capas se vuelven a numerar en orden, sin cambiar nada más.
+ */
+export function unaCapa(doc: DocumentoDeLienzo, ids: readonly string[], hacia: 'up' | 'down'): DocumentoDeLienzo {
+  const mueven = new Set(conSuGrupo(doc, ids));
+  const orden = [...doc.elements].sort((a, b) => a.z - b.z);
+  const bloque = orden.filter((e) => mueven.has(e.id));
+  if (!bloque.length) return doc;
+  const quedan = orden.filter((e) => !mueven.has(e.id));
+  const debajo = quedan.filter((e) => e.z < bloque[0].z).length;
+  const lugar = hacia === 'up' ? debajo + 1 : debajo - 1;
+  if (lugar < 0 || lugar > quedan.length) return doc;
+  const nuevo = [...quedan.slice(0, lugar), ...bloque, ...quedan.slice(lugar)];
+  const z = new Map(nuevo.map((e, i) => [e.id, i]));
+  return conElementos(doc, doc.elements.map((e) => ({ ...e, z: z.get(e.id) as number })));
+}
+
 export function bloquear(doc: DocumentoDeLienzo, ids: readonly string[], locked: boolean): DocumentoDeLienzo {
   const cuales = new Set(conSuGrupo(doc, ids));
   return conElementos(doc, doc.elements.map((e) => (cuales.has(e.id) ? { ...e, locked } : e)));

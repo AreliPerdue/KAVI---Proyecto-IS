@@ -1,5 +1,5 @@
 import { X } from 'lucide-react-native';
-import { type ReactNode } from 'react';
+import { createContext, type ReactNode, useContext } from 'react';
 import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -56,6 +56,15 @@ function useKeyboardHeight(): number {
   return height;
 }
 
+/**
+ * Dentro de un `SheetDock` las hojas se acoplan: en vez de abrirse encima con su fondo oscuro, se dibujan ahí mismo, en
+ * un panel a un lado (el lienzo creativo en la web ancha, spec 13h RF-CC32): así lo que cambian se ve al momento.
+ */
+const SheetDockContext = createContext(false);
+export function SheetDock({ children }: { children: ReactNode }) {
+  return <SheetDockContext.Provider value>{children}</SheetDockContext.Provider>;
+}
+
 /** Hoja inferior (móvil) / diálogo centrado (web ancho) con scrim y cierre accesible. */
 export function Sheet({ visible, onClose, title, children, maxHeightRatio = 0.85, scrollable = true, fullScreen = false }: SheetProps) {
   const tx = useT();
@@ -80,6 +89,32 @@ export function Sheet({ visible, onClose, title, children, maxHeightRatio = 0.85
   const subir = Math.max(0, keyboard - yaEncogio);
   const available = (altoRaiz || height) - subir;
   const completa = fullScreen && !centered;
+  const acoplada = useContext(SheetDockContext);
+
+  if (acoplada) {
+    if (!visible) return null;
+    return (
+      <View style={styles.acoplada}>
+        {title ? (
+          <View style={styles.header}>
+            <AppText variant="heading" accessibilityRole="header" style={styles.title}>
+              {title}
+            </AppText>
+            <IconButton label={tx.common.close} onPress={onClose}>
+              <X size={IconSize.action} strokeWidth={IconStroke} color={theme.textSecondary} />
+            </IconButton>
+          </View>
+        ) : null}
+        {scrollable ? (
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+            {children}
+          </ScrollView>
+        ) : (
+          <View style={styles.contentFijo}>{children}</View>
+        )}
+      </View>
+    );
+  }
 
   return (
     <Modal
@@ -157,4 +192,5 @@ const styles = StyleSheet.create({
   title: { flex: 1 },
   content: { gap: Spacing.md, paddingBottom: Spacing.sm },
   contentFijo: { flex: 1, gap: Spacing.md },
+  acoplada: { flex: 1, gap: Spacing.sm, paddingHorizontal: Spacing.lg, paddingTop: Spacing.md, paddingBottom: Spacing.lg },
 });

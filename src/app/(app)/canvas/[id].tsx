@@ -10,6 +10,7 @@ import {
   Copy,
   Frame,
   Group,
+  Layers,
   LayoutTemplate,
   LibraryBig,
   ImagePlus,
@@ -37,7 +38,8 @@ import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type AssetElegible, AssetSheet } from '@/components/library/asset-sheet';
-import { CanvasAddPanel, type FormaNueva, nombreDePieza } from '@/components/library/canvas-add-panel';
+import { CanvasAddPanel, CanvasAddRail, type FormaNueva, nombreDePieza } from '@/components/library/canvas-add-panel';
+import { CanvasLayers } from '@/components/library/canvas-layers';
 import { ToolButton } from '@/components/library/canvas-tool-button';
 import { BookList } from '@/components/library/book-list';
 import { type Cita, PolaroidSheet, QuoteSheet, RatingSheet } from '@/components/library/canvas-module-sheets';
@@ -48,7 +50,7 @@ import { PageColorRows, type RolDeColor } from '@/components/library/page-colors
 import { FragmentSheet } from '@/components/library/fragment-sheet';
 import { ReaderEngine, type ReaderEngineHandle } from '@/components/library/reader-engine';
 import { type StickerElegible, StickerSheet } from '@/components/library/sticker-sheet';
-import { ActionRow, AppText, Button, ErrorState, IconButton, LoadingState, Segmented, Sheet, TextField } from '@/components/ui';
+import { ActionRow, AppText, Button, ErrorState, IconButton, LoadingState, Segmented, Sheet, SheetDock, TextField } from '@/components/ui';
 import { ASSETS_DE_LIENZO } from '@/constants/canvas-assets';
 import { IconSize, IconStroke, Spacing } from '@/constants/theme';
 import { useLibraryImageUrls, useUploadAnnotationImage } from '@/hooks/use-annotations';
@@ -92,6 +94,7 @@ import {
   proporcionDePagina,
   quitar,
   SENTIDOS,
+  unaCapa,
   rutasDeImagenes,
   TRATAMIENTOS,
   type VarianteDePolaroid,
@@ -186,6 +189,9 @@ export default function CanvasScreen() {
   // En la web ancha, el panel "Agregar" va fijo a la izquierda (RF-CC26, RF-CC32).
   const { width: anchoDeVentana } = useWindowDimensions();
   const ancho = Platform.OS === 'web' && anchoDeVentana >= 1024;
+  const [panelExpandido, setPanelExpandido] = useState(false);
+  // Capas (T392): en la web ancha, en el panel derecho; en el teléfono, en una hoja.
+  const [verCapas, setVerCapas] = useState(false);
   const [conEstiloAbierto, setConEstiloAbierto] = useState(false);
   /** De qué se está eligiendo el color: el fondo, lo elegido o su borde. */
   const [colorDe, setColorDe] = useState<'fondo' | 'elemento' | 'borde' | 'forma' | null>(null);
@@ -767,6 +773,398 @@ export default function CanvasScreen() {
   const tituloVisible = cara ? `${tj.faces[cara]} · ${journal.data?.title ?? ''}` : editor.titulo || c.untitled;
   const aviso = exportando ? c.exporting : herramienta === 'textbox' ? a.textboxOn : herramienta === 'image' ? a.imageOn : herramienta === 'sticker' ? a.stickerOn : herramienta === 'shape' ? c.shapeOn : herramienta ? c.placeOn : null;
 
+  // Qué hoja está abierta (T392): en la web ancha, las de agregar van en el panel izquierdo y las de editar en el
+  // derecho, sin tapar la página (RF-CC32); en el teléfono siguen siendo hojas.
+  const paraAgregar =
+    eligiendoSticker ||
+    eligiendoAsset ||
+    eligiendoFragmento ||
+    libroPara === 'nuevo' ||
+    datoPara === 'nuevo' ||
+    citaPara === 'nueva' ||
+    masPara?.modo === 'nuevo' ||
+    colorDe === 'forma' ||
+    polaroidPara === 'nueva';
+  const hayHoja =
+    paraAgregar ||
+    conEstiloAbierto ||
+    colorDe !== null ||
+    citaPara !== null ||
+    (calificando && elegido?.type === 'rating') ||
+    libroPara !== null ||
+    datoPara !== null ||
+    huecoPara !== null ||
+    pieDe !== null ||
+    polaroidPara !== null ||
+    masPara !== null ||
+    nombreDeMuestra !== null ||
+    renombrando !== null ||
+    verColoresDePagina ||
+    eligiendoSentido ||
+    eligiendoAcabado ||
+    nombrePlantilla !== null ||
+    eligiendoImagen;
+  const derecha = ancho && ((hayHoja && !paraAgregar) || !!elegido || verCapas);
+  // Si no caben los dos paneles, el de agregar se encoge a una columna de iconos.
+  const encoger = derecha && !paraAgregar && anchoDeVentana < 1400 && !panelExpandido;
+  const capas = (
+    <CanvasLayers
+      elementos={doc.elements}
+      elegido={seleccion}
+      tituloDeLibro={(libro) => piezas.data?.find((p) => p.id === libro)?.title}
+      onElegir={(x) => {
+        setVarios(false);
+        elegir(x);
+      }}
+      onMover={(x, hacia) => aplicar((d) => unaCapa(d, [x], hacia))}
+    />
+  );
+  const hojas = (
+    <>
+        <ListSheet
+          visible={masPara?.tipo === 'checklist' || masPara?.tipo === 'timeline'}
+          conCasillas={masPara?.tipo === 'checklist'}
+          valor={masPara?.modo === 'editar' && elegido ? { text: elegido.content.text ?? '', items: elegido.content.items ?? [] } : null}
+          onClose={() => setMasPara(null)}
+          onGuardar={(l) => guardarMas(masPara?.tipo === 'checklist' ? { text: l.text, items: l.items } : { items: l.items })}
+        />
+        <MoodSheet
+          visible={masPara?.tipo === 'mood'}
+          valor={masPara?.modo === 'editar' && elegido?.type === 'mood' ? { mood: elegido.content.mood ?? 'happy', text: elegido.content.text ?? '' } : null}
+          onClose={() => setMasPara(null)}
+          onGuardar={(m) => guardarMas(m)}
+        />
+        <SongSheet
+          visible={masPara?.tipo === 'song'}
+          valor={masPara?.modo === 'editar' && elegido?.type === 'song' ? { text: elegido.content.text ?? '', who: elegido.content.who ?? '' } : null}
+          onClose={() => setMasPara(null)}
+          onGuardar={(x) => guardarMas(x)}
+        />
+        <DateSheet
+          visible={masPara?.tipo === 'date'}
+          valor={masPara?.modo === 'editar' && elegido?.type === 'date' ? { date: elegido.content.date ?? '', place: elegido.content.place ?? '' } : null}
+          onClose={() => setMasPara(null)}
+          onGuardar={(x) => guardarMas(x)}
+        />
+        <Sheet visible={datoPara !== null} onClose={() => setDatoPara(null)} title={c.stats.title}>
+          <View style={styles.renombrar}>
+            <AppText variant="body" color="textSecondary">
+              {c.stats.hint}
+            </AppText>
+            <Segmented
+              options={[
+                { value: 'year', label: c.stats.thisYear(new Date().getFullYear()) },
+                { value: 'all', label: c.stats.always },
+              ]}
+              value={datoPara === 'cambiar' && elegido?.type === 'stat' ? (elegido.content.year === null || elegido.content.year === undefined ? 'all' : 'year') : anioDelDato}
+              onChange={(v) => {
+                setAnioDelDato(v);
+                if (datoPara === 'cambiar' && elegido?.type === 'stat') {
+                  const year = v === 'all' ? null : (elegido.content.year ?? new Date().getFullYear());
+                  aplicar((d) => cambiar(d, elegido.id, { content: { year } }));
+                }
+              }}
+              fullWidth
+            />
+            <View>
+              {DATOS_DE_BIBLIOTECA.map((dato) => (
+                <ActionRow
+                  key={dato}
+                  icon={icono(ChartNoAxesColumn)}
+                  label={c.stats.names[dato]}
+                  onPress={() => {
+                    const para = datoPara;
+                    setDatoPara(null);
+                    if (para === 'cambiar' && elegido?.type === 'stat') {
+                      aplicar((d) => cambiar(d, elegido.id, { content: { stat: dato } }));
+                      return;
+                    }
+                    // "Este año" queda fijo: el Journal de 2026 sigue contando 2026 en 2027.
+                    porPegar.current = { dato: { stat: dato, year: anioDelDato === 'all' ? null : new Date().getFullYear() } };
+                    ponerHerramienta('stat', PROPORCION_DE_DATO);
+                  }}
+                />
+              ))}
+            </View>
+          </View>
+        </Sheet>
+        <Sheet visible={nombreDeMuestra !== null} onClose={() => setNombreDeMuestra(null)} title={c.swatchRename}>
+          <View style={styles.renombrar}>
+            <TextField
+              label={c.swatchName}
+              value={nombreDeMuestra?.texto ?? ''}
+              onChangeText={(texto) => setNombreDeMuestra((m) => (m ? { ...m, texto } : m))}
+              placeholder={c.swatchNamePlaceholder}
+              maxLength={40}
+              autoFocus
+              returnKeyType="done"
+            />
+            <Button
+              title={c.save}
+              onPress={() => {
+                const m = nombreDeMuestra;
+                setNombreDeMuestra(null);
+                if (m) aplicar((d) => cambiar(d, m.id, { content: { text: m.texto.trim() } }));
+              }}
+            />
+          </View>
+        </Sheet>
+        <FragmentSheet
+          visible={eligiendoFragmento}
+          itemId={lienzo.data?.context === 'book' ? item : null}
+          onClose={() => setEligiendoFragmento(false)}
+          onElegir={(f, url) => void pegarFragmento(f, url)}
+        />
+        <CanvasStyleSheet
+          elemento={conEstiloAbierto && colorDe === null ? elegido : null}
+          onClose={() => setConEstiloAbierto(false)}
+          onCambiar={(estilo) => aplicar((d) => conEstilo(d, juntos, estilo))}
+          onColor={() => setColorDe('elemento')}
+          onColorDeBorde={() => setColorDe('borde')}
+        />
+        <ColorPickerSheet
+          visible={colorDe !== null}
+          titulo={colorDe === 'fondo' ? c.backgroundTitle : colorDe === 'borde' ? c.style.borderColor : colorDe === 'forma' ? c.addPanel.fill : c.style.color}
+          valor={colorActual}
+          ninguno={
+            colorDe === 'fondo'
+              ? c.paper
+              : colorDe === 'borde'
+                ? c.style.borderNone
+                : // Hundido o en relieve (T366): sin color toma el tono del material.
+                  colorDe === 'elemento' && (elegido?.style.treatment === 'debossed' || elegido?.style.treatment === 'embossed')
+                  ? c.finish.original
+                  : undefined
+          }
+          onClose={() => setColorDe(null)}
+          onElegir={elegirColor}
+        />
+        <Sheet visible={renombrando !== null} onClose={() => setRenombrando(null)} title={c.rename}>
+          <View style={styles.renombrar}>
+            <TextField label={c.renameLabel} value={renombrando ?? ''} onChangeText={setRenombrando} placeholder={c.renamePlaceholder} maxLength={120} autoFocus returnKeyType="done" />
+            <Button
+              title={c.save}
+              onPress={() => {
+                editor.renombrar(renombrando ?? '');
+                setRenombrando(null);
+              }}
+            />
+          </View>
+        </Sheet>
+        <Sheet visible={verColoresDePagina && rolDePagina === null} onClose={() => setVerColoresDePagina(false)} title={c.pageColors.title}>
+          <View style={styles.renombrar}>
+            {/* En una tapa el papel es el material del Journal: solo tinta y acento. */}
+            <PageColorRows valores={coloresDe(doc)} sinPapel={!!cara} onElegir={setRolDePagina} />
+          </View>
+        </Sheet>
+        <ColorPickerSheet
+          visible={rolDePagina !== null}
+          titulo={rolDePagina === 'papel' ? c.pageColors.paper : rolDePagina === 'tinta' ? c.pageColors.ink : c.pageColors.accent}
+          valor={rolDePagina ? coloresDe(doc)[rolDePagina] : null}
+          ninguno={rolDePagina === 'papel' ? c.paper : undefined}
+          onClose={() => setRolDePagina(null)}
+          onElegir={(hex) => {
+            const rol = rolDePagina;
+            setRolDePagina(null);
+            if (!rol) return;
+            if (rol === 'papel') aplicar((d) => conColores(d, { papel: hex }));
+            else if (hex) aplicar((d) => conColores(d, { [rol]: hex }));
+          }}
+        />
+        <Sheet visible={eligiendoSentido} onClose={() => setEligiendoSentido(false)} title={c.direction.title}>
+          {SENTIDOS.map((sentido) => {
+            const actual = (elegido?.style.direction ?? 'horizontal') === sentido;
+            return (
+              <ActionRow
+                key={sentido}
+                icon={icono(actual ? Check : ArrowDownUp, actual ? theme.text : theme.textTertiary)}
+                label={actual ? `${c.direction[sentido]} · ${c.direction.current}` : c.direction[sentido]}
+                onPress={() => {
+                  setEligiendoSentido(false);
+                  if (!elegido) return;
+                  const alto = aspecto ?? proporcionDePagina(orientacion ?? 'portrait');
+                  aplicar((d) => conSentido(d, elegido.id, sentido, alto));
+                }}
+              />
+            );
+          })}
+        </Sheet>
+        <Sheet visible={eligiendoAcabado} onClose={() => setEligiendoAcabado(false)} title={c.finish.title}>
+          <AppText variant="body" color="textSecondary" style={styles.pista}>
+            {c.finish.hint}
+          </AppText>
+          {TRATAMIENTOS.map((t) => {
+            const actual = (elegido?.style.treatment ?? 'printed') === t;
+            return (
+              <ActionRow
+                key={t}
+                icon={icono(actual ? Check : Stamp, actual ? theme.text : theme.textTertiary)}
+                label={actual ? `${c.finish[t]} · ${c.finish.current}` : c.finish[t]}
+                onPress={() => {
+                  setEligiendoAcabado(false);
+                  // El color elegido se queda (T366): hundido y relieve lo toman; "Original" en Color vuelve al material.
+                  aplicar((d) => conEstilo(d, juntos, { treatment: t === 'printed' ? undefined : t }));
+                }}
+              />
+            );
+          })}
+        </Sheet>
+        <Sheet visible={eligiendoImagen} onClose={() => setEligiendoImagen(false)} title={c.image}>
+          <ActionRow icon={icono(ImagePlus)} label={a.imageGallery} onPress={() => void elegirImagen('galeria')} />
+          {PUEDE_TOMAR_FOTO ? <ActionRow icon={icono(ImagePlus)} label={a.imageCamera} onPress={() => void elegirImagen('camara')} /> : null}
+        </Sheet>
+        <Sheet visible={nombrePlantilla !== null} onClose={() => setNombrePlantilla(null)} title={c.templates.save}>
+          <View style={styles.renombrar}>
+            <TextField
+              label={c.templates.nameLabel}
+              value={nombrePlantilla ?? ''}
+              onChangeText={setNombrePlantilla}
+              placeholder={c.templates.namePlaceholder}
+              maxLength={80}
+              autoFocus
+              returnKeyType="done"
+            />
+            <Button
+              title={c.save}
+              disabled={!nombrePlantilla?.trim() || guardarPlantilla.isPending}
+              onPress={() => {
+                const nombre = (nombrePlantilla ?? '').trim();
+                if (!nombre || !lienzo.data) return;
+                // Sin fotos ni imágenes propias; el libro del recorte queda como "este libro" (RF-CC20).
+                guardarPlantilla.mutate(
+                  { name: nombre, orientation: lienzo.data.orientation, doc: comoPlantilla(doc, item) },
+                  {
+                    onSuccess: () => {
+                      setNombrePlantilla(null);
+                      avisar({ message: c.templates.saved });
+                    },
+                    onError: (e) => avisar({ message: e.message }),
+                  },
+                );
+              }}
+            />
+          </View>
+        </Sheet>
+        <AssetSheet
+          visible={eligiendoAsset}
+          onClose={() => setEligiendoAsset(false)}
+          onElegir={(asset) => {
+            setEligiendoAsset(false);
+            porPegar.current = { asset };
+            ponerHerramienta('asset', asset.ar);
+          }}
+        />
+        <PolaroidSheet
+          visible={polaroidPara !== null}
+          valor={polaroidPara === 'cambiar' && elegido?.type === 'polaroid' ? elegido.content.variant : undefined}
+          onClose={() => setPolaroidPara(null)}
+          onElegir={(v) => {
+            if (polaroidPara === 'cambiar') {
+              cambiarPolaroid(v);
+              return;
+            }
+            setPolaroidPara(null);
+            porPegar.current = { variante: v };
+            ponerHerramienta('polaroid', PROPORCION_DE_POLAROID[v]);
+          }}
+        />
+        <QuoteSheet
+          visible={citaPara !== null}
+          valor={
+            citaPara === 'editar' && elegido?.type === 'quote'
+              ? { text: elegido.content.text ?? '', who: elegido.content.who ?? '', chapter: elegido.content.chapter ?? '', note: elegido.content.note ?? '' }
+              : null
+          }
+          onClose={() => setCitaPara(null)}
+          onGuardar={(cita) => {
+            const para = citaPara;
+            setCitaPara(null);
+            if (para === 'editar' && elegido?.type === 'quote') {
+              aplicar((d) => cambiar(d, elegido.id, { content: cita }));
+              return;
+            }
+            porPegar.current = { cita };
+            ponerHerramienta('quote', 0.6);
+          }}
+        />
+        <RatingSheet
+          visible={calificando && elegido?.type === 'rating'}
+          valor={elegido?.type === 'rating' ? { scale: elegido.content.scale ?? 'stars', value: elegido.content.value ?? 0 } : null}
+          onClose={() => setCalificando(false)}
+          onCambiar={(v) => {
+            if (elegido?.type !== 'rating') return;
+            const ar = v.scale !== elegido.content.scale ? { ar: PROPORCION_DE_RATING[v.scale] } : {};
+            aplicar((d) => cambiar(d, elegido.id, { ...ar, content: v }));
+          }}
+        />
+        <Sheet visible={libroPara !== null} onClose={() => setLibroPara(null)} title={c.bookTitle} scrollable={false} maxHeightRatio={0.8}>
+          <BookList
+            piezas={piezas.data}
+            cargando={piezas.isPending}
+            error={piezas.isError}
+            onReintentar={() => void piezas.refetch()}
+            valor={libroPara === 'cambiar' && elegido?.type === 'book' ? (elegido.content.itemId ?? null) : null}
+            onElegir={(libro) => {
+              const para = libroPara;
+              setLibroPara(null);
+              if (!libro) return;
+              if (para === 'cambiar' && elegido?.type === 'book') {
+                aplicar((d) => cambiar(d, elegido.id, { content: { itemId: libro } }));
+                return;
+              }
+              porPegar.current = { libro };
+              ponerHerramienta('book', 1.5);
+            }}
+          />
+        </Sheet>
+        <Sheet visible={huecoPara !== null} onClose={() => setHuecoPara(null)} title={c.photoTitle}>
+          {Array.from({ length: fotosDeHueco }, (_, i) => (
+            <ActionRow
+              key={i}
+              icon={icono(Camera)}
+              label={c.photoN(i + 1)}
+              onPress={() => {
+                const para = huecoPara;
+                setHuecoPara(null);
+                if (para) buscarImagen({ polaroid: para, hueco: i });
+              }}
+            />
+          ))}
+        </Sheet>
+        <Sheet visible={pieDe !== null} onClose={() => setPieDe(null)} title={c.captionAction}>
+          <View style={styles.renombrar}>
+            <TextField
+              label={c.captionLabel}
+              value={pieDe?.texto ?? ''}
+              onChangeText={(texto) => setPieDe((p) => (p ? { ...p, texto } : p))}
+              placeholder={c.captionPlaceholder}
+              maxLength={80}
+              autoFocus
+              returnKeyType="done"
+            />
+            <Button
+              title={c.save}
+              onPress={() => {
+                const p = pieDe;
+                setPieDe(null);
+                if (p) aplicar((d) => cambiar(d, p.id, { content: { text: p.texto.trim() } }));
+              }}
+            />
+          </View>
+        </Sheet>
+        <StickerSheet
+          visible={eligiendoSticker}
+          propios={{ stickers: misStickers.data ?? [], imagenes: imagenesPropias }}
+          onClose={() => setEligiendoSticker(false)}
+          onElegir={(s) => {
+            setEligiendoSticker(false);
+            porPegar.current = { sticker: s };
+            ponerHerramienta('sticker', s.ar);
+          }}
+        />
+    </>
+  );
+
   return (
     <View style={[styles.pantalla, { backgroundColor: theme.background, paddingTop: insets.top }]}>
       <View style={[styles.barra, { borderBottomColor: theme.border }]}>
@@ -799,12 +1197,20 @@ export default function CanvasScreen() {
       </View>
 
       <View style={[styles.cuerpo, ancho ? styles.cuerpoAncho : null]}>
-        {ancho ? (
-          // El panel "Agregar" fijo a la izquierda en la web ancha (RF-CC26).
+        {ancho && encoger ? (
+          <View style={[styles.riel, { borderRightColor: theme.border, backgroundColor: theme.surface }]}>
+            <CanvasAddRail onElegir={elegirPieza} onExpandir={() => setPanelExpandido(true)} />
+          </View>
+        ) : ancho ? (
+          // El panel "Agregar" fijo a la izquierda en la web ancha (RF-CC26); lo que se elige ahí se abre en su lugar.
           <View style={[styles.panelIzquierdo, { borderRightColor: theme.border, backgroundColor: theme.surface }]}>
-            <ScrollView contentContainerStyle={styles.panelRelleno} keyboardShouldPersistTaps="handled">
-              <CanvasAddPanel modo="panel" onElegir={elegirPieza} formaNueva={formaNueva} onFormaNueva={setFormaNueva} onMasColores={() => setColorDe('forma')} />
-            </ScrollView>
+            {paraAgregar ? (
+              <SheetDock>{hojas}</SheetDock>
+            ) : (
+              <ScrollView contentContainerStyle={styles.panelRelleno} keyboardShouldPersistTaps="handled">
+                <CanvasAddPanel modo="panel" onElegir={elegirPieza} formaNueva={formaNueva} onFormaNueva={setFormaNueva} onMasColores={() => setColorDe('forma')} />
+              </ScrollView>
+            )}
           </View>
         ) : null}
         <View style={styles.flex}>
@@ -874,6 +1280,7 @@ export default function CanvasScreen() {
                   <BotonDeBarra label={a.toBack} caption={sh.back} icono={SendToBack} onPress={acciones.atras} />
                   <BotonDeBarra label={elegido.locked ? a.unlock : a.lock} caption={elegido.locked ? sh.unlock : sh.lock} icono={elegido.locked ? LockOpen : Lock} onPress={acciones.bloquear} />
                   <BotonDeBarra label={c.duplicate} caption={sh.duplicate} icono={Copy} onPress={acciones.duplicar} />
+                  {ancho ? null : <BotonDeBarra label={c.layers.title} caption={sh.layers} icono={Layers} onPress={() => setVerCapas(true)} />}
                   <BotonDeBarra label={c.selectMany} caption={sh.selectMany} icono={SquareDashedMousePointer} onPress={() => setVarios((v) => !v)} selected={varios} />
                   {juntos.length > 1 && !enGrupo ? <BotonDeBarra label={c.group} caption={sh.group} icono={Group} onPress={acciones.agrupar} /> : null}
                   {enGrupo ? <BotonDeBarra label={c.ungroup} caption={sh.ungroup} icono={Ungroup} onPress={acciones.desagrupar} /> : null}
@@ -884,6 +1291,7 @@ export default function CanvasScreen() {
             ) : (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.fila} accessibilityLabel={c.tools}>
                 {ancho ? null : <Button title={c.add} icon={icono(Plus, theme.onInk)} onPress={() => setAgregando(true)} />}
+                <BotonDeBarra label={c.layers.title} caption={sh.layers} icono={Layers} onPress={() => setVerCapas((v) => !v)} selected={ancho && verCapas} disabled={!doc.elements.length} />
                 {cara ? null : (
                   <>
                     <BotonDeBarra label={c.background} caption={sh.background} icono={PaintBucket} onPress={() => setColorDe('fondo')} />
@@ -896,352 +1304,37 @@ export default function CanvasScreen() {
             )}
           </View>
         </View>
+        {derecha ? (
+          // Editar a la derecha (RF-CC32): la hoja abierta o, si no hay, Capas (RF-CC33).
+          <View style={[styles.panelDerecho, { borderLeftColor: theme.border, backgroundColor: theme.surface }]}>
+            {hayHoja && !paraAgregar ? (
+              <SheetDock>{hojas}</SheetDock>
+            ) : (
+              <ScrollView contentContainerStyle={styles.panelRelleno}>
+                <View style={styles.encabezadoDePanel}>
+                  <AppText variant="heading" accessibilityRole="header" style={styles.flex}>
+                    {c.layers.title}
+                  </AppText>
+                  {verCapas && !elegido ? (
+                    <IconButton label={tx.common.close} onPress={() => setVerCapas(false)}>
+                      {icono(X, theme.textSecondary)}
+                    </IconButton>
+                  ) : null}
+                </View>
+                {capas}
+              </ScrollView>
+            )}
+          </View>
+        ) : null}
       </View>
 
       <Sheet visible={agregando && !ancho} onClose={() => setAgregando(false)} title={c.addTitle}>
         <CanvasAddPanel modo="hoja" onElegir={elegirPieza} formaNueva={formaNueva} onFormaNueva={setFormaNueva} onMasColores={() => setColorDe('forma')} />
       </Sheet>
-      <ListSheet
-        visible={masPara?.tipo === 'checklist' || masPara?.tipo === 'timeline'}
-        conCasillas={masPara?.tipo === 'checklist'}
-        valor={masPara?.modo === 'editar' && elegido ? { text: elegido.content.text ?? '', items: elegido.content.items ?? [] } : null}
-        onClose={() => setMasPara(null)}
-        onGuardar={(l) => guardarMas(masPara?.tipo === 'checklist' ? { text: l.text, items: l.items } : { items: l.items })}
-      />
-      <MoodSheet
-        visible={masPara?.tipo === 'mood'}
-        valor={masPara?.modo === 'editar' && elegido?.type === 'mood' ? { mood: elegido.content.mood ?? 'happy', text: elegido.content.text ?? '' } : null}
-        onClose={() => setMasPara(null)}
-        onGuardar={(m) => guardarMas(m)}
-      />
-      <SongSheet
-        visible={masPara?.tipo === 'song'}
-        valor={masPara?.modo === 'editar' && elegido?.type === 'song' ? { text: elegido.content.text ?? '', who: elegido.content.who ?? '' } : null}
-        onClose={() => setMasPara(null)}
-        onGuardar={(x) => guardarMas(x)}
-      />
-      <DateSheet
-        visible={masPara?.tipo === 'date'}
-        valor={masPara?.modo === 'editar' && elegido?.type === 'date' ? { date: elegido.content.date ?? '', place: elegido.content.place ?? '' } : null}
-        onClose={() => setMasPara(null)}
-        onGuardar={(x) => guardarMas(x)}
-      />
-      <Sheet visible={datoPara !== null} onClose={() => setDatoPara(null)} title={c.stats.title}>
-        <View style={styles.renombrar}>
-          <AppText variant="body" color="textSecondary">
-            {c.stats.hint}
-          </AppText>
-          <Segmented
-            options={[
-              { value: 'year', label: c.stats.thisYear(new Date().getFullYear()) },
-              { value: 'all', label: c.stats.always },
-            ]}
-            value={datoPara === 'cambiar' && elegido?.type === 'stat' ? (elegido.content.year === null || elegido.content.year === undefined ? 'all' : 'year') : anioDelDato}
-            onChange={(v) => {
-              setAnioDelDato(v);
-              if (datoPara === 'cambiar' && elegido?.type === 'stat') {
-                const year = v === 'all' ? null : (elegido.content.year ?? new Date().getFullYear());
-                aplicar((d) => cambiar(d, elegido.id, { content: { year } }));
-              }
-            }}
-            fullWidth
-          />
-          <View>
-            {DATOS_DE_BIBLIOTECA.map((dato) => (
-              <ActionRow
-                key={dato}
-                icon={icono(ChartNoAxesColumn)}
-                label={c.stats.names[dato]}
-                onPress={() => {
-                  const para = datoPara;
-                  setDatoPara(null);
-                  if (para === 'cambiar' && elegido?.type === 'stat') {
-                    aplicar((d) => cambiar(d, elegido.id, { content: { stat: dato } }));
-                    return;
-                  }
-                  // "Este año" queda fijo: el Journal de 2026 sigue contando 2026 en 2027.
-                  porPegar.current = { dato: { stat: dato, year: anioDelDato === 'all' ? null : new Date().getFullYear() } };
-                  ponerHerramienta('stat', PROPORCION_DE_DATO);
-                }}
-              />
-            ))}
-          </View>
-        </View>
+      {ancho ? null : hojas}
+      <Sheet visible={verCapas && !ancho} onClose={() => setVerCapas(false)} title={c.layers.title}>
+        {capas}
       </Sheet>
-      <Sheet visible={nombreDeMuestra !== null} onClose={() => setNombreDeMuestra(null)} title={c.swatchRename}>
-        <View style={styles.renombrar}>
-          <TextField
-            label={c.swatchName}
-            value={nombreDeMuestra?.texto ?? ''}
-            onChangeText={(texto) => setNombreDeMuestra((m) => (m ? { ...m, texto } : m))}
-            placeholder={c.swatchNamePlaceholder}
-            maxLength={40}
-            autoFocus
-            returnKeyType="done"
-          />
-          <Button
-            title={c.save}
-            onPress={() => {
-              const m = nombreDeMuestra;
-              setNombreDeMuestra(null);
-              if (m) aplicar((d) => cambiar(d, m.id, { content: { text: m.texto.trim() } }));
-            }}
-          />
-        </View>
-      </Sheet>
-      <FragmentSheet
-        visible={eligiendoFragmento}
-        itemId={lienzo.data?.context === 'book' ? item : null}
-        onClose={() => setEligiendoFragmento(false)}
-        onElegir={(f, url) => void pegarFragmento(f, url)}
-      />
-      <CanvasStyleSheet
-        elemento={conEstiloAbierto && colorDe === null ? elegido : null}
-        onClose={() => setConEstiloAbierto(false)}
-        onCambiar={(estilo) => aplicar((d) => conEstilo(d, juntos, estilo))}
-        onColor={() => setColorDe('elemento')}
-        onColorDeBorde={() => setColorDe('borde')}
-      />
-      <ColorPickerSheet
-        visible={colorDe !== null}
-        titulo={colorDe === 'fondo' ? c.backgroundTitle : colorDe === 'borde' ? c.style.borderColor : colorDe === 'forma' ? c.addPanel.fill : c.style.color}
-        valor={colorActual}
-        ninguno={
-          colorDe === 'fondo'
-            ? c.paper
-            : colorDe === 'borde'
-              ? c.style.borderNone
-              : // Hundido o en relieve (T366): sin color toma el tono del material.
-                colorDe === 'elemento' && (elegido?.style.treatment === 'debossed' || elegido?.style.treatment === 'embossed')
-                ? c.finish.original
-                : undefined
-        }
-        onClose={() => setColorDe(null)}
-        onElegir={elegirColor}
-      />
-      <Sheet visible={renombrando !== null} onClose={() => setRenombrando(null)} title={c.rename}>
-        <View style={styles.renombrar}>
-          <TextField label={c.renameLabel} value={renombrando ?? ''} onChangeText={setRenombrando} placeholder={c.renamePlaceholder} maxLength={120} autoFocus returnKeyType="done" />
-          <Button
-            title={c.save}
-            onPress={() => {
-              editor.renombrar(renombrando ?? '');
-              setRenombrando(null);
-            }}
-          />
-        </View>
-      </Sheet>
-      <Sheet visible={verColoresDePagina && rolDePagina === null} onClose={() => setVerColoresDePagina(false)} title={c.pageColors.title}>
-        <View style={styles.renombrar}>
-          {/* En una tapa el papel es el material del Journal: solo tinta y acento. */}
-          <PageColorRows valores={coloresDe(doc)} sinPapel={!!cara} onElegir={setRolDePagina} />
-        </View>
-      </Sheet>
-      <ColorPickerSheet
-        visible={rolDePagina !== null}
-        titulo={rolDePagina === 'papel' ? c.pageColors.paper : rolDePagina === 'tinta' ? c.pageColors.ink : c.pageColors.accent}
-        valor={rolDePagina ? coloresDe(doc)[rolDePagina] : null}
-        ninguno={rolDePagina === 'papel' ? c.paper : undefined}
-        onClose={() => setRolDePagina(null)}
-        onElegir={(hex) => {
-          const rol = rolDePagina;
-          setRolDePagina(null);
-          if (!rol) return;
-          if (rol === 'papel') aplicar((d) => conColores(d, { papel: hex }));
-          else if (hex) aplicar((d) => conColores(d, { [rol]: hex }));
-        }}
-      />
-      <Sheet visible={eligiendoSentido} onClose={() => setEligiendoSentido(false)} title={c.direction.title}>
-        {SENTIDOS.map((sentido) => {
-          const actual = (elegido?.style.direction ?? 'horizontal') === sentido;
-          return (
-            <ActionRow
-              key={sentido}
-              icon={icono(actual ? Check : ArrowDownUp, actual ? theme.text : theme.textTertiary)}
-              label={actual ? `${c.direction[sentido]} · ${c.direction.current}` : c.direction[sentido]}
-              onPress={() => {
-                setEligiendoSentido(false);
-                if (!elegido) return;
-                const alto = aspecto ?? proporcionDePagina(orientacion ?? 'portrait');
-                aplicar((d) => conSentido(d, elegido.id, sentido, alto));
-              }}
-            />
-          );
-        })}
-      </Sheet>
-      <Sheet visible={eligiendoAcabado} onClose={() => setEligiendoAcabado(false)} title={c.finish.title}>
-        <AppText variant="body" color="textSecondary" style={styles.pista}>
-          {c.finish.hint}
-        </AppText>
-        {TRATAMIENTOS.map((t) => {
-          const actual = (elegido?.style.treatment ?? 'printed') === t;
-          return (
-            <ActionRow
-              key={t}
-              icon={icono(actual ? Check : Stamp, actual ? theme.text : theme.textTertiary)}
-              label={actual ? `${c.finish[t]} · ${c.finish.current}` : c.finish[t]}
-              onPress={() => {
-                setEligiendoAcabado(false);
-                // El color elegido se queda (T366): hundido y relieve lo toman; "Original" en Color vuelve al material.
-                aplicar((d) => conEstilo(d, juntos, { treatment: t === 'printed' ? undefined : t }));
-              }}
-            />
-          );
-        })}
-      </Sheet>
-      <Sheet visible={eligiendoImagen} onClose={() => setEligiendoImagen(false)} title={c.image}>
-        <ActionRow icon={icono(ImagePlus)} label={a.imageGallery} onPress={() => void elegirImagen('galeria')} />
-        {PUEDE_TOMAR_FOTO ? <ActionRow icon={icono(ImagePlus)} label={a.imageCamera} onPress={() => void elegirImagen('camara')} /> : null}
-      </Sheet>
-      <Sheet visible={nombrePlantilla !== null} onClose={() => setNombrePlantilla(null)} title={c.templates.save}>
-        <View style={styles.renombrar}>
-          <TextField
-            label={c.templates.nameLabel}
-            value={nombrePlantilla ?? ''}
-            onChangeText={setNombrePlantilla}
-            placeholder={c.templates.namePlaceholder}
-            maxLength={80}
-            autoFocus
-            returnKeyType="done"
-          />
-          <Button
-            title={c.save}
-            disabled={!nombrePlantilla?.trim() || guardarPlantilla.isPending}
-            onPress={() => {
-              const nombre = (nombrePlantilla ?? '').trim();
-              if (!nombre || !lienzo.data) return;
-              // Sin fotos ni imágenes propias; el libro del recorte queda como "este libro" (RF-CC20).
-              guardarPlantilla.mutate(
-                { name: nombre, orientation: lienzo.data.orientation, doc: comoPlantilla(doc, item) },
-                {
-                  onSuccess: () => {
-                    setNombrePlantilla(null);
-                    avisar({ message: c.templates.saved });
-                  },
-                  onError: (e) => avisar({ message: e.message }),
-                },
-              );
-            }}
-          />
-        </View>
-      </Sheet>
-      <AssetSheet
-        visible={eligiendoAsset}
-        onClose={() => setEligiendoAsset(false)}
-        onElegir={(asset) => {
-          setEligiendoAsset(false);
-          porPegar.current = { asset };
-          ponerHerramienta('asset', asset.ar);
-        }}
-      />
-      <PolaroidSheet
-        visible={polaroidPara !== null}
-        valor={polaroidPara === 'cambiar' && elegido?.type === 'polaroid' ? elegido.content.variant : undefined}
-        onClose={() => setPolaroidPara(null)}
-        onElegir={(v) => {
-          if (polaroidPara === 'cambiar') {
-            cambiarPolaroid(v);
-            return;
-          }
-          setPolaroidPara(null);
-          porPegar.current = { variante: v };
-          ponerHerramienta('polaroid', PROPORCION_DE_POLAROID[v]);
-        }}
-      />
-      <QuoteSheet
-        visible={citaPara !== null}
-        valor={
-          citaPara === 'editar' && elegido?.type === 'quote'
-            ? { text: elegido.content.text ?? '', who: elegido.content.who ?? '', chapter: elegido.content.chapter ?? '', note: elegido.content.note ?? '' }
-            : null
-        }
-        onClose={() => setCitaPara(null)}
-        onGuardar={(cita) => {
-          const para = citaPara;
-          setCitaPara(null);
-          if (para === 'editar' && elegido?.type === 'quote') {
-            aplicar((d) => cambiar(d, elegido.id, { content: cita }));
-            return;
-          }
-          porPegar.current = { cita };
-          ponerHerramienta('quote', 0.6);
-        }}
-      />
-      <RatingSheet
-        visible={calificando && elegido?.type === 'rating'}
-        valor={elegido?.type === 'rating' ? { scale: elegido.content.scale ?? 'stars', value: elegido.content.value ?? 0 } : null}
-        onClose={() => setCalificando(false)}
-        onCambiar={(v) => {
-          if (elegido?.type !== 'rating') return;
-          const ar = v.scale !== elegido.content.scale ? { ar: PROPORCION_DE_RATING[v.scale] } : {};
-          aplicar((d) => cambiar(d, elegido.id, { ...ar, content: v }));
-        }}
-      />
-      <Sheet visible={libroPara !== null} onClose={() => setLibroPara(null)} title={c.bookTitle} scrollable={false} maxHeightRatio={0.8}>
-        <BookList
-          piezas={piezas.data}
-          cargando={piezas.isPending}
-          error={piezas.isError}
-          onReintentar={() => void piezas.refetch()}
-          valor={libroPara === 'cambiar' && elegido?.type === 'book' ? (elegido.content.itemId ?? null) : null}
-          onElegir={(libro) => {
-            const para = libroPara;
-            setLibroPara(null);
-            if (!libro) return;
-            if (para === 'cambiar' && elegido?.type === 'book') {
-              aplicar((d) => cambiar(d, elegido.id, { content: { itemId: libro } }));
-              return;
-            }
-            porPegar.current = { libro };
-            ponerHerramienta('book', 1.5);
-          }}
-        />
-      </Sheet>
-      <Sheet visible={huecoPara !== null} onClose={() => setHuecoPara(null)} title={c.photoTitle}>
-        {Array.from({ length: fotosDeHueco }, (_, i) => (
-          <ActionRow
-            key={i}
-            icon={icono(Camera)}
-            label={c.photoN(i + 1)}
-            onPress={() => {
-              const para = huecoPara;
-              setHuecoPara(null);
-              if (para) buscarImagen({ polaroid: para, hueco: i });
-            }}
-          />
-        ))}
-      </Sheet>
-      <Sheet visible={pieDe !== null} onClose={() => setPieDe(null)} title={c.captionAction}>
-        <View style={styles.renombrar}>
-          <TextField
-            label={c.captionLabel}
-            value={pieDe?.texto ?? ''}
-            onChangeText={(texto) => setPieDe((p) => (p ? { ...p, texto } : p))}
-            placeholder={c.captionPlaceholder}
-            maxLength={80}
-            autoFocus
-            returnKeyType="done"
-          />
-          <Button
-            title={c.save}
-            onPress={() => {
-              const p = pieDe;
-              setPieDe(null);
-              if (p) aplicar((d) => cambiar(d, p.id, { content: { text: p.texto.trim() } }));
-            }}
-          />
-        </View>
-      </Sheet>
-      <StickerSheet
-        visible={eligiendoSticker}
-        propios={{ stickers: misStickers.data ?? [], imagenes: imagenesPropias }}
-        onClose={() => setEligiendoSticker(false)}
-        onElegir={(s) => {
-          setEligiendoSticker(false);
-          porPegar.current = { sticker: s };
-          ponerHerramienta('sticker', s.ar);
-        }}
-      />
     </View>
   );
 }
@@ -1288,7 +1381,10 @@ const styles = StyleSheet.create({
   cuerpo: { flex: 1 },
   cuerpoAncho: { flexDirection: 'row' },
   panelIzquierdo: { width: 316, borderRightWidth: StyleSheet.hairlineWidth },
-  panelRelleno: { padding: Spacing.lg },
+  panelRelleno: { padding: Spacing.lg, gap: Spacing.md },
+  panelDerecho: { width: 340, borderLeftWidth: StyleSheet.hairlineWidth },
+  riel: { width: 64, borderRightWidth: StyleSheet.hairlineWidth },
+  encabezadoDePanel: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   lienzo: { flex: 1 },
   cubre: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'center' },
   abajo: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.xs, paddingHorizontal: Spacing.sm },
