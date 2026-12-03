@@ -150,6 +150,13 @@ Amplía RF-T7 – RF-T11 (lo de ahí se queda como la opción "No sé / segura p
 - **Criterio.** *Dado* "Verde débil · Fuerte", *cuando* veo la semana, *entonces* las 7 dimensiones se distinguen en
   la simulación de deuteranopía (diferencia mínima entre cualquier par por encima del umbral) y las activas en la
   prueba "¿Los distingues?" cambian al marcar un par como parecido.
+- **Implementación (T386 – T390, 2 dic 2026).** Simulación de Machado (2009) en `lib/color-vision-sim.ts` (matrices de
+  colour-science, en RGB lineal e interpoladas por intensidad; monocromía por luminancia) y distancias en OKLab. La
+  paleta sale de una búsqueda local sobre 41 colores de Paul Tol y Okabe-Ito que agranda la menor distancia simulada
+  (con más peso a la claridad si se pide) y se reparte a cada dimensión por cercanía a su tono de siempre. El ajuste vive
+  en la tabla privada `user_color_vision` (solo su dueña la lee: es un dato de salud, por eso no va en `profiles`).
+  Estados (RF-T18 con RF-T9): con las medidas, éxito se separa de peligro y aviso en protán, deután y tritán; en
+  monocromía no se distinguen por color y los distingue su icono o texto, que RF-T9 ya exige siempre.
 
 ## Criterios de aceptación
 - Given el formulario de actividad, When elijo "Gimnasio", Then la actividad queda con dimensión física, color/icono del tema e `is_gym=true`.

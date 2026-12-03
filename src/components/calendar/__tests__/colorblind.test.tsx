@@ -76,3 +76,25 @@ it('el éxito pasa a azul con el modo y vuelve al apagarlo (RF-T9)', async () =>
   await rerender(con(false, <Exito />));
   expect(screen.getByTestId('exito')).toHaveTextContent(Colors.dark.success);
 });
+
+describe('texturas (T390)', () => {
+  it('con la opción puesta, el bloque lleva la textura de su dimensión', async () => {
+    await render(
+      <ThemeSchemeProvider scheme="dark" colorblind texturas>
+        <ActivityBlock activity={actividad({ dimension: 'fisica' })} onPress={jest.fn()} />
+      </ThemeSchemeProvider>,
+    );
+    expect(screen.getByTestId('textura-fisica', OCULTOS)).toBeTruthy();
+  });
+
+  it('sin la opción, o sin dimensión, no hay textura', async () => {
+    await render(con(true, <ActivityBlock activity={actividad({ dimension: 'fisica' })} onPress={jest.fn()} />));
+    expect(screen.queryByTestId('textura-fisica', OCULTOS)).toBeNull();
+    await render(
+      <ThemeSchemeProvider scheme="dark" colorblind texturas>
+        <ActivityBlock activity={actividad({ dimension: null })} onPress={jest.fn()} />
+      </ThemeSchemeProvider>,
+    );
+    expect(screen.queryByTestId(/^textura-/, OCULTOS)).toBeNull();
+  });
+});

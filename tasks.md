@@ -1309,7 +1309,13 @@ Decisiones B1–B9 aprobadas el 12 oct 2026 (T274); ver la tabla de la spec 13 �
   (`dimension-color-sheet.tsx`) que ordena los colores seguros por cuánto se distinguen de las otras seis con la visión de
   la persona (`porDistincion`), más HEX y "Usar el de mi tipo"; "Restablecer mis colores". La pantalla calcula su paleta
   del ajuste que edita. Visto en el demo (390 px).
-- [ ] T390 Texturas opcionales en los bloques y lo mismo en personas y estados. (RF-T17, RF-T18) Dep: T387
+- [x] T390 Texturas opcionales en los bloques y lo mismo en personas y estados. (RF-T17, RF-T18) Dep: T387
+  **Hecho (2 dic 2026):** `dimension-texture.tsx`: un patrón por dimensión (rayas, puntos, cuadros, cruces…) detrás del
+  texto en los bloques de semana/día y en los del mes, y en la vista previa; interruptor "Texturas en los bloques",
+  apagado por omisión. Los colores de personas en "Disponibilidad" se eligen para el tipo de la persona
+  (`elegirColores`, a partir de los cinco de siempre). Estados: medidos con la simulación, éxito contra peligro y aviso
+  se distinguen en protán, deután y tritán; en monocromía no, y ahí cuentan su icono o texto (RF-T9). Visto en el demo
+  (390 px).
 
 ### Atajos del calendario (spec 04 RF-C19 – RF-C21, propuesta del 14 oct 2026; falta aprobarla)
 - [ ] T353 Fila de atajos personalizable arriba del calendario: agregar, quitar, reordenar y ocultar; Seguir leyendo,

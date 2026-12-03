@@ -1085,3 +1085,12 @@ Automatizado: `lib/library/__tests__/pdf-view.test.ts` y el lector. Visto en el 
 Automatizado: `lib/library/__tests__/reflow.test.ts` y el lector. Visto en el demo con un PDF armado para la prueba.
 - [ ] (manual) Un PDF real de texto (un artículo, un libro): los párrafos salen bien unidos; cambiar letra y tamaño;
   ir a una página desde el índice y buscar. Un PDF escaneado dice que no tiene texto. En el teléfono, sin conexión.
+
+## Daltonismo por tipo e intensidad (T386 – T390)
+Automatizado: `lib/__tests__/color-vision-sim.test.ts`, `color-vision-pref.test.ts`,
+`components/color-vision/__tests__/*`, `components/calendar/__tests__/colorblind.test.tsx` y las políticas de
+`user_color_vision` en PGlite. Visto en el demo web (390 px): tipo, intensidad, prueba rápida, a mano, claridad y texturas.
+- [ ] (manual) Con una persona con daltonismo real: elegir su tipo e intensidad y confirmar que distingue las 7
+  dimensiones en la semana; si no, la prueba rápida las separa.
+- [ ] (manual, teléfono y web) El ajuste se guarda en la cuenta: cambiarlo en la web y verlo igual en el teléfono.
+- [ ] (manual, teléfono) Texturas encendidas en semana, día y mes: se ven detrás del texto y no tapan el título.

@@ -74,6 +74,8 @@ export const profile: Dictionary['profile'] = {
     intensityHint: 'If you are not sure, start at Moderate and fine-tune with the test below.',
     preview: 'How your dimensions look',
     previewHint: 'If two look alike, mark them in the test or change their color by hand.',
+    textures: 'Textures on blocks',
+    texturesHint: 'Each dimension gets its own pattern (stripes, dots, grid…) on top of its color, in the calendar.',
     lightness: 'Separate by lightness',
     lightnessHint: 'Makes light and dark colors more different. Helps a lot with strong color blindness and no colors.',
     lightnessLevels: ['Normal', 'More', 'Much more'],

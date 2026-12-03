@@ -2,6 +2,7 @@ import { memo, useCallback, useMemo, useState } from 'react';
 import { type LayoutChangeEvent, PixelRatio, Pressable, StyleSheet, View } from 'react-native';
 
 import { activityColor, lowContrastOutline, tint } from './activity-style';
+import { DimensionTexture } from './dimension-texture';
 import { isListDerived } from './derived';
 import { groupByDay } from './group-by-day';
 import { isOverlayActivity } from './overlay';
@@ -9,7 +10,7 @@ import { isOverlayActivity } from './overlay';
 import { useLanguage, useT } from '@/i18n';
 import { AppText, ThemeIcon } from '@/components/ui';
 import { Radius, Spacing, type ThemeColors } from '@/constants/theme';
-import { useColorblind, useTheme } from '@/hooks/use-theme';
+import { useColorblind, useTextures, useTheme } from '@/hooks/use-theme';
 import { initialOf } from '@/lib/color-vision';
 import { formatDayTitle, formatTime, fromIso, isSameMonth, isToday, monthGridDays, toDayKey, weekdayLabels } from '@/lib/dates';
 import type { Activity } from '@/types/domain';
@@ -104,6 +105,7 @@ const DayCell = memo(function DayCell({ date, inMonth, weekend, activities, them
   // Las fechas y horas siguen el idioma activo (spec 12, RF-I2).
   const lang = useLanguage();
   const colorblind = useColorblind();
+  const texturas = useTextures();
   const tx = useT();
   const today = isToday(date);
   const count = activities.length;
@@ -182,6 +184,7 @@ const DayCell = memo(function DayCell({ date, inMonth, weekend, activities, them
                   { height: chipHeight, backgroundColor: tint(color, foreign ? 0.35 : 0.18), borderLeftColor: color },
                   foreign ? { borderStyle: 'dashed', borderWidth: 1, borderColor: color, borderLeftWidth: 2 } : null,
                 ]}>
+                {texturas && activity.dimension ? <DimensionTexture dimension={activity.dimension} color={color} /> : null}
                 <AppText variant="caption" numberOfLines={1} color={inMonth ? 'text' : 'textSecondary'}>
                   {conIcono ? <ThemeIcon name={activity.icon} color={color} size={11} /> : null}
                   {conIcono ? ' ' : null}

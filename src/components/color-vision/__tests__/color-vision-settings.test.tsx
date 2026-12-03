@@ -64,3 +64,14 @@ it('separar por claridad, elegir un color a mano (de los que mejor se distinguen
   await fireEvent.press(screen.getByRole('button', { name: V.reset }));
   expect(mockGuardar).toHaveBeenLastCalledWith(expect.objectContaining({ claridad: 0, parecidos: [], propios: {} }));
 });
+
+it('las texturas (T390): encenderlas lo guarda y la vista previa las muestra', async () => {
+  mockAjuste = { ...AJUSTE_POR_OMISION, activo: true };
+  const { rerender } = await render(<ColorVisionSettings />);
+  expect(screen.queryByTestId('textura-fisica', { includeHiddenElements: true })).toBeNull();
+  await fireEvent(screen.getByRole('switch', { name: V.textures }), 'valueChange', true);
+  expect(mockGuardar).toHaveBeenLastCalledWith(expect.objectContaining({ texturas: true }));
+  mockAjuste = { ...mockAjuste, texturas: true };
+  await rerender(<ColorVisionSettings />);
+  expect(screen.getByTestId('textura-fisica', { includeHiddenElements: true })).toBeTruthy();
+});

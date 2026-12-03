@@ -1,4 +1,4 @@
-import { Check, Eye } from 'lucide-react-native';
+import { Check, Eye, Grid3x3 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -14,6 +14,7 @@ import { INTENSIDADES_DE_VISION, TIPOS_DE_VISION } from '@/lib/color-vision-sim'
 import { dimensionName } from '@/lib/theme-name';
 
 import { ColorVisionTest } from './color-vision-test';
+import { DimensionTexture } from '@/components/calendar/dimension-texture';
 import { DimensionColorSheet } from './dimension-color-sheet';
 
 /**
@@ -87,6 +88,7 @@ export function ColorVisionSettings() {
                 const color = paleta?.[d.key] ?? d.colorblind;
                 return (
                   <View key={d.key} style={[styles.muestra, { backgroundColor: color }]}>
+                    {ajuste.texturas ? <DimensionTexture dimension={d.key} color={textOn(color)} opacidad={0.3} /> : null}
                     <ThemeIcon name={d.icon} color={textOn(color)} size={IconSize.inline} />
                     <AppText variant="label" style={{ color: textOn(color) }} numberOfLines={1}>
                       {dimensionName(d.key, idioma)}
@@ -101,6 +103,14 @@ export function ColorVisionSettings() {
               <ColorVisionTest ajuste={ajuste} paleta={paleta} onParecidos={(par) => cambiar({ parecidos: [...ajuste.parecidos, par] })} />
             </SettingsGroup>
           ) : null}
+          {/* Texturas en los bloques (RF-T17; T390): además del color y el icono. */}
+          <SettingsGroup footer={v.texturesHint}>
+            <SettingsRow
+              icon={<Grid3x3 size={IconSize.inline} strokeWidth={IconStroke} color={theme.textSecondary} />}
+              label={v.textures}
+              right={<Toggle label={v.textures} value={ajuste.texturas} onValueChange={(texturas) => cambiar({ texturas })} />}
+            />
+          </SettingsGroup>
           {/* Separar por claridad (RF-T16; T389): más diferencia entre claros y oscuros. */}
           <SettingsGroup title={v.lightness} footer={v.lightnessHint}>
             <View style={styles.relleno}>
@@ -158,5 +168,5 @@ const styles = StyleSheet.create({
   relleno: { padding: Spacing.md },
   muestras: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, padding: Spacing.md },
   punto: { width: 20, height: 20, borderRadius: 10 },
-  muestra: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: Radius.md, borderCurve: 'continuous' },
+  muestra: { overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: Radius.md, borderCurve: 'continuous' },
 });

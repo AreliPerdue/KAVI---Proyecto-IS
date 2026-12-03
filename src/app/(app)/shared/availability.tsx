@@ -10,6 +10,9 @@ import { useAvailability } from '@/hooks/use-availability';
 import { useContacts } from '@/hooks/use-connections';
 import { useColorblind, useTheme } from '@/hooks/use-theme';
 import { PEOPLE_PALETTE, SAFE_PEOPLE_PALETTE } from '@/lib/color-vision';
+import { severidadDe } from '@/lib/color-vision-pref';
+import { elegirColores } from '@/lib/color-vision-sim';
+import { useColorVision } from '@/hooks/use-color-vision';
 import { clampToDay, findFreeSlots, formatHourLabel, formatShortDate, formatTime, formatWeekTitle, fromIso, isToday, minutesSinceMidnight, rangeForView, shiftAnchor, toDayKey, weekdayShort, weekDays } from '@/lib/dates';
 import { useAuth } from '@/providers';
 import { useLanguage, useT } from '@/i18n';
@@ -32,6 +35,9 @@ const DURATIONS: readonly SegmentedOption<'30' | '60' | '90' | '120'>[] = [
 export default function AvailabilityScreen() {
   const theme = useTheme();
   const colorblind = useColorblind();
+  // Los colores de personas para su tipo de daltonismo (RF-T18; T390).
+  const { tipo, intensidad, claridad } = useColorVision();
+  const coloresSeguros = useMemo(() => elegirColores(SAFE_PEOPLE_PALETTE, tipo, severidadDe({ tipo, intensidad }), claridad), [tipo, intensidad, claridad]);
   const tx = useT();
   const lang = useLanguage();
   const router = useRouter();
@@ -58,7 +64,7 @@ export default function AvailabilityScreen() {
 
   const colorFor = (id: string) => {
     if (id === userId) return theme.ink;
-    const palette = colorblind ? SAFE_PEOPLE_PALETTE : PEOPLE_PALETTE;
+    const palette = colorblind ? coloresSeguros : PEOPLE_PALETTE;
     const index = selected.indexOf(id);
     return palette[index % palette.length] ?? theme.neutralActivity;
   };

@@ -7,7 +7,9 @@ import { PersonInitial } from './person-initial';
 import { useLanguage, useT } from '@/i18n';
 import { AppText, ThemeIcon } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
-import { useColorblind, useTheme } from '@/hooks/use-theme';
+import { useColorblind, useTextures, useTheme } from '@/hooks/use-theme';
+
+import { DimensionTexture } from './dimension-texture';
 import { formatTimeRange } from '@/lib/dates';
 import type { Activity } from '@/types/domain';
 
@@ -31,6 +33,7 @@ export const ActivityBlock = memo(function ActivityBlock({ activity, onPress, co
   const tx = useT();
   const theme = useTheme();
   const colorblind = useColorblind();
+  const texturas = useTextures();
   const color = activityColor(activity, theme);
   const time = formatTimeRange(activity.start_at, activity.end_at, activity.all_day, lang);
 
@@ -46,6 +49,8 @@ export const ActivityBlock = memo(function ActivityBlock({ activity, onPress, co
         compact ? styles.compact : null,
         pressed ? styles.pressed : null,
       ]}>
+      {/* La textura de su dimensión (RF-T17; T390), detrás del texto. */}
+      {texturas && activity.dimension ? <DimensionTexture dimension={activity.dimension} color={color} /> : null}
       <View style={styles.row}>
         {/* Con el modo daltonismo el icono va siempre: los temas de una dimensión comparten color (RF-T8). */}
         {!compact || colorblind ? <ThemeIcon name={activity.icon} color={color} size={compact ? 10 : 12} /> : null}

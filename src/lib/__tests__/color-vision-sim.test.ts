@@ -1,5 +1,5 @@
 /** Daltonismo por tipo e intensidad: simular y elegir la paleta (spec 05, RF-T12 – RF-T16; T386). */
-import { CANDIDATOS, distancia, elegirPaleta, menorDistancia, PALETA_SEGURA, paresMasParecidos, porDistincion, SE_DISTINGUE, simular, SEVERIDAD } from '@/lib/color-vision-sim';
+import { CANDIDATOS, distancia, elegirColores, elegirPaleta, menorDistancia, PALETA_SEGURA, paresMasParecidos, porDistincion, SE_DISTINGUE, simular, SEVERIDAD } from '@/lib/color-vision-sim';
 
 it('simular: sin daltonismo no cambia; deuteranopía confunde rojo y verde; monocromía es gris', () => {
   expect(simular('#4CAF50', 'unknown', 1)).toBe('#4CAF50');
@@ -55,4 +55,15 @@ it('a mano (T389): los candidatos, del que mejor se distingue de los otros seis 
   const menor = (c: string) => Math.min(...otros.map((o) => distancia(c, o, 'deutan', 1)));
   expect(menor(colores[0])).toBeGreaterThanOrEqual(menor(colores[colores.length - 1]));
   expect(colores.slice(0, bien).every((c) => menor(c) >= SE_DISTINGUE - 1e-9)).toBe(true);
+});
+
+it('colores de personas (T390): "No sé" deja los de siempre; con su tipo se separan al menos igual de bien', () => {
+  const siempre = ['#4477AA', '#AA3377', '#CCBB44', '#66CCEE', '#EE6677'];
+  expect(elegirColores(siempre, 'unknown', 0)).toEqual(siempre);
+  for (const tipo of ['protan', 'deutan', 'tritan', 'mono'] as const) {
+    const colores = elegirColores(siempre, tipo, 1);
+    expect(colores).toHaveLength(5);
+    expect(new Set(colores).size).toBe(5);
+    expect(menorDistancia(colores, tipo, 1)).toBeGreaterThanOrEqual(menorDistancia(siempre, tipo, 1));
+  }
 });

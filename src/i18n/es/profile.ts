@@ -75,6 +75,9 @@ export const profile = {
     intensityHint: 'Si no estás segura o seguro, empieza en Moderado y ajusta con la prueba de abajo.',
     preview: 'Así se ven tus dimensiones',
     previewHint: 'Si dos se te parecen, márcalas en la prueba o cambia su color a mano.',
+    // T390: texturas.
+    textures: 'Texturas en los bloques',
+    texturesHint: 'Cada dimensión con su patrón (rayas, puntos, cuadros…) además del color, en el calendario.',
     // T389: claridad, a mano y restablecer.
     lightness: 'Separar por claridad',
     lightnessHint: 'Hace más diferentes los colores claros de los oscuros. Ayuda mucho con daltonismo fuerte y sin colores.',

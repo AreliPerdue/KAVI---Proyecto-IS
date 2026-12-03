@@ -11,6 +11,8 @@ let mockContactos: Record<string, unknown>;
 let mockDisponibilidad: Record<string, unknown>;
 const mockUseAvailability = jest.fn();
 
+// El ajuste de daltonismo de la cuenta (T390): "No sé", así los colores de personas son los seguros de siempre.
+jest.mock('@/hooks/use-color-vision', () => ({ useColorVision: () => ({ ...jest.requireActual('@/lib/color-vision-pref').AJUSTE_POR_OMISION }) }));
 jest.mock('@/hooks/use-connections', () => ({ useContacts: () => mockContactos }));
 jest.mock('@/hooks/use-availability', () => ({
   useAvailability: (ids: string[], rango: unknown) => {

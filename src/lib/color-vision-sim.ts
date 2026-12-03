@@ -158,7 +158,21 @@ export function elegirPaleta({
   parecidos?: readonly (readonly [string, string])[];
 }): Paleta {
   if (tipo === 'unknown' && !claridad && !parecidos.length) return { ...PALETA_SEGURA };
-  const usados = DIMENSIONS.map((d) => d.colorblind);
+  return repartir(separar(DIMENSIONS.map((d) => d.colorblind), tipo, severidad, claridad, parecidos));
+}
+
+/**
+ * Colores para personas (RF-T18; T390): `n` colores que se separan para esa visión, partiendo de los de siempre para
+ * personas con daltonismo (`inicial`).
+ */
+export function elegirColores(inicial: readonly string[], tipo: TipoDeVision, severidad: number, claridad = 0): string[] {
+  if (tipo === 'unknown' && !claridad) return [...inicial];
+  return separar(inicial, tipo, severidad, claridad, []);
+}
+
+/** Cambia un color a la vez por el candidato que más agranda la menor distancia, hasta que ya no mejora. */
+function separar(inicial: readonly string[], tipo: TipoDeVision, severidad: number, claridad: number, parecidos: readonly (readonly [string, string])[]): string[] {
+  const usados = [...inicial];
   const distancias = medidor(tipo, severidad, claridad);
   const medir = (lista: string[]) => menorDistancia(lista, tipo, severidad, claridad, parecidos, distancias);
   let mejor = medir(usados);
@@ -176,7 +190,7 @@ export function elegirPaleta({
     usados[cambio.i] = cambio.c;
     mejor = cambio.d;
   }
-  return repartir(usados);
+  return usados;
 }
 
 /** A cada dimensión, el color más parecido a su tono de siempre (sin simular): menor diferencia total. */
