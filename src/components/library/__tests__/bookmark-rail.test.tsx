@@ -1,5 +1,6 @@
-/** El canto del libro (spec 13c, RF-BH15; T290, T360): tocar salta; con mouse, la palabra y la página al pasar encima. */
+/** El canto del libro (spec 13c, RF-BH15; T290, T360, T396): tocar salta; con mouse, la palabra y la página al pasar encima. */
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { BookmarkRail } from '@/components/library/bookmark-rail';
 import { es } from '@/i18n/es';
@@ -31,4 +32,12 @@ it('al pasar el mouse muestra la palabra y la página; al salir se va', async ()
   // Sin palabra, dice que es un separador.
   await fireEvent(screen.getByRole('button', { name: A.bookmarkGoTo('', 'p. 120') }), 'hoverIn');
   expect(screen.getByText('Separador · p. 120', oculto)).toBeTruthy();
+});
+
+it('deja media pestaña de margen arriba y abajo: la del principio no se mete bajo la barra (T396)', async () => {
+  await render(<BookmarkRail pestanas={pestanas} arriba={48} abajo={120} onIr={jest.fn()} />);
+  const canto = StyleSheet.flatten(screen.getByLabelText(A.bookmarkRail).props.style);
+  // La pestaña (36 px para el dedo) se centra en su lugar: con 18 px de más, la del 0 % empieza debajo de la barra.
+  expect(canto.top).toBe(48 + 8 + 18);
+  expect(canto.bottom).toBe(120 + 8 + 18);
 });

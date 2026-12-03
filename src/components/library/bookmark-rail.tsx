@@ -6,6 +6,9 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
 
+/** La mitad del alto de una pestaña del canto (36 px para el dedo). */
+const MEDIA_PESTANA = 18;
+
 export type PestanaDelCanto = { id: string; lugar: number; color: string; palabra: string; donde: string };
 
 /**
@@ -18,7 +21,8 @@ export function BookmarkRail({ pestanas, arriba, abajo, onIr }: { pestanas: read
   const a = useT().library.annotations;
   if (!pestanas.length) return null;
   return (
-    <View style={[styles.canto, { top: arriba + 8, bottom: abajo + 8 }]} pointerEvents="box-none" accessibilityLabel={a.bookmarkRail}>
+    // Con media pestaña de margen arriba y abajo: la del principio o la del final del libro no se mete bajo las barras.
+    <View style={[styles.canto, { top: arriba + 8 + MEDIA_PESTANA, bottom: abajo + 8 + MEDIA_PESTANA }]} pointerEvents="box-none" accessibilityLabel={a.bookmarkRail}>
       {pestanas.map((p) => (
         <Pestana key={p.id} pestana={p} onIr={onIr} />
       ))}

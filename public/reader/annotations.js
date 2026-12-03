@@ -1585,15 +1585,40 @@ export function crearCapa(ctx, enviar) {
       }
       el.style.display = '';
       if (el.classList.contains('caja-separador')) {
-        // Su renglón está a la vista: la pestaña sale del borde del área de lectura, un poco hacia adentro para que
-        // se vea entera aunque el área llegue a la orilla de la pantalla (teléfono).
+        // Su renglón está a la vista: la pestaña sale a un lado de la columna de texto, en el margen (no en la orilla
+        // de la ventana, lejos del texto; 3 dic 2026), y sin salirse del área para que se vea entera en el teléfono.
         const m = PESTANA.ancho - PESTANA.dentro + 2;
-        Object.assign(el.style, { left: `${area.left + m}px`, top: `${area.top + m}px`, width: `${area.width - 2 * m}px`, height: `${area.height - 2 * m}px` });
+        const col = columnaDe(a, cargados);
+        const izq = Math.max(area.left + m, col ? col.left - MARGEN_DE_PESTANA : area.left + m);
+        const der = Math.min(area.right - m, col ? col.right + MARGEN_DE_PESTANA : area.right - m);
+        Object.assign(el.style, { left: `${izq}px`, top: `${area.top + m}px`, width: `${Math.max(PESTANA.largo, der - izq)}px`, height: `${area.height - 2 * m}px` });
         continue;
       }
       el.style.left = `${pos.left}px`;
       el.style.top = `${pos.top}px`;
     }
+  }
+
+  /** Cuánto se aparta la pestaña de un separador de la columna de texto, hacia el margen. */
+  const MARGEN_DE_PESTANA = 20;
+
+  /**
+   * La columna de texto donde está el renglón de algo pegado, en px de la ventana: el pedazo de su párrafo en esa
+   * columna (en páginas de lado un párrafo puede seguir en la columna de al lado).
+   */
+  function columnaDe(a, cargados) {
+    const guardado = rangos.get(a.id);
+    const capitulo = guardado && cargados.find((c) => c.doc === guardado.doc);
+    if (!capitulo) return null;
+    const nodo = guardado.rango.startContainer;
+    const bloque = (nodo.nodeType === 1 ? nodo : nodo.parentElement)?.closest?.('p, li, blockquote, h1, h2, h3, h4, h5, h6, div, section, body');
+    const renglon = rectDe(guardado.rango);
+    if (!bloque || !renglon) return null;
+    const pedazos = [...bloque.getClientRects()];
+    const suyo = pedazos.find((r) => renglon.left >= r.left - 1 && renglon.left <= r.right + 1 && renglon.top >= r.top - 1 && renglon.top <= r.bottom + 1) ?? pedazos[0];
+    if (!suyo) return null;
+    const m = capitulo.marco.getBoundingClientRect();
+    return { left: m.left + suyo.left, right: m.left + suyo.right };
   }
 
   function posicionEpub(a, cargados, area) {
@@ -1660,7 +1685,10 @@ export function crearCapa(ctx, enviar) {
     // Con mouse, la palabra completa al pasar encima: en la pestaña se corta si es larga (T360).
     if (palabra) el.title = palabra;
     const lateral = borde === 'left' || borde === 'right';
-    const fuera = `calc(100% - ${PESTANA.dentro}px)`;
+    // En el libro real la hoja recorta lo que sale de ella: ahí la pestaña va entera por dentro, pegada a la orilla, y
+    // no media pestaña encima del texto (reporte de Areli del 3 dic 2026).
+    const fuera = `calc(100% - ${enLibro ? PESTANA.ancho : PESTANA.dentro}px)`;
+    const radio = (afuera) => (enLibro ? afuera.split(' ').map((r) => (r === '0' ? '6px' : '0')).join(' ') : afuera);
     const a_lo_largo = `calc(${pos} * (100% - ${PESTANA.largo}px))`;
     Object.assign(el.style, {
       position: 'absolute',
@@ -1680,10 +1708,11 @@ export function crearCapa(ctx, enviar) {
       pointerEvents: enLibro || !interactiva() ? 'none' : 'auto',
       cursor: 'pointer',
       zIndex: '3',
-      ...(borde === 'right' ? { left: fuera, top: a_lo_largo, borderRadius: '0 6px 6px 0' } : {}),
-      ...(borde === 'left' ? { right: fuera, top: a_lo_largo, borderRadius: '6px 0 0 6px', transform: 'rotate(180deg)' } : {}),
-      ...(borde === 'top' ? { bottom: fuera, left: a_lo_largo, borderRadius: '6px 6px 0 0' } : {}),
-      ...(borde === 'bottom' ? { top: fuera, left: a_lo_largo, borderRadius: '0 0 6px 6px' } : {}),
+      ...(borde === 'right' ? { left: fuera, top: a_lo_largo, borderRadius: radio('0 6px 6px 0') } : {}),
+      // Girada 180°, sus esquinas también: las redondas van hacia afuera de la página como las de las demás.
+      ...(borde === 'left' ? { right: fuera, top: a_lo_largo, borderRadius: radio('0 6px 6px 0'), transform: 'rotate(180deg)' } : {}),
+      ...(borde === 'top' ? { bottom: fuera, left: a_lo_largo, borderRadius: radio('6px 6px 0 0') } : {}),
+      ...(borde === 'bottom' ? { top: fuera, left: a_lo_largo, borderRadius: radio('0 0 6px 6px') } : {}),
     });
     el.textContent = palabra;
     if (a.id === seleccion) el.style.outline = '2px solid #131313';
@@ -1864,6 +1893,12 @@ export function crearCapa(ctx, enviar) {
         pintarEstilo(el, estiloDe(a), colorDe(a));
         capa.append(el);
       }
+    }
+    // Los separadores en la hoja donde cae su renglón, con su pestaña en la orilla (por dentro: la hoja recorta).
+    for (const a of separadores()) {
+      if (!a.locator.cfi) continue;
+      const u = ubicar(a.locator.cfi);
+      if (u && u.pagina === i) capa.append(pestana(a, { enLibro: true }));
     }
     for (const a of encima()) {
       if (!a.locator.cfi) continue;

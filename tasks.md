@@ -936,6 +936,14 @@ Plan y decisiones en `docs/gym/AUDITORIA.md`. Cada fase cierra con typecheck, li
   mueve, gira y se estira con ella, y si se quita la pieza, se va su subrayado. Vale en cualquier PDF y en el Journal.
   Los subrayados hechos antes siguen en la página (no traen ancla): hay que quitarlos y volver a hacerlos. Visto en el
   demo; prueba en `lib/library/__tests__/annotations.test.ts`. (13c RF-BH7) Dep: T287, T289
+- [x] T396 **Separadores: la pestaña se veía lejos del texto, cortada en el libro real y la del canto bajo la barra**
+  (3 dic 2026, captura de Areli). En scroll y páginas de lado (EPUB) la pestaña salía de la orilla de la ventana, lejos
+  de la columna de texto; en el libro real la hoja recorta lo que sale de ella y quedaba media pestaña dentro de la
+  página, tapando el texto y con la palabra cortada (en un EPUB en libro real ni se pintaba); y la pestaña del canto del
+  principio del libro se metía bajo la barra de arriba. Arreglo: la caja de la pestaña rodea la columna de texto de su
+  renglón con 20 px de margen (`columnaDe`, sin salirse del área); en el libro real va entera por dentro, pegada a la
+  orilla, con las esquinas redondas hacia adentro, y el EPUB la pinta en la hoja donde cae su renglón; el canto deja
+  media pestaña de margen arriba y abajo. Visto en el demo con un EPUB a 1950 y 390 px. (RF-BH15) Dep: T290
 
 ## Fase L — KAVI Library (spec 13, aprobada el 12 oct 2026)
 Se diseña y desarrolla **aparte**: el módulo vive oculto (fuera de Más y de la barra) hasta la etapa L7.
