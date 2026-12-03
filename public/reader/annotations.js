@@ -28,6 +28,7 @@ import { pintarTrazos } from './ink.js';
 import { fuenteDeAsset, MODULOS, pintarAsset, pintarModulo } from './modules.js';
 import { pellizcando as pellizcandoAhora } from './zoom.js';
 import { conRespaldo } from './safe.js';
+import { alinear } from './guides.js';
 import { familiaDeLienzo } from './canvas-fonts.js';
 
 /** El ancho de un post-it nuevo, relativo a la página (igual que `ANCHO_DE_POSTIT` en la app). */
@@ -839,7 +840,8 @@ export function crearCapa(ctx, enviar) {
         .filter((x) => x.id !== a.id && !x.locked)
         .map((x) => ({ a: x, el: elDe(x.id) }))
         .filter((c) => c.el);
-      arrastre = { id: a.id, el, x0: e.clientX, y0: e.clientY, movido: false, companeros };
+      // En el lienzo, la caja de antes de moverse: con ella se buscan las guías (T394).
+      arrastre = { id: a.id, el, x0: e.clientX, y0: e.clientY, movido: false, companeros, caja0: enLienzo ? cajaSinGiro(el) : null };
       el.setPointerCapture?.(e.pointerId);
       if (e.pointerType === 'touch' && sinTexto(a) && !a.locked && seleccion === a.id && !companeros.length) dosDedos(el, a, e);
     });
@@ -852,9 +854,20 @@ export function crearCapa(ctx, enviar) {
       // Lo bloqueado no se mueve sin querer (RF-BH16).
       if (a.locked) return;
       arrastre.movido = true;
-      el.style.translate = `${dx}px ${dy}px`;
+      let [ax, ay] = [dx, dy];
+      // Guías de alineación con imán (13h, RF-CC30; T394): la orilla o el centro se pega al de la página o de otra pieza.
+      const pagina = arrastre.caja0 ? el.closest('.pagina') : null;
+      if (pagina) {
+        const fuera = new Set([a.id, ...(arrastre.companeros ?? []).map((c) => c.a.id)]);
+        const caja = { ...arrastre.caja0, left: arrastre.caja0.left + dx, top: arrastre.caja0.top + dy };
+        const { dx: mx, dy: my, guias } = alinear(caja, objetivosDeGuia(pagina, fuera));
+        ax += mx;
+        ay += my;
+        pintarGuias(pagina, guias);
+      }
+      el.style.translate = `${ax}px ${ay}px`;
       el.style.cursor = 'grabbing';
-      for (const c of arrastre.companeros ?? []) c.el.style.translate = `${dx}px ${dy}px`;
+      for (const c of arrastre.companeros ?? []) c.el.style.translate = `${ax}px ${ay}px`;
     });
     const soltar = (e, cancelado) => {
       // Con dos dedos, el gesto lo termina `dosDedos`.
@@ -862,6 +875,7 @@ export function crearCapa(ctx, enviar) {
       e.stopPropagation();
       const { movido, companeros = [] } = arrastre;
       arrastre = null;
+      quitarGuias();
       if (cancelado) {
         el.style.translate = '';
         for (const c of companeros) c.el.style.translate = '';
@@ -1360,12 +1374,94 @@ export function crearCapa(ctx, enviar) {
     return a ? { color: colorDe(a), estilo: estiloDe(a) } : null;
   }
 
+  // ─── Guías y silueta al arrastrar (13h, RF-CC29 – RF-CC30; T394) ──────────────
+
+  /** Con qué se alinea algo en una página: la página y las demás piezas que hay en ella (menos `fuera`). */
+  function objetivosDeGuia(pagina, fuera = new Set()) {
+    const r = pagina.getBoundingClientRect();
+    const piezas = [...pagina.querySelectorAll(':scope > .capa-anotaciones > .anotacion')]
+      .filter((x) => !fuera.has(x.dataset.id))
+      .map((x) => cajaSinGiro(x));
+    return [{ left: r.left, top: r.top, width: r.width, height: r.height }, ...piezas];
+  }
+
+  /** Las guías en la página, en tinta con un filo claro para que se vean sobre cualquier color. */
+  function pintarGuias(pagina, guias) {
+    quitarGuias();
+    if (!guias.length) return;
+    const r = pagina.getBoundingClientRect();
+    // Si la página está a escala (acercada), lo de adentro va en sus px sin escalar.
+    const k = r.width / (pagina.offsetWidth || r.width);
+    for (const g of guias) {
+      const linea = document.createElement('div');
+      linea.className = 'guia-de-lienzo';
+      const vertical = g.eje === 'x';
+      Object.assign(linea.style, {
+        position: 'absolute',
+        pointerEvents: 'none',
+        zIndex: '5',
+        background: '#131313',
+        boxShadow: '0 0 0 1px rgb(255 255 255 / 0.85)',
+        ...(vertical
+          ? { left: `${(g.en - r.left) / k - 0.5}px`, top: `${(g.desde - r.top) / k}px`, width: '1px', height: `${(g.hasta - g.desde) / k}px` }
+          : { top: `${(g.en - r.top) / k - 0.5}px`, left: `${(g.desde - r.left) / k}px`, height: '1px', width: `${(g.hasta - g.desde) / k}px` }),
+      });
+      pagina.append(linea);
+    }
+  }
+  function quitarGuias() {
+    for (const g of document.querySelectorAll('.guia-de-lienzo')) g.remove();
+  }
+
+  let fantasma = null; // { el, pagina, left, top }
+
+  /**
+   * La silueta de lo que se arrastra desde el panel de la app, del tamaño con que se va a pegar, con sus guías. Sin
+   * punto (o fuera de una página), se quita.
+   */
+  function arrastrarEn(x, y) {
+    const pagina = herramienta && ctx.pdf() && Number.isFinite(x) && Number.isFinite(y) ? (document.elementsFromPoint(x, y).find((el) => el.classList?.contains('pagina')) ?? null) : null;
+    if (!pagina) {
+      fantasma?.el.remove();
+      fantasma = null;
+      quitarGuias();
+      return;
+    }
+    const r = pagina.getBoundingClientRect();
+    const { w, ar } = medidaNueva();
+    const ancho = w * r.width;
+    const alto = ancho * ar;
+    const { dx, dy, guias } = alinear({ left: x - ancho / 2, top: y - alto / 2, width: ancho, height: alto }, objetivosDeGuia(pagina));
+    const left = x - ancho / 2 + dx;
+    const top = y - alto / 2 + dy;
+    if (!fantasma || fantasma.pagina !== pagina) {
+      fantasma?.el.remove();
+      const el = document.createElement('div');
+      el.className = 'fantasma-de-lienzo';
+      Object.assign(el.style, { position: 'absolute', pointerEvents: 'none', zIndex: '4', boxSizing: 'border-box', border: '2px dashed #131313', outline: '1px solid rgb(255 255 255 / 0.85)', background: 'rgb(19 19 19 / 0.08)' });
+      pagina.append(el);
+      fantasma = { el, pagina };
+    }
+    const k = r.width / (pagina.offsetWidth || r.width);
+    Object.assign(fantasma.el.style, { left: `${(left - r.left) / k}px`, top: `${(top - r.top) / k}px`, width: `${ancho / k}px`, height: `${alto / k}px` });
+    Object.assign(fantasma, { left, top });
+    pintarGuias(pagina, guias);
+  }
+
   /**
    * Pegar lo de la herramienta sin tocar la página (13h, RF-CC28 – RF-CC29; T391, T394): en un punto de la ventana
    * (donde se soltó al arrastrar) o, sin punto, al centro de lo que se ve de la página más a la vista.
    */
   function pegarEn(x, y) {
     if (!herramienta || !ctx.pdf()) return false;
+    // Donde quedó la silueta del arrastre, ya pegada a sus guías.
+    const silueta = fantasma && Number.isFinite(x) ? fantasma : null;
+    arrastrarEn(null);
+    if (silueta) {
+      const { w, ar } = medidaNueva();
+      enviar({ type: 'place', locator: enPagina(silueta.pagina, silueta.left, silueta.top, w, ar) });
+      return true;
+    }
     let pagina = null;
     let punto = null;
     if (Number.isFinite(x) && Number.isFinite(y)) {
@@ -2006,6 +2102,7 @@ export function crearCapa(ctx, enviar) {
       if (herramienta && seleccion) elegir(null, false);
     },
     pegarEn,
+    arrastrarEn,
     /** `tambien`: lo que va elegido junto (lienzo creativo, para agrupar; T351). */
     elegir: (id, tambien) => elegir(typeof id === 'string' ? id : null, false, Array.isArray(tambien) ? tambien : []),
     destello,

@@ -298,8 +298,15 @@ function Pieza({
   const theme = useTheme();
   const ref = useRef<View>(null);
   const seArrastro = useRef(false);
+  // El arrastre sigue aunque la pantalla se vuelva a dibujar a medio camino: se escucha una vez y se avisa al de ahora.
+  const avisar = useRef(onArrastre);
   useEffect(() => {
-    if (Platform.OS !== 'web' || !onArrastre) return;
+    avisar.current = onArrastre;
+  });
+  const arrastrable = !!onArrastre;
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !arrastrable) return;
+    const onArrastre = (a: Arrastre) => avisar.current?.(a);
     const el = ref.current as unknown as HTMLElement | null;
     if (!el?.addEventListener) return;
     let inicio: { x: number; y: number; id: number } | null = null;
@@ -350,7 +357,7 @@ function Pieza({
       el.removeEventListener('pointercancel', cancelar);
       window.removeEventListener('keydown', tecla);
     };
-  }, [onArrastre]);
+  }, [arrastrable]);
   return (
     <Pressable
       ref={ref}

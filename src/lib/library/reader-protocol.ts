@@ -215,6 +215,8 @@ export type MensajeAlMotor =
    * se soltó un arrastre; T394) o, sin ellos, al centro de la página a la vista. El motor responde con `place`.
    */
   | { type: 'placeAt'; x?: number; y?: number }
+  /** Se arrastra una pieza del panel sobre la página (T394): su silueta y sus guías en `x`, `y`; sin ellos, se quitan. */
+  | { type: 'dragOver'; x?: number; y?: number }
   /** Escribir ahí mismo en un post-it o un cuadro de texto (T289). */
   | { type: 'write'; id: string }
   /** La app elige o suelta (al borrar, al cerrar la barra de lo seleccionado). */

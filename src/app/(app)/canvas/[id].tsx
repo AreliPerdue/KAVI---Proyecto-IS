@@ -38,7 +38,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type AssetElegible, AssetSheet } from '@/components/library/asset-sheet';
-import { CanvasAddPanel, CanvasAddRail, type FormaNueva, nombreDePieza } from '@/components/library/canvas-add-panel';
+import { type Arrastre, CanvasAddPanel, CanvasAddRail, type FormaNueva, nombreDePieza } from '@/components/library/canvas-add-panel';
 import { CanvasLayers } from '@/components/library/canvas-layers';
 import { ToolButton } from '@/components/library/canvas-tool-button';
 import { BookList } from '@/components/library/book-list';
@@ -415,16 +415,49 @@ export default function CanvasScreen() {
     prepararPieza(p);
   };
 
+  /**
+   * Arrastrar una pieza del panel a la página (RF-CC29; T394, web ancha): mientras, el motor muestra su silueta con sus
+   * guías; al soltarla sobre la página se pega ahí; fuera de ella, o con Esc, no pasa nada.
+   */
+  const lienzoRef = useRef<View>(null);
+  const [arrastrando, setArrastrando] = useState<{ pieza: PiezaDeAgregar; x: number; y: number; dentro: boolean } | null>(null);
+  const alArrastrar = (p: PiezaDeAgregar, a: Arrastre) => {
+    if (a.tipo === 'cancelar') {
+      motor.current?.send({ type: 'dragOver' });
+      ponerHerramienta(null);
+      setArrastrando(null);
+      return;
+    }
+    if (a.tipo === 'inicio') prepararPieza(p, false);
+    const caja = (lienzoRef.current as unknown as HTMLElement | null)?.getBoundingClientRect?.();
+    const dentro = !!caja && a.x >= caja.left && a.x <= caja.right && a.y >= caja.top && a.y <= caja.bottom;
+    const punto = caja && dentro ? { x: a.x - caja.left, y: a.y - caja.top } : {};
+    if (a.tipo === 'soltar') {
+      setArrastrando(null);
+      if (dentro) {
+        agregarReciente(p);
+        motor.current?.send({ type: 'placeAt', ...punto });
+      } else {
+        motor.current?.send({ type: 'dragOver' });
+        ponerHerramienta(null);
+      }
+      return;
+    }
+    motor.current?.send({ type: 'dragOver', ...punto });
+    setArrastrando({ pieza: p, x: a.x, y: a.y, dentro });
+  };
+
   /** Pegar donde se tocó lo que la herramienta trae, hasta arriba (RF-CC14). */
   const pegar = (locator: LibraryLocator) => {
     const tipo = herramienta;
     const pendiente = porPegar.current;
+    const fueAlCentro = alCentro.current;
     porPegar.current = {};
     ponerHerramienta(null);
     if (!tipo) return;
     const nuevoId = uuidv4();
     // Puesta al centro (no arrastrada): su aviso dice que se puede mover (RF-CC28).
-    setRecienPuesta(alCentro.current ? nuevoId : null);
+    setRecienPuesta(fueAlCentro ? nuevoId : null);
     const base: Omit<ElementoDeLienzo, 'z' | 'type'> = {
       id: nuevoId,
       page: locator.page ?? 1,
@@ -783,7 +816,7 @@ export default function CanvasScreen() {
   const polaroidDelHueco = doc.elements.find((e) => e.id === huecoPara);
   const fotosDeHueco = polaroidDelHueco ? fotosDePolaroid(polaroidDelHueco.content.variant, polaroidDelHueco.ar) : 0;
   const tituloVisible = cara ? `${tj.faces[cara]} · ${journal.data?.title ?? ''}` : editor.titulo || c.untitled;
-  const aviso = exportando ? c.exporting : herramienta === 'textbox' ? a.textboxOn : herramienta === 'image' ? a.imageOn : herramienta === 'sticker' ? a.stickerOn : herramienta === 'shape' ? c.shapeOn : herramienta ? c.placeOn : null;
+  const aviso = exportando ? c.exporting : arrastrando ? c.addPanel.dropHere : herramienta === 'textbox' ? a.textboxOn : herramienta === 'image' ? a.imageOn : herramienta === 'sticker' ? a.stickerOn : herramienta === 'shape' ? c.shapeOn : herramienta ? c.placeOn : null;
 
   // Qué hoja está abierta (T392): en la web ancha, las de agregar van en el panel izquierdo y las de editar en el
   // derecho, sin tapar la página (RF-CC32); en el teléfono siguen siendo hojas.
@@ -1227,13 +1260,20 @@ export default function CanvasScreen() {
               <SheetDock>{hojas}</SheetDock>
             ) : (
               <ScrollView contentContainerStyle={styles.panelRelleno} keyboardShouldPersistTaps="handled">
-                <CanvasAddPanel modo="panel" onElegir={elegirPieza} formaNueva={formaNueva} onFormaNueva={setFormaNueva} onMasColores={() => setColorDe('forma')} />
+                <CanvasAddPanel
+                  modo="panel"
+                  onElegir={elegirPieza}
+                  formaNueva={formaNueva}
+                  onFormaNueva={setFormaNueva}
+                  onMasColores={() => setColorDe('forma')}
+                  onArrastre={alArrastrar}
+                />
               </ScrollView>
             )}
           </View>
         ) : null}
         <View style={styles.flex}>
-          <View style={styles.lienzo}>
+          <View ref={lienzoRef} style={styles.lienzo}>
             <ReaderEngine ref={motor} onMessage={alMensaje} />
             {!abierto ? (
               <View style={[styles.cubre, { backgroundColor: theme.background }]}>
@@ -1347,6 +1387,14 @@ export default function CanvasScreen() {
         ) : null}
       </View>
 
+      {arrastrando && !arrastrando.dentro ? (
+        // Lo que se arrastra, junto al puntero, mientras no está sobre la página (ahí el motor dibuja su silueta).
+        <View pointerEvents="none" style={[styles.arrastre, { left: arrastrando.x + 12, top: arrastrando.y + 12, backgroundColor: theme.ink }]}>
+          <AppText variant="label" style={{ color: theme.onInk }}>
+            {nombreDePieza(arrastrando.pieza, c)}
+          </AppText>
+        </View>
+      ) : null}
       <Sheet visible={agregando && !ancho} onClose={() => setAgregando(false)} title={c.addTitle}>
         <CanvasAddPanel modo="hoja" onElegir={elegirPieza} formaNueva={formaNueva} onFormaNueva={setFormaNueva} onMasColores={() => setColorDe('forma')} />
       </Sheet>
@@ -1403,6 +1451,7 @@ const styles = StyleSheet.create({
   panelRelleno: { padding: Spacing.lg, gap: Spacing.md },
   panelDerecho: { width: 340, borderLeftWidth: StyleSheet.hairlineWidth },
   riel: { width: 64, borderRightWidth: StyleSheet.hairlineWidth },
+  arrastre: { position: 'absolute', paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, borderRadius: 999, borderCurve: 'continuous', boxShadow: '0 4px 16px rgba(22,23,26,0.18)' },
   encabezadoDePanel: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   lienzo: { flex: 1 },
   cubre: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'center' },

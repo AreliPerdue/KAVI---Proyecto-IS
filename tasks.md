@@ -1517,8 +1517,14 @@ Reemplazan L5 (13e). Un recorte es una página 1 : √2 del visor de PDF (decisi
   aspecto Normal, Tarjeta (crema por omisión; "Color de la tarjeta" en Estilo, `style.fill`) o Polaroid (marco con cinta;
   la caja crece para el marco). El motor recibe quién, capítulo y página ya juntos (`firmaDeCita`); un fragmento de
   texto se pega con su página en ese campo. Igual en el lienzo, al exportar y en las miniaturas. Visto en el demo.
-- [ ] T394 Guías de alineación con imán al mover y al arrastrar; arrastrar del panel a la página en la web, con su
+- [x] T394 Guías de alineación con imán al mover y al arrastrar; arrastrar del panel a la página en la web, con su
   silueta, y Esc para cancelar. (RF-CC29, RF-CC30) Dep: T391
+  **Hecho (3 dic 2026):** `public/reader/guides.js` (sin DOM, con pruebas): la orilla o el centro se pega a 6 px del
+  centro o las orillas de la página o de otra pieza, y da las guías. En el lienzo, al mover una pieza (o un grupo) salen
+  las guías en tinta con filo claro y se pega. En la web ancha, las piezas que no piden nada antes (texto, calificación,
+  muestra, variantes de polaroid y de forma, papeles) se arrastran del panel: la etiqueta sigue al puntero y sobre la
+  página el motor dibuja su silueta del tamaño con que se pegará, con sus guías (`dragOver`); al soltar se pega ahí
+  (`placeAt` con punto); fuera de la página o con Esc, nada. Visto en el demo a 1600 px.
 - [ ] T395 Barra flotante junto a lo elegido en la web ancha, que sigue a la pieza. (RF-CC31) Dep: T392
 
 ### L5 · Creaciones y plantillas por capas — reemplazada por LK (14 oct 2026)

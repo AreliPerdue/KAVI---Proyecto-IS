@@ -1101,3 +1101,7 @@ Visto en el demo web a 1280 y 390 px.
 - [ ] (manual, teléfono, con una app nueva) Tocar una pieza la pone al centro de la página (el motor del teléfono llega
   con la app); sin la app nueva, sigue el "toca donde quieras".
 - [ ] (manual) Una forma en contorno se exporta como se ve y sale igual en la miniatura de Mi libreta.
+- [ ] (manual, web con mouse de verdad) Arrastrar del panel a la página con un trackpad y con mouse; Esc a medio camino
+  cancela. Las guías al mover una pieza no estorban al acomodar algo a ojo (el imán es de 6 px).
+- [ ] (manual, teléfono, con una app nueva) Las guías al mover con el dedo.
+- [ ] (manual) Separadores (T396): un PDF y un EPUB reales en las tres formas de leer, con la pestaña en cada borde.
