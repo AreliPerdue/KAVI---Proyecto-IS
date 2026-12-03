@@ -6,7 +6,7 @@ import Svg, { ClipPath, Defs, Path, Rect } from 'react-native-svg';
 import { assetPorId } from '@/constants/canvas-assets';
 import { BrandFonts, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { colorDeTratamiento, cuadrosDePelicula, type DatoEscrito, type DocumentoDeLienzo, fechaLegible, LIBRO_POR_ELEGIR, MEDIDAS_DE_PELICULA, MUESTRA_SIN_COLOR, type ElementoDeLienzo, type LibroEnLienzo, type OrientacionDeLienzo, RAIZ_DE_DOS } from '@/lib/library/canvas';
+import { colorDeTratamiento, cuadrosDePelicula, type DatoEscrito, type DocumentoDeLienzo, fechaLegible, firmaDeCita, LIBRO_POR_ELEGIR, MEDIDAS_DE_PELICULA, MUESTRA_SIN_COLOR, type ElementoDeLienzo, type LibroEnLienzo, type OrientacionDeLienzo, RAIZ_DE_DOS, TARJETA_DE_CITA } from '@/lib/library/canvas';
 import { useLanguage } from '@/i18n';
 import { CARA, CARITAS, FORMA_GRIS, MARCO_POLAROID, PAPEL_DE_LIENZO, PELICULA, SIMBOLOS_DE_RATING, SIN_FOTO, TINTA_DE_TEXTO, TRAZOS_DE_FORMA } from '@/lib/library/canvas-shapes';
 import { luminance } from '@/lib/color';
@@ -340,14 +340,27 @@ function Modulo({ e, w, h, fuentes }: { e: ElementoDeLienzo; w: number; h: numbe
   }
   if (e.type === 'quote') {
     const s = e.style.size ?? 1;
-    const color = e.style.color ?? TINTA_DE_TEXTO;
-    const quien = [c.who, c.chapter].filter(Boolean).join(', ');
+    // Su aspecto (T393): sobre una tarjeta o en un marco de polaroid, como en el motor.
+    const aspecto = e.style.look;
+    const fondo = aspecto ? (e.style.fill ?? TARJETA_DE_CITA) : null;
+    const m = aspecto === 'polaroid' ? { lados: 5 * u, abajo: 13 * u } : { lados: 0, abajo: 0 };
+    const color = e.style.color ?? (fondo ? sobre(fondo) : TINTA_DE_TEXTO);
+    const quien = firmaDeCita(c);
     return (
-      <View style={[styles.lleno, { paddingHorizontal: 6 * u, paddingVertical: 5 * u, gap: 2.5 * u, overflow: 'hidden' }]}>
+      <View style={styles.lleno}>
+        {aspecto === 'polaroid' ? <View style={[StyleSheet.absoluteFill, { backgroundColor: MARCO_POLAROID }]} /> : null}
+        {fondo ? (
+          <View style={{ position: 'absolute', top: m.lados, left: m.lados, right: m.lados, bottom: m.abajo, backgroundColor: fondo, borderRadius: aspecto === 'card' ? 2.5 * u : 0 }} />
+        ) : null}
+        {aspecto === 'polaroid' ? (
+          <View style={{ position: 'absolute', top: -3.5 * u, left: 34 * u, width: 32 * u, height: 8 * u, backgroundColor: 'rgba(214,210,200,0.85)', transform: [{ rotate: '-3deg' }] }} />
+        ) : null}
+      <View style={{ position: 'absolute', top: m.lados, left: m.lados, right: m.lados, bottom: m.abajo, paddingHorizontal: 6 * u, paddingVertical: 5 * u, gap: 2.5 * u, overflow: 'hidden' }}>
         <Text style={{ fontFamily: SERIFA, fontWeight: '700', fontSize: 22 * s * u, lineHeight: 13 * s * u, height: 11 * s * u, color }}>“</Text>
         <Text style={{ fontFamily: SERIFA, fontStyle: 'italic', fontSize: 7.5 * s * u, lineHeight: 7.5 * s * u * 1.35, color }}>{c.text}</Text>
         {quien ? <Text style={{ fontWeight: '600', fontSize: 5 * s * u, color, opacity: 0.85 }}>{`— ${quien}`}</Text> : null}
         {c.note ? <Text style={{ fontSize: 4.5 * s * u, color, opacity: 0.7 }}>{c.note}</Text> : null}
+      </View>
       </View>
     );
   }

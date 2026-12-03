@@ -88,6 +88,9 @@ export type AnotacionEnMotor = {
     align?: 'center' | 'right' | 'justify';
     /** Una forma en contorno (T391): sin relleno y su color en el trazo. */
     outline?: boolean;
+    /** El aspecto de una cita (T393) y el color de su tarjeta. */
+    look?: 'plain' | 'card' | 'polaroid';
+    fill?: string;
     /** Acabado en una tapa del Journal (T348): el motor le pone su luz y su sombra. */
     treatment?: 'debossed' | 'embossed' | 'cutout';
     /** De otro miembro del club (13f, T307): su inicial y su color, para su marca en la página. */

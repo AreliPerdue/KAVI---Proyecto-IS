@@ -5,7 +5,7 @@ import { ActionRow, AppText, IconButton, Segmented, Sheet, SwitchRow } from '@/c
 import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
-import { type AlineacionDeTexto, ALINEACIONES_DE_TEXTO, BORDES, type ElementoDeLienzo, LETRAS_DE_LIENZO, type LetraDeLienzo, TAMANO_MAXIMO } from '@/lib/library/canvas';
+import { type AlineacionDeTexto, ALINEACIONES_DE_TEXTO, BORDES, type ElementoDeLienzo, LETRAS_DE_LIENZO, type LetraDeLienzo, TAMANO_MAXIMO, TARJETA_DE_CITA } from '@/lib/library/canvas';
 
 /** Los pasos del tamaño de letra (T363): finos al principio, más grandes para los títulos. */
 const TAMANOS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5, 6, TAMANO_MAXIMO];
@@ -27,16 +27,20 @@ export function CanvasStyleSheet({
   onCambiar,
   onColor,
   onColorDeBorde,
+  onColorDeTarjeta,
 }: {
   elemento: ElementoDeLienzo | null;
   onClose: () => void;
   onCambiar: (estilo: Partial<ElementoDeLienzo['style']>) => void;
   onColor: () => void;
   onColorDeBorde: () => void;
+  /** El color de la tarjeta de una cita con aspecto (T393). */
+  onColorDeTarjeta?: () => void;
 }) {
   const theme = useTheme();
-  const s = useT().library.canvas.style;
-  const f = useT().library.canvas.addPanel;
+  const tc = useT().library.canvas;
+  const s = tc.style;
+  const f = tc.addPanel;
   const estilo = elemento?.style ?? {};
   const conColor = elemento?.type === 'shape' || elemento?.type === 'textbox' || elemento?.type === 'asset' || elemento?.type === 'quote' || elemento?.type === 'rating' || elemento?.type === 'polaroid';
   const grosor: Grosor = !estilo.border ? 'none' : estilo.border.width >= (BORDES.thin + BORDES.thick) / 2 ? 'thick' : 'thin';
@@ -56,6 +60,9 @@ export function CanvasStyleSheet({
     <Sheet visible={elemento !== null} onClose={onClose} title={s.title}>
       <View style={styles.cuerpo}>
         {conColor ? <ActionRow icon={muestra(estilo.color)} label={s.color} onPress={onColor} /> : null}
+        {elemento?.type === 'quote' && estilo.look && onColorDeTarjeta ? (
+          <ActionRow icon={muestra(estilo.fill ?? TARJETA_DE_CITA)} label={tc.cardColor} onPress={onColorDeTarjeta} />
+        ) : null}
         {conLetra ? (
           <View style={styles.fila}>
             <AppText variant="bodyStrong" style={styles.flex}>

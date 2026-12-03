@@ -39,6 +39,12 @@ export type OrientacionDeLienzo = 'portrait' | 'landscape';
  * Las variantes de la polaroid (RF-CC14; T343), el componente estrella: cuántas fotos lleva y su proporción (alto
  * entre ancho) al pegarla. Cambiar de variante conserva las fotos que quepan.
  */
+/** Aspectos de una cita (RF-CC34; T393). */
+export const ASPECTOS_DE_CITA = ['plain', 'card', 'polaroid'] as const;
+export type AspectoDeCita = (typeof ASPECTOS_DE_CITA)[number];
+/** El color de la tarjeta de una cita sin color elegido: crema. */
+export const TARJETA_DE_CITA = '#EFE6D2';
+
 export const VARIANTES_DE_POLAROID = ['classic', 'mini', 'caption', 'tape', 'double', 'stack', 'film'] as const;
 export type VarianteDePolaroid = (typeof VARIANTES_DE_POLAROID)[number];
 export const FOTOS_DE_POLAROID: Record<VarianteDePolaroid, number> = { classic: 1, mini: 1, caption: 1, tape: 1, double: 2, stack: 1, film: 3 };
@@ -183,6 +189,10 @@ export type ElementoDeLienzo = {
     align?: Exclude<AlineacionDeTexto, 'left'>;
     /** Una forma en contorno (13h, RF-CC27; T391): sin relleno y con su color en el trazo. */
     outline?: true;
+    /** El aspecto de una cita (RF-CC34; T393): sobre una tarjeta o en un marco de polaroid; sin él, sola. */
+    look?: AspectoDeCita;
+    /** El color de esa tarjeta; sin él, crema. */
+    fill?: string;
   };
   /**
    * Texto; forma; ruta de la imagen en R2; sticker (`<paquete>/<nombre>`) y su nombre. Polaroid: variante, rutas de
@@ -201,6 +211,8 @@ export type ElementoDeLienzo = {
     who?: string;
     chapter?: string;
     note?: string;
+    /** La página de una cita (T393), como se escribió. */
+    page?: string;
     scale?: EscalaDeRating;
     value?: number;
     itemId?: string;
@@ -279,6 +291,8 @@ export function elementoValido(raw: unknown, paginas = MAX_PAGINAS): ElementoDeL
       ...(bordeValido(estilo.border) ? { border: bordeValido(estilo.border) as { width: number; color: string } } : {}),
       ...(estilo.shadow === true ? { shadow: true } : {}),
       ...(tipo === 'shape' && estilo.outline === true ? { outline: true as const } : {}),
+      ...(tipo === 'quote' && ASPECTOS_DE_CITA.includes(estilo.look as AspectoDeCita) && estilo.look !== 'plain' ? { look: estilo.look as AspectoDeCita } : {}),
+      ...(tipo === 'quote' && esColor(estilo.fill) ? { fill: estilo.fill } : {}),
       ...(CON_TRATAMIENTO.includes(tipo) && TRATAMIENTOS.includes(estilo.treatment as Tratamiento) && estilo.treatment !== 'printed'
         ? { treatment: estilo.treatment as Exclude<Tratamiento, 'printed'> }
         : {}),
@@ -315,8 +329,12 @@ function polaroidValida(c: Record<string, unknown>) {
 }
 
 function quoteValida(c: Record<string, unknown>) {
-  return { text: texto(c.text, 600) ?? '', who: texto(c.who, 80) ?? '', chapter: texto(c.chapter, 40) ?? '', note: texto(c.note, 300) ?? '' };
+  const page = texto(c.page, 12);
+  return { text: texto(c.text, 600) ?? '', who: texto(c.who, 80) ?? '', chapter: texto(c.chapter, 40) ?? '', note: texto(c.note, 300) ?? '', ...(page ? { page } : {}) };
 }
+
+/** Quién, capítulo y página de una cita en un renglón (T393): "Rayuela, cap. 7, p. 40". */
+export const firmaDeCita = (c: Pick<ElementoDeLienzo['content'], 'who' | 'chapter' | 'page'>) => [c.who, c.chapter, c.page ? `p. ${c.page}` : ''].filter(Boolean).join(', ');
 
 /** Los renglones de una lista o un timeline: texto (hasta 120) y, en una lista, si ya se marcó. */
 function renglonesValidos(raw: unknown, conCasilla: boolean): Renglon[] {
@@ -458,9 +476,11 @@ export function aMotor(
               : e.type === 'quote'
                 ? {
                     text: e.content.text ?? '',
-                    who: e.content.who ?? '',
-                    chapter: e.content.chapter ?? '',
+                    // Quién, capítulo y página ya juntos (T393): el motor los escribe en un renglón.
+                    who: firmaDeCita(e.content),
+                    chapter: '',
                     note: e.content.note ?? '',
+                    ...(e.style.look ? { look: e.style.look, fill: e.style.fill ?? TARJETA_DE_CITA } : {}),
                     ...(e.style.color ? { color: e.style.color } : {}),
                     ...(e.style.size ? { size: e.style.size } : {}),
                     ...comun,

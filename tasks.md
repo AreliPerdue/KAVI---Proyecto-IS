@@ -1502,8 +1502,13 @@ Reemplazan L5 (13e). Un recorte es una página 1 : √2 del visor de PDF (decisi
   1400 px y con el panel derecho abierto, Agregar se encoge a una columna de iconos (con "+" para abrirlo). Capas
   (`canvas-layers.tsx`): de arriba abajo, con su nombre, candado si está bloqueada, Subir y Bajar un lugar con su grupo
   (`unaCapa`); en el teléfono, desde "Capas" en la barra. Visto en el demo a 1280, 1600 y 390 px.
-- [ ] T393 Cita: "De" con los libros de la página u otra persona, página opcional y aspecto Normal, Tarjeta o Polaroid.
+- [x] T393 Cita: "De" con los libros de la página u otra persona, página opcional y aspecto Normal, Tarjeta o Polaroid.
   (RF-CC34) Dep: T392
+  **Hecho (3 dic 2026):** la hoja de la cita ofrece en "De" los libros de la página (y el del recorte): tocar uno llena
+  quién la dice con "Autor, Título"; "Otra persona…" deja escribirlo. Capítulo y página (`content.page`) en un renglón;
+  aspecto Normal, Tarjeta (crema por omisión; "Color de la tarjeta" en Estilo, `style.fill`) o Polaroid (marco con cinta;
+  la caja crece para el marco). El motor recibe quién, capítulo y página ya juntos (`firmaDeCita`); un fragmento de
+  texto se pega con su página en ese campo. Igual en el lienzo, al exportar y en las miniaturas. Visto en el demo.
 - [ ] T394 Guías de alineación con imán al mover y al arrastrar; arrastrar del panel a la página en la web, con su
   silueta, y Esc para cancelar. (RF-CC29, RF-CC30) Dep: T391
 - [ ] T395 Barra flotante junto a lo elegido en la web ancha, que sigue a la pieza. (RF-CC31) Dep: T392

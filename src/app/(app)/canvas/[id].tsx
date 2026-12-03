@@ -84,6 +84,8 @@ import {
   FOTOS_DE_POLAROID,
   fotosDePolaroid,
   type LibroEnLienzo,
+  TARJETA_DE_CITA,
+  type AspectoDeCita,
   mover,
   MUESTRA_SIN_COLOR,
   PROPORCION_DE_DATO,
@@ -126,6 +128,8 @@ type PorPegar = {
   asset?: AssetElegible;
   variante?: VarianteDePolaroid;
   cita?: Cita;
+  /** El aspecto de la cita nueva (T393). */
+  aspecto?: AspectoDeCita;
   libro?: string;
   /** Un dato de la biblioteca (T349). */
   dato?: { stat: DatoDeBiblioteca; year: number | null };
@@ -194,7 +198,7 @@ export default function CanvasScreen() {
   const [verCapas, setVerCapas] = useState(false);
   const [conEstiloAbierto, setConEstiloAbierto] = useState(false);
   /** De qué se está eligiendo el color: el fondo, lo elegido o su borde. */
-  const [colorDe, setColorDe] = useState<'fondo' | 'elemento' | 'borde' | 'forma' | null>(null);
+  const [colorDe, setColorDe] = useState<'fondo' | 'elemento' | 'borde' | 'forma' | 'tarjeta' | null>(null);
   const [exportando, setExportando] = useState(false);
   const [renombrando, setRenombrando] = useState<string | null>(null);
   // Módulos (T343): qué hoja está abierta y para qué.
@@ -237,6 +241,11 @@ export default function CanvasScreen() {
     const ids = new Set(claveIdsDeLibros ? claveIdsDeLibros.split('|') : []);
     return (piezas.data ?? []).filter((p) => ids.has(p.id));
   }, [piezas.data, claveIdsDeLibros]);
+  // Para "De" en la cita (T393): los libros de la página y, en un recorte, el suyo.
+  const librosParaCita = useMemo(() => {
+    const ids = new Set([...librosDelRecorte.map((p) => p.id), ...(lienzo.data?.context === 'book' && item ? [item] : [])]);
+    return (piezas.data ?? []).filter((p) => ids.has(p.id)).map((p) => ({ id: p.id, title: p.title, authors: p.authors ?? [] }));
+  }, [librosDelRecorte, piezas.data, lienzo.data?.context, item]);
   const rutas = [...rutasDeImagenes(doc.elements), ...librosDelRecorte.flatMap((p) => (rutaDePortada(p) ? [rutaDePortada(p) as string] : []))];
   const urls = useLibraryImageUrls(rutas);
   const stickers = doc.elements.flatMap((e) => (e.type === 'sticker' && e.content.sticker ? [e.content.sticker] : []));
@@ -328,6 +337,7 @@ export default function CanvasScreen() {
   };
   const soltar = () => {
     setVarios(false);
+    setRecienPuesta(null);
     elegir(null);
   };
 
@@ -473,7 +483,8 @@ export default function CanvasScreen() {
     }
     if (tipo === 'quote' && pendiente.cita) {
       const cita = pendiente.cita;
-      aplicar((d) => agregar(d, { ...base, type: 'quote', w: Math.max(base.w, 0.5), ar: 0.6, content: cita }));
+      const look = pendiente.aspecto && pendiente.aspecto !== 'plain' ? pendiente.aspecto : undefined;
+      aplicar((d) => agregar(d, { ...base, type: 'quote', w: Math.max(base.w, 0.5), ar: look === 'polaroid' ? 0.85 : 0.6, style: look ? { look } : {}, content: cita }));
       elegir(nuevoId);
       return;
     }
@@ -608,7 +619,7 @@ export default function CanvasScreen() {
     if (f.kind === 'text') {
       const deOtro = lienzo.data?.context !== 'book' || f.item_id !== item;
       porPegar.current = {
-        cita: { text: f.text ?? '', who: deOtro ? f.book_title : '', chapter: f.locator.page ? c.fragmentPage(f.locator.page) : '', note: f.note ?? '' },
+        cita: { text: f.text ?? '', who: deOtro ? f.book_title : '', chapter: '', ...(f.locator.page ? { page: String(f.locator.page) } : {}), note: f.note ?? '' },
       };
       ponerHerramienta('quote', 0.6);
       return;
@@ -741,10 +752,11 @@ export default function CanvasScreen() {
     if (de === 'fondo') aplicar((d) => conFondo(d, hex));
     else if (de === 'elemento') aplicar((d) => conEstilo(d, juntos, { color: hex ?? undefined }));
     else if (de === 'forma') setFormaNueva((f) => ({ ...f, color: hex }));
+    else if (de === 'tarjeta') aplicar((d) => conEstilo(d, juntos, { fill: hex ?? undefined }));
     else if (de === 'borde') aplicar((d) => conEstilo(d, juntos, { border: hex ? { width: elegido?.style.border?.width ?? 0.004, color: hex } : undefined }));
   };
   // El fondo sin color es el papel blanco: el selector empieza ahí.
-  const colorActual = colorDe === 'fondo' ? (fondo ?? PAPEL_DE_LIENZO) : colorDe === 'elemento' ? (elegido?.style.color ?? null) : colorDe === 'borde' ? (elegido?.style.border?.color ?? null) : colorDe === 'forma' ? (formaNueva.color ?? FORMA_GRIS) : null;
+  const colorActual = colorDe === 'fondo' ? (fondo ?? PAPEL_DE_LIENZO) : colorDe === 'elemento' ? (elegido?.style.color ?? null) : colorDe === 'borde' ? (elegido?.style.border?.color ?? null) : colorDe === 'forma' ? (formaNueva.color ?? FORMA_GRIS) : colorDe === 'tarjeta' ? (elegido?.style.fill ?? TARJETA_DE_CITA) : null;
 
   const icono = (Icono: typeof Type, color: string = theme.text) => <Icono size={IconSize.action} strokeWidth={IconStroke} color={color} />;
   const sh = c.short;
@@ -921,10 +933,11 @@ export default function CanvasScreen() {
           onCambiar={(estilo) => aplicar((d) => conEstilo(d, juntos, estilo))}
           onColor={() => setColorDe('elemento')}
           onColorDeBorde={() => setColorDe('borde')}
+          onColorDeTarjeta={() => setColorDe('tarjeta')}
         />
         <ColorPickerSheet
           visible={colorDe !== null}
-          titulo={colorDe === 'fondo' ? c.backgroundTitle : colorDe === 'borde' ? c.style.borderColor : colorDe === 'forma' ? c.addPanel.fill : c.style.color}
+          titulo={colorDe === 'fondo' ? c.backgroundTitle : colorDe === 'borde' ? c.style.borderColor : colorDe === 'forma' ? c.addPanel.fill : colorDe === 'tarjeta' ? c.cardColor : c.style.color}
           valor={colorActual}
           ninguno={
             colorDe === 'fondo'
@@ -1072,18 +1085,24 @@ export default function CanvasScreen() {
           visible={citaPara !== null}
           valor={
             citaPara === 'editar' && elegido?.type === 'quote'
-              ? { text: elegido.content.text ?? '', who: elegido.content.who ?? '', chapter: elegido.content.chapter ?? '', note: elegido.content.note ?? '' }
+              ? { text: elegido.content.text ?? '', who: elegido.content.who ?? '', chapter: elegido.content.chapter ?? '', page: elegido.content.page ?? '', note: elegido.content.note ?? '' }
               : null
           }
+          aspecto={citaPara === 'editar' && elegido?.type === 'quote' ? (elegido.style.look ?? 'plain') : 'plain'}
+          libros={librosParaCita}
           onClose={() => setCitaPara(null)}
-          onGuardar={(cita) => {
+          onGuardar={(cita, aspecto) => {
             const para = citaPara;
             setCitaPara(null);
             if (para === 'editar' && elegido?.type === 'quote') {
-              aplicar((d) => cambiar(d, elegido.id, { content: cita }));
+              const look = aspecto === 'plain' ? undefined : aspecto;
+              // Al pasar a polaroid crece hacia abajo para el marco; al volver, regresa (T393).
+              const antes = elegido.style.look === 'polaroid';
+              const ar = look === 'polaroid' && !antes ? { ar: elegido.ar + 0.25 } : look !== 'polaroid' && antes ? { ar: Math.max(0.3, elegido.ar - 0.25) } : {};
+              aplicar((d) => cambiar(d, elegido.id, { ...ar, style: { look }, content: { ...cita, page: cita.page ?? '' } }));
               return;
             }
-            porPegar.current = { cita };
+            porPegar.current = { cita, aspecto };
             ponerHerramienta('quote', 0.6);
           }}
         />

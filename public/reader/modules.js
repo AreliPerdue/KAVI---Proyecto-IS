@@ -177,13 +177,29 @@ function pelicula(el, a, c, srcs) {
   el.append(tira);
 }
 
+/** Lo de afuera de una cita según su aspecto (T393): la tarjeta, o el marco de polaroid con su cinta y la tarjeta adentro. */
+export const MARCO_DE_CITA = { card: { lados: 0, abajo: 0 }, polaroid: { lados: 5, abajo: 13 } };
+
 function quote(el, a) {
   const c = a.content ?? {};
-  const color = esColor(c.color) ? c.color : TINTA;
+  const aspecto = MARCO_DE_CITA[c.look] ? c.look : null;
+  const fondo = aspecto ? (esColor(c.fill) ? c.fill : '#EFE6D2') : null;
+  // Sobre una tarjeta oscura y sin color elegido, la letra va clara.
+  const color = esColor(c.color) ? c.color : fondo && claroSobre(fondo) ? '#F7F5EF' : TINTA;
   const escala = Number.isFinite(c.size) ? Math.min(3, Math.max(0.5, c.size)) : 1;
   el.setAttribute('role', 'note');
   el.setAttribute('aria-label', c.text ? `Cita: ${c.text}${c.who ? `, de ${c.who}` : ''}` : 'Cita');
-  const cuerpo = caja({ position: 'absolute', inset: '0', padding: '5cqw 6cqw', display: 'flex', flexDirection: 'column', gap: '2.5cqw', color, overflow: 'hidden' });
+  const m = aspecto ? MARCO_DE_CITA[aspecto] : { lados: 0, abajo: 0 };
+  if (aspecto === 'polaroid') {
+    el.append(caja({ position: 'absolute', inset: '0', background: MARCO_POLAROID, boxShadow: '0 0.6cqw 1.6cqw rgb(0 0 0 / 0.18)' }));
+  }
+  if (fondo) {
+    el.append(caja({ position: 'absolute', top: `${m.lados}cqw`, left: `${m.lados}cqw`, right: `${m.lados}cqw`, bottom: `${m.abajo}cqw`, background: fondo, borderRadius: aspecto === 'card' ? '2.5cqw' : '0' }));
+  }
+  if (aspecto === 'polaroid') {
+    el.append(caja({ position: 'absolute', top: '-3.5cqw', left: '34cqw', width: '32cqw', height: '8cqw', background: 'rgba(214,210,200,0.85)', rotate: '-3deg' }));
+  }
+  const cuerpo = caja({ position: 'absolute', top: `${m.lados}cqw`, left: `${m.lados}cqw`, right: `${m.lados}cqw`, bottom: `${m.abajo}cqw`, padding: '5cqw 6cqw', display: 'flex', flexDirection: 'column', gap: '2.5cqw', color, overflow: 'hidden' });
   const comillas = caja({ font: `700 ${22 * escala}cqw/0.6 ${SERIFA}`, height: `${11 * escala}cqw`, opacity: '0.85' });
   comillas.textContent = '“';
   const cita = caja({ font: `italic ${7.5 * escala}cqw/1.35 ${SERIFA}`, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' });

@@ -436,7 +436,8 @@ describe('C3: polaroid, cita, calificación y libro (T343)', () => {
     expect(screen.getByDisplayValue('Andábamos sin buscarnos')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText(C.quoteChapter), '7');
     await fireEvent.press(screen.getByRole('button', { name: C.save }));
-    expect(ultimas()[0].content.chapter).toBe('7');
+    // Quién y capítulo van juntos al motor, en un renglón (T393).
+    expect(ultimas()[0].content.who).toMatch(/, 7$/);
   });
 
   it('calificación: al pegarla se abre su hoja; sube de medio en medio y se pasa a número', async () => {
@@ -628,7 +629,7 @@ describe('dato, muestra y fragmentos (T349)', () => {
     await agregar(C.fragment);
     await fireEvent.press(screen.getByRole('button', { name: /Andábamos sin buscarnos/ }));
     await tocarPagina();
-    expect(ultimas()[0]).toMatchObject({ kind: 'quote', content: { text: 'Andábamos sin buscarnos', chapter: C.fragmentPage(12), who: '' } });
+    expect(ultimas()[0]).toMatchObject({ kind: 'quote', content: { text: 'Andábamos sin buscarnos', who: 'p. 12' } });
   });
 
   it('un fragmento de imagen se copia al recorte', async () => {
@@ -897,4 +898,32 @@ describe('Capas (T392)', () => {
     expect(ultimas().at(-1)?.kind).toBe('shape');
     expect(screen.getByRole('button', { name: C.layers.up })).toBeDisabled();
   });
+});
+
+it('cita (T393): "De" toma el libro de la página, lleva página y va sobre una tarjeta; se cambia a polaroid', async () => {
+  await montar();
+  await agregar(C.book);
+  await fireEvent.press(screen.getByRole('button', { name: /^Rayuela/ }));
+  await tocarPagina();
+  await fireEvent.press(screen.getByRole('button', { name: es.library.annotations.done }));
+  await agregar(C.quote);
+  await fireEvent.changeText(screen.getByLabelText(C.quoteText), 'Andábamos sin buscarnos');
+  await fireEvent.press(screen.getByRole('button', { name: 'Rayuela' }));
+  expect(screen.getByDisplayValue('Julio Cortázar, Rayuela')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText(C.quotePage), '40');
+  await fireEvent.press(screen.getByRole('radio', { name: C.quoteLooks.card }));
+  await fireEvent.press(screen.getByRole('button', { name: C.save }));
+  await tocarPagina(0.3, 0.5);
+  const cita = ultimas().find((x) => x.kind === 'quote');
+  expect(cita?.content).toMatchObject({ text: 'Andábamos sin buscarnos', who: 'Julio Cortázar, Rayuela, p. 40', look: 'card', fill: '#EFE6D2' });
+  await fireEvent.press(screen.getByRole('button', { name: C.quoteEdit }));
+  await fireEvent.press(screen.getByRole('radio', { name: C.quoteLooks.polaroid }));
+  await fireEvent.press(screen.getByRole('button', { name: C.save }));
+  expect(ultimas().find((x) => x.kind === 'quote')?.content.look).toBe('polaroid');
+  // "Otra persona…" deja escribir quién la dice.
+  await fireEvent.press(screen.getByRole('button', { name: C.quoteEdit }));
+  await fireEvent.press(screen.getByRole('button', { name: C.quoteSomeoneElse }));
+  await fireEvent.changeText(screen.getByLabelText(C.quoteWho), 'La Maga');
+  await fireEvent.press(screen.getByRole('button', { name: C.save }));
+  expect(ultimas().find((x) => x.kind === 'quote')?.content.who).toBe('La Maga, p. 40');
 });

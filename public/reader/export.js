@@ -4,7 +4,7 @@
  * guardada como PNG. Se dibuja a mano (y no copiando la página) para que salga igual en la web y en el teléfono.
  */
 import { fuenteDeSticker } from './annotations.js';
-import { CARA, CARITAS, fuenteDeAsset, MARCO_POLAROID, medidasDePelicula, PELICULA, SIMBOLOS, SIN_FOTO } from './modules.js';
+import { CARA, CARITAS, fuenteDeAsset, MARCO_DE_CITA, MARCO_POLAROID, medidasDePelicula, PELICULA, SIMBOLOS, SIN_FOTO } from './modules.js';
 import { familiaDeLienzo, letrasListas } from './canvas-fonts.js';
 
 /** Las formas en una caja de 100 × 100, como trazos (las mismas que pinta `annotations.js`). */
@@ -149,10 +149,35 @@ const MODULOS_DE_EXPORTACION = {
   quote(ctx, c, w, h) {
     const u = w / 100;
     const s = Number.isFinite(c.size) ? Math.min(3, Math.max(0.5, c.size)) : 1;
+    // Su aspecto (T393): la tarjeta, o el marco de polaroid con su cinta; el texto va adentro.
+    const aspecto = MARCO_DE_CITA[c.look] ? c.look : null;
+    const fondo = aspecto ? (esColor(c.fill) ? c.fill : '#EFE6D2') : null;
+    const m = aspecto ? MARCO_DE_CITA[aspecto] : { lados: 0, abajo: 0 };
+    if (aspecto === 'polaroid') {
+      ctx.fillStyle = MARCO_POLAROID;
+      ctx.fillRect(0, 0, w, h);
+    }
+    if (fondo) {
+      ctx.fillStyle = fondo;
+      ctx.beginPath();
+      ctx.roundRect(m.lados * u, m.lados * u, w - 2 * m.lados * u, h - (m.lados + m.abajo) * u, aspecto === 'card' ? 2.5 * u : 0);
+      ctx.fill();
+    }
+    if (aspecto === 'polaroid') {
+      ctx.save();
+      ctx.translate(50 * u, 0.5 * u);
+      ctx.rotate((-3 * Math.PI) / 180);
+      ctx.fillStyle = 'rgba(214,210,200,0.85)';
+      ctx.fillRect(-16 * u, -4 * u, 32 * u, 8 * u);
+      ctx.restore();
+    }
+    ctx.translate(m.lados * u, m.lados * u);
+    h -= (m.lados + m.abajo) * u;
+    w -= 2 * m.lados * u;
     ctx.beginPath();
     ctx.rect(0, 0, w, h);
     ctx.clip();
-    ctx.fillStyle = esColor(c.color) ? c.color : '#1A1A1A';
+    ctx.fillStyle = esColor(c.color) ? c.color : fondo && claroSobre(fondo) ? '#F7F5EF' : '#1A1A1A';
     ctx.textBaseline = 'top';
     const [px, ancho] = [6 * u, w - 12 * u];
     let y = 5 * u;
