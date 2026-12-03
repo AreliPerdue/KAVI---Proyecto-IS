@@ -1128,6 +1128,7 @@ export const library: Dictionary['library'] = {
       locked: 'locked',
       background: 'Page background',
     },
+    floatingBar: 'Actions for the selection',
     // What each toolbar icon says underneath (T391).
     short: {
       style: 'Style',

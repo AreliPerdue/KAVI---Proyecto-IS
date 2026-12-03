@@ -196,6 +196,9 @@ export default function CanvasScreen() {
   const [panelExpandido, setPanelExpandido] = useState(false);
   // Capas (T392): en la web ancha, en el panel derecho; en el teléfono, en una hoja.
   const [verCapas, setVerCapas] = useState(false);
+  // Dónde se ve lo elegido (T395), para su barra flotante en la web ancha, y el ancho del lienzo para que no se salga.
+  const [cajaElegida, setCajaElegida] = useState<{ id: string; x: number; y: number; w: number; h: number } | null>(null);
+  const [anchoDeLienzo, setAnchoDeLienzo] = useState(0);
   const [conEstiloAbierto, setConEstiloAbierto] = useState(false);
   /** De qué se está eligiendo el color: el fondo, lo elegido o su borde. */
   const [colorDe, setColorDe] = useState<'fondo' | 'elemento' | 'borde' | 'forma' | 'tarjeta' | null>(null);
@@ -625,6 +628,9 @@ export default function CanvasScreen() {
       case 'exported':
         void compartir(m);
         return;
+      case 'bounds':
+        setCajaElegida(m.id ? { id: m.id, ...m.rect } : null);
+        return;
       default:
         return;
     }
@@ -852,6 +858,39 @@ export default function CanvasScreen() {
   const derecha = ancho && ((hayHoja && !paraAgregar) || !!elegido || verCapas);
   // Si no caben los dos paneles, el de agregar se encoge a una columna de iconos.
   const encoger = derecha && !paraAgregar && anchoDeVentana < 1400 && !panelExpandido;
+  // La acción propia de lo elegido, la primera de su barra flotante (T395).
+  const principal: { label: string; caption: string; Icono: typeof Type } | null = !elegido
+    ? null
+    : elegido.type === 'polaroid'
+      ? { label: c.photo, caption: sh.photo, Icono: Camera }
+      : elegido.type === 'textbox'
+        ? { label: a.write, caption: sh.write, Icono: Pencil }
+        : elegido.type === 'quote'
+          ? { label: c.quoteEdit, caption: sh.edit, Icono: Pencil }
+          : elegido.type === 'rating'
+            ? { label: c.ratingEdit, caption: sh.rating, Icono: Star }
+            : elegido.type === 'book' && elegido.content.itemId
+              ? { label: c.openBook, caption: sh.open, Icono: BookOpen }
+              : MODULOS_MAS.includes(elegido.type)
+                ? { label: c.more.edit, caption: sh.edit, Icono: Pencil }
+                : elegido.type === 'stat'
+                  ? { label: c.stats.change, caption: sh.change, Icono: ChartNoAxesColumn }
+                  : elegido.type === 'swatch'
+                    ? { label: c.swatchRename, caption: sh.name, Icono: Type }
+                    : { label: c.style.open, caption: sh.style, Icono: Palette };
+  const hacerPrincipal = () => {
+    const e = elegido;
+    if (!e) return;
+    if (e.type === 'polaroid') pedirFoto(e);
+    else if (e.type === 'textbox') motor.current?.send({ type: 'write', id: e.id });
+    else if (e.type === 'quote') setCitaPara('editar');
+    else if (e.type === 'rating') setCalificando(true);
+    else if (e.type === 'book' && e.content.itemId) router.push({ pathname: '/(app)/book/[id]', params: { id: e.content.itemId } });
+    else if (MODULOS_MAS.includes(e.type)) setMasPara({ tipo: e.type as ModuloMas, modo: 'editar' });
+    else if (e.type === 'stat') setDatoPara('cambiar');
+    else if (e.type === 'swatch') setNombreDeMuestra({ id: e.id, texto: e.content.text ?? '' });
+    else setConEstiloAbierto(true);
+  };
   const capas = (
     <CanvasLayers
       elementos={doc.elements}
@@ -1273,8 +1312,47 @@ export default function CanvasScreen() {
           </View>
         ) : null}
         <View style={styles.flex}>
-          <View ref={lienzoRef} style={styles.lienzo}>
+          <View ref={lienzoRef} style={styles.lienzo} onLayout={(e) => setAnchoDeLienzo(e.nativeEvent.layout.width)}>
             <ReaderEngine ref={motor} onMessage={alMensaje} />
+            {ancho && elegido && cajaElegida?.id === elegido.id && !varios && !elegido.locked && !aviso ? (
+              // Lo más usado junto a lo elegido (RF-CC31; T395): arriba de la pieza o, si no cabe, abajo.
+              <View
+                style={[
+                  styles.flotante,
+                  {
+                    // Encima del asa de girar (que sale arriba de la pieza) para no taparla.
+                    top: cajaElegida.y > 104 ? cajaElegida.y - 100 : cajaElegida.y + cajaElegida.h + 16,
+                    left: Math.min(Math.max(cajaElegida.x + cajaElegida.w / 2, 170), Math.max(170, anchoDeLienzo - 170)),
+                    backgroundColor: theme.surface,
+                    borderColor: theme.border,
+                  },
+                ]}
+                accessibilityLabel={c.floatingBar}>
+                {principal ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={principal.label}
+                    onPress={hacerPrincipal}
+                    style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.flotantePrincipal, pressed || hovered ? { backgroundColor: theme.surfaceAlt } : null]}>
+                    {icono(principal.Icono)}
+                    <AppText variant="label">{principal.caption}</AppText>
+                  </Pressable>
+                ) : null}
+                <IconButton label={c.duplicate} onPress={acciones.duplicar}>
+                  {icono(Copy)}
+                </IconButton>
+                <IconButton label={a.toFront} onPress={acciones.alFrente}>
+                  {icono(BringToFront)}
+                </IconButton>
+                <IconButton label={a.toBack} onPress={acciones.atras}>
+                  {icono(SendToBack)}
+                </IconButton>
+                <View style={[styles.separadorFlotante, { backgroundColor: theme.border }]} />
+                <IconButton label={a.remove} onPress={acciones.quitar}>
+                  {icono(Trash2, theme.danger)}
+                </IconButton>
+              </View>
+            ) : null}
             {!abierto ? (
               <View style={[styles.cubre, { backgroundColor: theme.background }]}>
                 <LoadingState label={c.loading} />
@@ -1451,6 +1529,20 @@ const styles = StyleSheet.create({
   panelRelleno: { padding: Spacing.lg, gap: Spacing.md },
   panelDerecho: { width: 340, borderLeftWidth: StyleSheet.hairlineWidth },
   riel: { width: 64, borderRightWidth: StyleSheet.hairlineWidth },
+  flotante: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    padding: Spacing.xs,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 999,
+    borderCurve: 'continuous',
+    boxShadow: '0 4px 16px rgba(22,23,26,0.18)',
+    transform: [{ translateX: '-50%' }],
+  },
+  flotantePrincipal: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, minHeight: 44, paddingHorizontal: Spacing.md, borderRadius: 999, borderCurve: 'continuous' },
+  separadorFlotante: { width: StyleSheet.hairlineWidth, height: 24, marginHorizontal: Spacing.xs },
   arrastre: { position: 'absolute', paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, borderRadius: 999, borderCurve: 'continuous', boxShadow: '0 4px 16px rgba(22,23,26,0.18)' },
   encabezadoDePanel: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   lienzo: { flex: 1 },

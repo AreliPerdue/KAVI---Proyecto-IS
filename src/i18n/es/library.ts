@@ -1178,6 +1178,7 @@ export const library = {
       locked: 'bloqueada',
       background: 'Fondo de la página',
     },
+    floatingBar: 'Acciones de lo elegido',
     // Lo que dice bajo cada icono de la barra (T391).
     short: {
       style: 'Estilo',

@@ -1525,7 +1525,17 @@ Reemplazan L5 (13e). Un recorte es una página 1 : √2 del visor de PDF (decisi
   muestra, variantes de polaroid y de forma, papeles) se arrastran del panel: la etiqueta sigue al puntero y sobre la
   página el motor dibuja su silueta del tamaño con que se pegará, con sus guías (`dragOver`); al soltar se pega ahí
   (`placeAt` con punto); fuera de la página o con Esc, nada. Visto en el demo a 1600 px.
-- [ ] T395 Barra flotante junto a lo elegido en la web ancha, que sigue a la pieza. (RF-CC31) Dep: T392
+- [x] T395 Barra flotante junto a lo elegido en la web ancha, que sigue a la pieza. (RF-CC31) Dep: T392
+  **Hecho (3 dic 2026):** el motor avisa dónde se ve lo elegido (`bounds`, una vez por cuadro: al elegir, soltar,
+  repintar, desplazar, acercar o cambiar el tamaño de la ventana; mientras se arrastra, `null`). En la web ancha, encima
+  de la pieza (arriba de su asa de girar; si no cabe, abajo) va una barra con su acción propia (Foto, Escribir, Editar,
+  Calificar, Abrir, Cambiar, Nombre o Estilo), Duplicar, Adelante, Atrás y Quitar; no sale con varios elegidos, con lo
+  bloqueado ni con una herramienta puesta. Visto en el demo a 1600 px.
+
+  **Cierre de LK2 (3 dic 2026):** los seis mockups de Areli quedaron así: panel Agregar (1), variantes con arrastre y
+  guías (2), columna de iconos, Capas y barra flotante (3), Formas con relleno o contorno (4), la cita con "De" y su
+  aspecto en el panel derecho (5) y Estilo a la derecha con la barra de abajo con nombres (6). Adaptado: selección y guías
+  en tinta (no azul ni rosa), sin "rueda para girar" (se gira con su asa) y, en el teléfono, todo en hojas.
 
 ### L5 · Creaciones y plantillas por capas — reemplazada por LK (14 oct 2026)
 - [-] T296 Sistema de plantillas por capas: formato JSON + SVG, render, cambios guardados como diferencias.

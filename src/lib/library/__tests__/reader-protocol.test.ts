@@ -220,3 +220,10 @@ describe('leerMensaje · lienzo creativo (T351)', () => {
     expect(leerMensaje(JSON.stringify({ type: 'moves', items: [] }))).toBeNull();
   });
 });
+
+it('dónde se ve lo elegido del lienzo (T395): con su caja, o null; lo que no tiene forma se ignora', () => {
+  expect(leerMensaje(JSON.stringify({ type: 'bounds', id: 'e1', rect: { x: 10, y: 20, w: 100, h: 80 } }))).toEqual({ type: 'bounds', id: 'e1', rect: { x: 10, y: 20, w: 100, h: 80 } });
+  expect(leerMensaje(JSON.stringify({ type: 'bounds', id: null }))).toEqual({ type: 'bounds', id: null });
+  expect(leerMensaje(JSON.stringify({ type: 'bounds', id: 'e1', rect: { x: 'a', y: 2, w: 3, h: 4 } }))).toBeNull();
+  expect(leerMensaje(JSON.stringify({ type: 'bounds', id: 'e1' }))).toBeNull();
+});

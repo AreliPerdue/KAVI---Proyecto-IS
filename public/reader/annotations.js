@@ -762,7 +762,32 @@ export function crearCapa(ctx, enviar) {
     ademas = new Set(id ? tambien.filter((x) => typeof x === 'string' && x !== id) : []);
     remarcar();
     if (avisar) enviar({ type: 'select', id });
+    avisarCaja();
   }
+
+  /**
+   * En el lienzo, dónde se ve lo elegido (13h, RF-CC31; T395): la app pone junto a él su barra flotante. Se avisa una
+   * vez por cuadro, al elegir, al soltar, al repintar, al desplazar y al acercar; mientras se arrastra, se esconde.
+   */
+  let cajaPedida = false;
+  let ultimaCaja = '';
+  function avisarCaja() {
+    if (!enLienzo || cajaPedida) return;
+    cajaPedida = true;
+    requestAnimationFrame(() => {
+      cajaPedida = false;
+      const el = seleccion && !arrastre?.movido ? elDe(seleccion) : null;
+      const r = el?.getBoundingClientRect();
+      const visible = r && r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+      const caja = visible ? { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) } : null;
+      const clave = JSON.stringify([seleccion, caja]);
+      if (clave === ultimaCaja) return;
+      ultimaCaja = clave;
+      enviar(caja ? { type: 'bounds', id: seleccion, rect: caja } : { type: 'bounds', id: null });
+    });
+  }
+  addEventListener('scroll', avisarCaja, { capture: true, passive: true });
+  addEventListener('resize', avisarCaja);
 
   // ─── Tocar y arrastrar ───────────────────────────────────────────────────────
 
@@ -853,7 +878,10 @@ export function crearCapa(ctx, enviar) {
       if (!arrastre.movido && Math.hypot(dx, dy) < 6) return;
       // Lo bloqueado no se mueve sin querer (RF-BH16).
       if (a.locked) return;
-      arrastre.movido = true;
+      if (!arrastre.movido) {
+        arrastre.movido = true;
+        avisarCaja();
+      }
       let [ax, ay] = [dx, dy];
       // Guías de alineación con imán (13h, RF-CC30; T394): la orilla o el centro se pega al de la página o de otra pieza.
       const pagina = arrastre.caja0 ? el.closest('.pagina') : null;
@@ -876,6 +904,7 @@ export function crearCapa(ctx, enviar) {
       const { movido, companeros = [] } = arrastre;
       arrastre = null;
       quitarGuias();
+      avisarCaja();
       if (cancelado) {
         el.style.translate = '';
         for (const c of companeros) c.el.style.translate = '';
@@ -2069,6 +2098,7 @@ export function crearCapa(ctx, enviar) {
     // Lo elegido junto o en grupo (T351) se vuelve a marcar con la lista nueva.
     if (ademas.size || delGrupo(lista.find((x) => x.id === seleccion)).length) remarcar();
     if (porEditar) editar(porEditar);
+    avisarCaja();
   }
 
   /**
@@ -2103,6 +2133,7 @@ export function crearCapa(ctx, enviar) {
     },
     pegarEn,
     arrastrarEn,
+    avisarCaja,
     /** `tambien`: lo que va elegido junto (lienzo creativo, para agrupar; T351). */
     elegir: (id, tambien) => elegir(typeof id === 'string' ? id : null, false, Array.isArray(tambien) ? tambien : []),
     destello,

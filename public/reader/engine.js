@@ -60,6 +60,8 @@ function enviar(mensaje) {
     alMoverseElLibro();
     marcarPresencia();
   }
+  // Al acercar, lo elegido del lienzo se ve en otro lugar: su barra flotante lo sigue (T395).
+  if (mensaje.type === 'zoom') anotaciones?.avisarCaja();
   const texto = JSON.stringify(mensaje);
   if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(texto);
   else if (window.parent !== window) window.parent.postMessage({ kaviReader: texto }, location.origin);

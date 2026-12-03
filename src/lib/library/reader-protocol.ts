@@ -292,6 +292,9 @@ export type MensajeDelMotor =
   | { type: 'text'; id: string; text: string }
   /** Se giró una imagen (grados, 0 – 359). */
   | { type: 'rotate'; id: string; rot: number }
+  /** En el lienzo, dónde se ve lo elegido en px de la ventana del motor (T395); `null`, que no se ve o se arrastra. */
+  | { type: 'bounds'; id: string; rect: { x: number; y: number; w: number; h: number } }
+  | { type: 'bounds'; id: null }
   /** Texto seleccionado (RF-BH7): qué dice y dónde está. Vacío, se soltó la selección. */
   | { type: 'selection'; text: string; locator: LibraryLocator | null }
   /** Cuánto está acercado el PDF o el libro real (1 = la página entera). */
@@ -400,6 +403,13 @@ export function leerMensaje(crudo: unknown): MensajeDelMotor | null {
       return esId(m.id) && typeof m.text === 'string' ? { type: 'text', id: m.id, text: m.text.slice(0, 1000) } : null;
     case 'rotate':
       return esId(m.id) && numero(m.rot) ? { type: 'rotate', id: m.id, rot: ((Math.round(m.rot) % 360) + 360) % 360 } : null;
+    case 'bounds': {
+      if (m.id === null) return { type: 'bounds', id: null };
+      const r = m.rect as Record<string, unknown> | undefined;
+      return esId(m.id) && r && numero(r.x) && numero(r.y) && numero(r.w) && numero(r.h) && r.w >= 0 && r.h >= 0
+        ? { type: 'bounds', id: m.id, rect: { x: r.x, y: r.y, w: r.w, h: r.h } }
+        : null;
+    }
     case 'zoom':
       return numero(m.level) ? { type: 'zoom', level: Math.min(4, Math.max(1, m.level)) } : null;
     case 'textSize':
