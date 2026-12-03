@@ -1795,9 +1795,10 @@ export function crearCapa(ctx, enviar) {
 
   /**
    * La pestañita de un separador en el borde elegido de su página, a su altura (0 – 1 a lo largo del borde),
-   * con su color y su palabra. Tocarla lo elige (la app abre su hoja). En el libro real solo se ve.
+   * con su color y su palabra. Tocarla lo elige (la app abre su hoja). En el libro real solo se ve. `dentro`: entera
+   * por dentro de la página, pegada a la orilla, cuando lo que sale no se vería.
    */
-  function pestana(a, { enLibro = false } = {}) {
+  function pestana(a, { enLibro = false, dentro = enLibro } = {}) {
     const borde = BORDES.includes(a.content?.edge) ? a.content.edge : 'right';
     const pos = Number.isFinite(a.content?.pos) ? entre(a.content.pos, 0, 1) : 0.1;
     const color = colorDe(a);
@@ -1812,8 +1813,8 @@ export function crearCapa(ctx, enviar) {
     const lateral = borde === 'left' || borde === 'right';
     // En el libro real la hoja recorta lo que sale de ella: ahí la pestaña va entera por dentro, pegada a la orilla, y
     // no media pestaña encima del texto (reporte de Areli del 3 dic 2026).
-    const fuera = `calc(100% - ${enLibro ? PESTANA.ancho : PESTANA.dentro}px)`;
-    const radio = (afuera) => (enLibro ? afuera.split(' ').map((r) => (r === '0' ? '6px' : '0')).join(' ') : afuera);
+    const fuera = `calc(100% - ${dentro ? PESTANA.ancho : PESTANA.dentro}px)`;
+    const radio = (afuera) => (dentro ? afuera.split(' ').map((r) => (r === '0' ? '6px' : '0')).join(' ') : afuera);
     const a_lo_largo = `calc(${pos} * (100% - ${PESTANA.largo}px))`;
     Object.assign(el.style, {
       position: 'absolute',
@@ -1870,10 +1871,25 @@ export function crearCapa(ctx, enviar) {
     pintarSubrayadosPdf(n, div);
     const enPaginaN = encima().filter((a) => a.locator.page === n);
     const susSeparadores = separadores().filter((a) => a.locator.page === n);
-    if (!enPaginaN.length && !susSeparadores.length) return;
+    // En scroll y de lado, las pestañas van en el marco: la página se recorta (T326) y las cortaría a la mitad (T397).
+    const marco = enLibro ? null : div.parentElement?.closest('.marco-pagina');
+    marco?.querySelector(':scope > .capa-separadores')?.remove();
+    if (marco && susSeparadores.length) {
+      const pestanas = document.createElement('div');
+      pestanas.className = 'capa-separadores';
+      Object.assign(pestanas.style, { position: 'absolute', inset: '0', pointerEvents: 'none', zIndex: '3' });
+      // Si la página llena el ancho (el teléfono), lo que sale se iría de la pantalla: ahí va entera por dentro.
+      const r = marco.getBoundingClientRect();
+      const v = (marco.closest('.hoja') ?? document.documentElement).getBoundingClientRect();
+      const sale = PESTANA.ancho - PESTANA.dentro;
+      const cabe = { right: v.right - r.right >= sale, left: r.left - v.left >= sale };
+      for (const a of susSeparadores) pestanas.append(pestana(a, { dentro: cabe[a.content?.edge ?? 'right'] === false }));
+      marco.append(pestanas);
+    }
+    if (!enPaginaN.length && !(susSeparadores.length && !marco)) return;
     const capa = document.createElement('div');
     capa.className = 'capa-anotaciones';
-    for (const a of susSeparadores) capa.append(pestana(a, { enLibro }));
+    if (!marco) for (const a of susSeparadores) capa.append(pestana(a, { enLibro }));
     for (const a of enPaginaN) {
       const el = deEncima(a, { ancho: `${a.locator.w * 100}%`, enLibro });
       el.style.left = `${a.locator.x * 100}%`;

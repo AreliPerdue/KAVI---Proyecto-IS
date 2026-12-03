@@ -81,11 +81,11 @@
       }
       /*
        * El marco de cada página del PDF (T326): deja ver lo que queda del recorte o la mitad de una doble página. La
-       * página va entera adentro, corrida, así lo anotado sigue en sus coordenadas.
+       * página va entera adentro, corrida, así lo anotado sigue en sus coordenadas. El recorte lo hace la página con su
+       * `clip-path`, no el marco: así la pestaña de un separador sale del borde entera (T397).
        */
       .marco-pagina {
         position: relative;
-        overflow: hidden;
         margin: 0 auto 12px;
         background: var(--papel);
         box-shadow: 0 2px 10px rgb(0 0 0 / 0.35);

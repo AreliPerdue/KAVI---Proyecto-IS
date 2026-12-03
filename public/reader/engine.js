@@ -446,8 +446,14 @@ function acomodarEnMarco(div, base, c) {
   div.style.left = `${-Math.round(c.l * ancho)}px`;
   div.style.top = `${-Math.round(c.t * alto)}px`;
   const marco = div.parentElement;
-  marco.style.width = `${Math.round(ancho * (1 - c.l - c.r))}px`;
-  marco.style.height = `${Math.round(alto * (1 - c.t - c.b))}px`;
+  const w = Math.round(ancho * (1 - c.l - c.r));
+  const h = Math.round(alto * (1 - c.t - c.b));
+  marco.style.width = `${w}px`;
+  marco.style.height = `${h}px`;
+  // Lo que queda fuera del marco no se ve (ni se toca): la página se recorta a sí misma y el marco deja salir las pestañas.
+  const l = Math.round(c.l * ancho);
+  const t = Math.round(c.t * alto);
+  div.style.clipPath = `inset(${t}px ${Math.round(ancho) - l - w}px ${Math.round(alto) - t - h}px ${l}px)`;
   return escala;
 }
 
@@ -735,6 +741,7 @@ function despintar(n) {
   estado.tarea?.cancel();
   pdf.renderizadas.delete(n);
   pdf.paginas[n - 1].replaceChildren();
+  pdf.paginas[n - 1].parentElement?.querySelector(':scope > .capa-separadores')?.remove();
 }
 
 // ─── Leer acercado por pantallas (T340) ─────────────────────────────────────────

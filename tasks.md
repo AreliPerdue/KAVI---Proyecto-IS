@@ -944,6 +944,14 @@ Plan y decisiones en `docs/gym/AUDITORIA.md`. Cada fase cierra con typecheck, li
   renglón con 20 px de margen (`columnaDe`, sin salirse del área); en el libro real va entera por dentro, pegada a la
   orilla, con las esquinas redondas hacia adentro, y el EPUB la pinta en la hoja donde cae su renglón; el canto deja
   media pestaña de margen arriba y abajo. Visto en el demo con un EPUB a 1950 y 390 px. (RF-BH15) Dep: T290
+- [x] T397 **Separadores en PDF: la pestaña seguía cortada y las del canto se encimaban** (3 dic 2026, segunda captura
+  de Areli, un PDF en páginas de lado). T396 se vio solo con un EPUB: en el PDF, desde el recorte (T326) cada página va
+  en un marco que recorta lo que sale, y la pestaña quedaba a la mitad. Y en el canto, dos separadores cercanos (p. 5 y
+  p. 7 de 348) caían en el mismo lugar y se veían como uno. Arreglo: el recorte lo hace la página misma (`clip-path`
+  en `acomodarEnMarco`) y las pestañas van en una capa del marco, así salen enteras del borde de lo que se ve; si la
+  página llena el ancho (teléfono), van enteras por dentro. En el canto, `repartirEnCanto` deja 32 px entre centros y
+  reparte hacia abajo (o hacia arriba al final del libro). Visto en el demo con un PDF a 1280 y 390 px en las tres
+  formas de leer; prueba en `bookmark-rail.test.tsx`. (RF-BH15) Dep: T396, T326
 
 ## Fase L — KAVI Library (spec 13, aprobada el 12 oct 2026)
 Se diseña y desarrolla **aparte**: el módulo vive oculto (fuera de Más y de la barra) hasta la etapa L7.

@@ -1105,3 +1105,5 @@ Visto en el demo web a 1280 y 390 px.
   cancela. Las guías al mover una pieza no estorban al acomodar algo a ojo (el imán es de 6 px).
 - [ ] (manual, teléfono, con una app nueva) Las guías al mover con el dedo.
 - [ ] (manual) Separadores (T396): un PDF y un EPUB reales en las tres formas de leer, con la pestaña en cada borde.
+- [ ] (manual) Separadores en PDF (T397): un PDF con recorte puesto y una doble página partida: la pestaña sale entera del
+  borde de lo que se ve y lo recortado sigue sin verse; con zoom, igual. Varios separadores juntos no se enciman en el canto.
