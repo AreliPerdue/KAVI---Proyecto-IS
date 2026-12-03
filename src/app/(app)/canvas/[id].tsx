@@ -4,50 +4,41 @@ import {
   BringToFront,
   Camera,
   ArrowDownUp,
-  CalendarDays,
   ChartNoAxesColumn,
   Check,
   ChevronLeft,
   Copy,
   Frame,
-  GitCommitVertical,
   Group,
-  Layers,
-  ListChecks,
   LayoutTemplate,
   LibraryBig,
   ImagePlus,
   Lock,
   LockOpen,
-  Music,
   PaintBucket,
   Palette,
   Pencil,
   Plus,
   Redo2,
   RotateCw,
-  Scissors,
   SendToBack,
-  Shapes,
   Share,
-  Smile,
   SquareDashedMousePointer,
   Star,
   Stamp,
-  Sticker,
-  SwatchBook,
   Trash2,
   Type,
   Undo2,
-  Quote as IconoCita,
   Ungroup,
   X,
 } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type AssetElegible, AssetSheet } from '@/components/library/asset-sheet';
+import { CanvasAddPanel, type FormaNueva, nombreDePieza } from '@/components/library/canvas-add-panel';
+import { ToolButton } from '@/components/library/canvas-tool-button';
 import { BookList } from '@/components/library/book-list';
 import { type Cita, PolaroidSheet, QuoteSheet, RatingSheet } from '@/components/library/canvas-module-sheets';
 import { CanvasStyleSheet } from '@/components/library/canvas-style-sheet';
@@ -58,6 +49,7 @@ import { FragmentSheet } from '@/components/library/fragment-sheet';
 import { ReaderEngine, type ReaderEngineHandle } from '@/components/library/reader-engine';
 import { type StickerElegible, StickerSheet } from '@/components/library/sticker-sheet';
 import { ActionRow, AppText, Button, ErrorState, IconButton, LoadingState, Segmented, Sheet, TextField } from '@/components/ui';
+import { ASSETS_DE_LIENZO } from '@/constants/canvas-assets';
 import { IconSize, IconStroke, Spacing } from '@/constants/theme';
 import { useLibraryImageUrls, useUploadAnnotationImage } from '@/hooks/use-annotations';
 import { useDatosDeBiblioteca } from '@/hooks/use-canvas-sources';
@@ -105,22 +97,26 @@ import {
   type VarianteDePolaroid,
 } from '@/lib/library/canvas';
 import { archivoDeExportacion, nombreDeExportacion } from '@/lib/library/canvas-export';
+import { type PiezaDeAgregar } from '@/lib/library/canvas-add';
 import { comoPlantilla } from '@/lib/library/canvas-templates';
 import { fondoDeCara, portadaValida, proporcionDeCara } from '@/lib/library/journal';
 import { DATOS_DE_BIBLIOTECA, type DatoDeBiblioteca } from '@/lib/library/journal-stats';
-import { PAPEL_DE_LIENZO, TINTA_DE_TEXTO } from '@/lib/library/canvas-shapes';
+import { FORMA_GRIS, PAPEL_DE_LIENZO, TINTA_DE_TEXTO } from '@/lib/library/canvas-shapes';
 import { luminance } from '@/lib/color';
 import { prepararImagenPegada } from '@/lib/library/cover/prepare';
 import { desdeCamara, desdeGaleria, PUEDE_TOMAR_FOTO } from '@/lib/library/cover/sources';
-import { FORMAS_DE_LIENZO, type FormaDeLienzo, type Herramienta, type MensajeDelMotor } from '@/lib/library/reader-protocol';
+import { type FormaDeLienzo, type Herramienta, type MensajeDelMotor } from '@/lib/library/reader-protocol';
 import { colorDePortada, rutaDePortada } from '@/lib/library/shelf';
 import { fuenteDeSticker } from '@/lib/library/sticker-packs';
 import { shareImage } from '@/lib/share';
 import { useAuth, useSnackbar } from '@/providers';
+import { usePreferencesStore } from '@/store/preferences-store';
 import type { LibraryClip, LibraryLocator } from '@/types/domain';
 
 type PorPegar = {
   forma?: FormaDeLienzo;
+  /** Cómo empieza la forma: su color y si va en contorno (T391). */
+  formaNueva?: FormaNueva;
   imagen?: { jpeg: Uint8Array; ar: number; vistaPrevia: string };
   sticker?: StickerElegible;
   /** Módulos (T343) y assets (T343b). */
@@ -172,19 +168,27 @@ export default function CanvasScreen() {
 
   const [herramienta, setHerramienta] = useState<Herramienta>(null);
   const porPegar = useRef<PorPegar>({});
+  /** Si lo que está por pegarse va al centro (T391) o donde se suelte un arrastre (T394). */
+  const alCentro = useRef(true);
   const [seleccion, setSeleccion] = useState<string | null>(null);
   const [varios, setVarios] = useState(false);
   const [elegidos, setElegidos] = useState<string[]>([]);
-  const [eligiendoForma, setEligiendoForma] = useState(false);
   const [eligiendoImagen, setEligiendoImagen] = useState(false);
   const [eligiendoSticker, setEligiendoSticker] = useState(false);
   const [vistasPrevias, setVistasPrevias] = useState<ReadonlyMap<string, string>>(new Map());
   const subirImagen = useUploadAnnotationImage();
   const limpiarImagenes = useLimpiarImagenesDeLienzo();
   const [agregando, setAgregando] = useState(false);
+  // El panel "Agregar" (T391): cómo empieza una forma nueva y la pieza recién puesta al centro (para su aviso).
+  const [formaNueva, setFormaNueva] = useState<FormaNueva>({ color: null, contorno: false });
+  const [recienPuesta, setRecienPuesta] = useState<string | null>(null);
+  const agregarReciente = usePreferencesStore((s) => s.addRecentCanvasPiece);
+  // En la web ancha, el panel "Agregar" va fijo a la izquierda (RF-CC26, RF-CC32).
+  const { width: anchoDeVentana } = useWindowDimensions();
+  const ancho = Platform.OS === 'web' && anchoDeVentana >= 1024;
   const [conEstiloAbierto, setConEstiloAbierto] = useState(false);
   /** De qué se está eligiendo el color: el fondo, lo elegido o su borde. */
-  const [colorDe, setColorDe] = useState<'fondo' | 'elemento' | 'borde' | null>(null);
+  const [colorDe, setColorDe] = useState<'fondo' | 'elemento' | 'borde' | 'forma' | null>(null);
   const [exportando, setExportando] = useState(false);
   const [renombrando, setRenombrando] = useState<string | null>(null);
   // Módulos (T343): qué hoja está abierta y para qué.
@@ -321,10 +325,78 @@ export default function CanvasScreen() {
     elegir(null);
   };
 
-  const ponerHerramienta = (h: Herramienta, ar?: number) => {
+  /**
+   * Lo que se va a pegar. Por omisión se pone al centro de la página a la vista (RF-CC28; T391): el motor responde con
+   * `place` como si se hubiera tocado ahí. Al arrastrar desde el panel (T394), donde se suelte.
+   */
+  const ponerHerramienta = (h: Herramienta, ar?: number, centro = true) => {
     setHerramienta(h);
     if (h) soltar();
+    alCentro.current = centro;
     motor.current?.send({ type: 'tool', tool: h, ...(ar ? { ar } : {}) });
+    if (h && centro) motor.current?.send({ type: 'placeAt' });
+  };
+
+  /**
+   * Una pieza del panel "Agregar" (RF-CC26 – RF-CC28): las que se ponen sin pedir nada van directo; las demás abren su
+   * hoja y se ponen al terminar. `alCentro` en falso deja la herramienta lista para soltarla donde se arrastre.
+   */
+  const prepararPieza = (p: PiezaDeAgregar, alCentro = true) => {
+    setAgregando(false);
+    if (p.startsWith('polaroid:')) {
+      const v = p.slice('polaroid:'.length) as VarianteDePolaroid;
+      porPegar.current = { variante: v };
+      ponerHerramienta('polaroid', PROPORCION_DE_POLAROID[v], alCentro);
+      return;
+    }
+    if (p.startsWith('shape:')) {
+      const f = p.slice('shape:'.length) as FormaDeLienzo;
+      porPegar.current = { forma: f, formaNueva };
+      ponerHerramienta('shape', f === 'rect' ? 0.7 : 1, alCentro);
+      return;
+    }
+    if (p.startsWith('asset:')) {
+      const a = ASSETS_DE_LIENZO.find((x) => x.id === p.slice('asset:'.length));
+      if (!a) return;
+      porPegar.current = { asset: { id: a.id, ar: a.ar, modo: a.modo, label: nombreDePieza(p, c) } };
+      ponerHerramienta('asset', a.ar, alCentro);
+      return;
+    }
+    switch (p) {
+      case 'text':
+        return ponerHerramienta('textbox', undefined, alCentro);
+      case 'rating':
+        return ponerHerramienta('rating', PROPORCION_DE_RATING.stars, alCentro);
+      case 'swatch':
+        return ponerHerramienta('swatch', PROPORCION_DE_MUESTRA, alCentro);
+      case 'image':
+        return buscarImagen(null);
+      case 'sticker':
+        return setEligiendoSticker(true);
+      case 'assets':
+        return setEligiendoAsset(true);
+      case 'quote':
+        return setCitaPara('nueva');
+      case 'book':
+        return setLibroPara('nuevo');
+      case 'fragment':
+        return setEligiendoFragmento(true);
+      case 'stat':
+        setAnioDelDato('year');
+        return setDatoPara('nuevo');
+      case 'checklist':
+      case 'mood':
+      case 'song':
+      case 'date':
+      case 'timeline':
+        return setMasPara({ tipo: p, modo: 'nuevo' });
+      default:
+        return;
+    }
+  };
+  const elegirPieza = (p: PiezaDeAgregar) => {
+    agregarReciente(p);
+    prepararPieza(p);
   };
 
   /** Pegar donde se tocó lo que la herramienta trae, hasta arriba (RF-CC14). */
@@ -335,6 +407,8 @@ export default function CanvasScreen() {
     ponerHerramienta(null);
     if (!tipo) return;
     const nuevoId = uuidv4();
+    // Puesta al centro (no arrastrada): su aviso dice que se puede mover (RF-CC28).
+    setRecienPuesta(alCentro.current ? nuevoId : null);
     const base: Omit<ElementoDeLienzo, 'z' | 'type'> = {
       id: nuevoId,
       page: locator.page ?? 1,
@@ -367,7 +441,8 @@ export default function CanvasScreen() {
       return;
     }
     if (tipo === 'shape') {
-      aplicar((d) => agregar(d, { ...base, type: 'shape', content: { shape: pendiente.forma ?? 'rect' } }));
+      const f = pendiente.formaNueva;
+      aplicar((d) => agregar(d, { ...base, type: 'shape', style: { ...(f?.color ? { color: f.color } : {}), ...(f?.contorno ? { outline: true as const } : {}) }, content: { shape: pendiente.forma ?? 'rect' } }));
       elegir(nuevoId);
       return;
     }
@@ -453,6 +528,7 @@ export default function CanvasScreen() {
         return;
       case 'move':
         aplicar((d) => mover(d, m.id, m.locator, m.rot));
+        setRecienPuesta(null);
         return;
       case 'moves':
         aplicar((d) => m.items.reduce((acc, x) => mover(acc, x.id, x.locator), d));
@@ -658,12 +734,14 @@ export default function CanvasScreen() {
     setColorDe(null);
     if (de === 'fondo') aplicar((d) => conFondo(d, hex));
     else if (de === 'elemento') aplicar((d) => conEstilo(d, juntos, { color: hex ?? undefined }));
+    else if (de === 'forma') setFormaNueva((f) => ({ ...f, color: hex }));
     else if (de === 'borde') aplicar((d) => conEstilo(d, juntos, { border: hex ? { width: elegido?.style.border?.width ?? 0.004, color: hex } : undefined }));
   };
   // El fondo sin color es el papel blanco: el selector empieza ahí.
-  const colorActual = colorDe === 'fondo' ? (fondo ?? PAPEL_DE_LIENZO) : colorDe === 'elemento' ? (elegido?.style.color ?? null) : colorDe === 'borde' ? (elegido?.style.border?.color ?? null) : null;
+  const colorActual = colorDe === 'fondo' ? (fondo ?? PAPEL_DE_LIENZO) : colorDe === 'elemento' ? (elegido?.style.color ?? null) : colorDe === 'borde' ? (elegido?.style.border?.color ?? null) : colorDe === 'forma' ? (formaNueva.color ?? FORMA_GRIS) : null;
 
   const icono = (Icono: typeof Type, color: string = theme.text) => <Icono size={IconSize.action} strokeWidth={IconStroke} color={color} />;
+  const sh = c.short;
   const volver = () => {
     editor.guardarYa();
     if (router.canGoBack()) router.back();
@@ -720,278 +798,108 @@ export default function CanvasScreen() {
         </IconButton>
       </View>
 
-      <View style={styles.lienzo}>
-        <ReaderEngine ref={motor} onMessage={alMensaje} />
-        {!abierto ? (
-          <View style={[styles.cubre, { backgroundColor: theme.background }]}>
-            <LoadingState label={c.loading} />
+      <View style={[styles.cuerpo, ancho ? styles.cuerpoAncho : null]}>
+        {ancho ? (
+          // El panel "Agregar" fijo a la izquierda en la web ancha (RF-CC26).
+          <View style={[styles.panelIzquierdo, { borderRightColor: theme.border, backgroundColor: theme.surface }]}>
+            <ScrollView contentContainerStyle={styles.panelRelleno} keyboardShouldPersistTaps="handled">
+              <CanvasAddPanel modo="panel" onElegir={elegirPieza} formaNueva={formaNueva} onFormaNueva={setFormaNueva} onMasColores={() => setColorDe('forma')} />
+            </ScrollView>
           </View>
         ) : null}
-      </View>
-
-      <View style={[styles.abajo, { borderTopColor: theme.border, backgroundColor: theme.surface, paddingBottom: insets.bottom + Spacing.sm }]}>
-        {aviso ? (
-          <View style={styles.aviso}>
-            <AppText variant="label" color="textSecondary" style={styles.flex}>
-              {aviso}
-            </AppText>
-            <IconButton label={a.cancelTool} onPress={() => ponerHerramienta(null)}>
-              {icono(X)}
-            </IconButton>
+        <View style={styles.flex}>
+          <View style={styles.lienzo}>
+            <ReaderEngine ref={motor} onMessage={alMensaje} />
+            {!abierto ? (
+              <View style={[styles.cubre, { backgroundColor: theme.background }]}>
+                <LoadingState label={c.loading} />
+              </View>
+            ) : null}
           </View>
-        ) : elegido ? (
-          <>
-            <AppText variant="caption" color="textSecondary" style={styles.estado}>
-              {varios ? `${c.chosen(juntos.length)} · ${c.selectManyOn}` : enGrupo ? c.grouped : elegido.locked ? a.lockedHint : ' '}
-            </AppText>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.fila}>
-              {!varios && !elegido.locked && elegido.type === 'polaroid' ? (
-                <>
-                  <IconButton label={c.photo} onPress={() => pedirFoto(elegido)}>
-                    {icono(Camera)}
-                  </IconButton>
-                  <IconButton label={c.captionAction} onPress={() => setPieDe({ id: elegido.id, texto: elegido.content.text ?? '' })}>
-                    {icono(Type)}
-                  </IconButton>
-                  <IconButton label={c.changePolaroid} onPress={() => setPolaroidPara('cambiar')}>
-                    {icono(Frame)}
-                  </IconButton>
-                </>
-              ) : null}
-              {!varios && !elegido.locked && elegido.type === 'quote' ? (
-                <IconButton label={c.quoteEdit} onPress={() => setCitaPara('editar')}>
-                  {icono(Pencil)}
+
+          <View style={[styles.abajo, { borderTopColor: theme.border, backgroundColor: theme.surface, paddingBottom: insets.bottom + Spacing.sm }]}>
+            {aviso ? (
+              <View style={styles.aviso}>
+                <AppText variant="label" color="textSecondary" style={styles.flex}>
+                  {aviso}
+                </AppText>
+                <IconButton label={a.cancelTool} onPress={() => ponerHerramienta(null)}>
+                  {icono(X)}
                 </IconButton>
-              ) : null}
-              {!varios && !elegido.locked && elegido.type === 'rating' ? (
-                <IconButton label={c.ratingEdit} onPress={() => setCalificando(true)}>
-                  {icono(Star)}
-                </IconButton>
-              ) : null}
-              {!varios && elegido.type === 'book' && elegido.content.itemId ? (
-                <>
-                  <IconButton label={c.openBook} onPress={() => router.push({ pathname: '/(app)/book/[id]', params: { id: elegido.content.itemId as string } })}>
-                    {icono(BookOpen)}
-                  </IconButton>
-                  {!elegido.locked ? (
-                    <IconButton label={c.changeBook} onPress={() => setLibroPara('cambiar')}>
-                      {icono(LibraryBig)}
-                    </IconButton>
-                  ) : null}
-                </>
-              ) : null}
-              {!varios && !elegido.locked && MODULOS_MAS.includes(elegido.type) ? (
-                <IconButton label={c.more.edit} onPress={() => setMasPara({ tipo: elegido.type as ModuloMas, modo: 'editar' })}>
-                  {icono(Pencil)}
-                </IconButton>
-              ) : null}
-              {!varios && !elegido.locked && elegido.type === 'stat' ? (
-                <IconButton label={c.stats.change} onPress={() => setDatoPara('cambiar')}>
-                  {icono(ChartNoAxesColumn)}
-                </IconButton>
-              ) : null}
-              {!varios && !elegido.locked && elegido.type === 'swatch' ? (
-                <IconButton label={c.swatchRename} onPress={() => setNombreDeMuestra({ id: elegido.id, texto: elegido.content.text ?? '' })}>
-                  {icono(Type)}
-                </IconButton>
-              ) : null}
-              {elegido.type === 'textbox' && !varios && !elegido.locked ? (
-                <>
-                  <IconButton label={c.rotate90} onPress={() => aplicar((d) => cambiar(d, elegido.id, { rot: (elegido.rot + 90) % 360 }))}>
-                    {icono(RotateCw)}
-                  </IconButton>
-                  {cara ? (
-                    <IconButton label={c.direction.title} onPress={() => setEligiendoSentido(true)}>
-                      {icono(ArrowDownUp)}
-                    </IconButton>
-                  ) : null}
-                </>
-              ) : null}
-              {elegido.type === 'textbox' && !varios && !elegido.locked ? (
-                <IconButton label={a.write} onPress={() => motor.current?.send({ type: 'write', id: elegido.id })}>
-                  {icono(Pencil)}
-                </IconButton>
-              ) : null}
-              {cara && !elegido.locked && juntos.every((x) => CON_TRATAMIENTO.includes(doc.elements.find((e) => e.id === x)?.type ?? 'image')) ? (
-                <IconButton label={c.finish.title} onPress={() => setEligiendoAcabado(true)}>
-                  {icono(Stamp)}
-                </IconButton>
-              ) : null}
-              <IconButton label={c.style.open} onPress={() => setConEstiloAbierto(true)}>
-                {icono(Palette)}
-              </IconButton>
-              <IconButton label={a.toFront} onPress={acciones.alFrente}>
-                {icono(BringToFront)}
-              </IconButton>
-              <IconButton label={a.toBack} onPress={acciones.atras}>
-                {icono(SendToBack)}
-              </IconButton>
-              <IconButton label={elegido.locked ? a.unlock : a.lock} onPress={acciones.bloquear}>
-                {icono(elegido.locked ? LockOpen : Lock)}
-              </IconButton>
-              <IconButton label={c.duplicate} onPress={acciones.duplicar}>
-                {icono(Copy)}
-              </IconButton>
-              <IconButton label={c.selectMany} selected={varios} onPress={() => setVarios((v) => !v)}>
-                {icono(SquareDashedMousePointer, varios ? theme.ink : theme.text)}
-              </IconButton>
-              {juntos.length > 1 && !enGrupo ? (
-                <IconButton label={c.group} onPress={acciones.agrupar}>
-                  {icono(Group)}
-                </IconButton>
-              ) : null}
-              {enGrupo ? (
-                <IconButton label={c.ungroup} onPress={acciones.desagrupar}>
-                  {icono(Ungroup)}
-                </IconButton>
-              ) : null}
-              <IconButton label={a.remove} onPress={acciones.quitar}>
-                {icono(Trash2, theme.danger)}
-              </IconButton>
-              <Button title={a.done} variant="secondary" onPress={soltar} />
-            </ScrollView>
-          </>
-        ) : (
-          <View style={styles.fila} accessibilityLabel={c.tools}>
-            <Button title={c.add} icon={icono(Plus, theme.onInk)} onPress={() => setAgregando(true)} />
-            {cara ? null : (
+              </View>
+            ) : elegido ? (
               <>
-                <IconButton label={c.background} onPress={() => setColorDe('fondo')}>
-                  {icono(PaintBucket)}
-                </IconButton>
-                <IconButton label={c.pageColors.title} onPress={() => setVerColoresDePagina(true)} disabled={!doc.elements.length}>
-              {icono(Palette, doc.elements.length ? theme.text : theme.textTertiary)}
-            </IconButton>
-            <IconButton label={c.templates.save} onPress={() => setNombrePlantilla(editor.titulo)} disabled={!doc.elements.length}>
-                  {icono(LayoutTemplate, doc.elements.length ? theme.text : theme.textTertiary)}
-                </IconButton>
-                <IconButton label={c.export} onPress={exportar} disabled={exportando || !abierto}>
-                  {icono(Share, exportando ? theme.textTertiary : theme.text)}
-                </IconButton>
+                <AppText variant="caption" color="textSecondary" style={styles.estado}>
+                  {varios
+                    ? `${c.chosen(juntos.length)} · ${c.selectManyOn}`
+                    : enGrupo
+                      ? c.grouped
+                      : elegido.locked
+                        ? a.lockedHint
+                        : elegido.id === recienPuesta
+                          ? c.addPanel.placed
+                          : ' '}
+                </AppText>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.fila}>
+                  {!varios && !elegido.locked && elegido.type === 'polaroid' ? (
+                    <>
+                      <BotonDeBarra label={c.photo} caption={sh.photo} icono={Camera} onPress={() => pedirFoto(elegido)} />
+                      <BotonDeBarra label={c.captionAction} caption={sh.caption} icono={Type} onPress={() => setPieDe({ id: elegido.id, texto: elegido.content.text ?? '' })} />
+                      <BotonDeBarra label={c.changePolaroid} caption={sh.change} icono={Frame} onPress={() => setPolaroidPara('cambiar')} />
+                    </>
+                  ) : null}
+                  {!varios && !elegido.locked && elegido.type === 'quote' ? <BotonDeBarra label={c.quoteEdit} caption={sh.edit} icono={Pencil} onPress={() => setCitaPara('editar')} /> : null}
+                  {!varios && !elegido.locked && elegido.type === 'rating' ? <BotonDeBarra label={c.ratingEdit} caption={sh.rating} icono={Star} onPress={() => setCalificando(true)} /> : null}
+                  {!varios && elegido.type === 'book' && elegido.content.itemId ? (
+                    <>
+                      <BotonDeBarra label={c.openBook} caption={sh.open} icono={BookOpen} onPress={() => router.push({ pathname: '/(app)/book/[id]', params: { id: elegido.content.itemId as string } })} />
+                      {!elegido.locked ? <BotonDeBarra label={c.changeBook} caption={sh.change} icono={LibraryBig} onPress={() => setLibroPara('cambiar')} /> : null}
+                    </>
+                  ) : null}
+                  {!varios && !elegido.locked && MODULOS_MAS.includes(elegido.type) ? <BotonDeBarra label={c.more.edit} caption={sh.edit} icono={Pencil} onPress={() => setMasPara({ tipo: elegido.type as ModuloMas, modo: 'editar' })} /> : null}
+                  {!varios && !elegido.locked && elegido.type === 'stat' ? <BotonDeBarra label={c.stats.change} caption={sh.change} icono={ChartNoAxesColumn} onPress={() => setDatoPara('cambiar')} /> : null}
+                  {!varios && !elegido.locked && elegido.type === 'swatch' ? <BotonDeBarra label={c.swatchRename} caption={sh.name} icono={Type} onPress={() => setNombreDeMuestra({ id: elegido.id, texto: elegido.content.text ?? '' })} /> : null}
+                  {elegido.type === 'textbox' && !varios && !elegido.locked ? (
+                    <>
+                      <BotonDeBarra label={a.write} caption={sh.write} icono={Pencil} onPress={() => motor.current?.send({ type: 'write', id: elegido.id })} />
+                      <BotonDeBarra label={c.rotate90} caption={sh.rotate} icono={RotateCw} onPress={() => aplicar((d) => cambiar(d, elegido.id, { rot: (elegido.rot + 90) % 360 }))} />
+                      {cara ? <BotonDeBarra label={c.direction.title} caption={sh.direction} icono={ArrowDownUp} onPress={() => setEligiendoSentido(true)} /> : null}
+                    </>
+                  ) : null}
+                  {cara && !elegido.locked && juntos.every((x) => CON_TRATAMIENTO.includes(doc.elements.find((e) => e.id === x)?.type ?? 'image'))
+                    ? <BotonDeBarra label={c.finish.title} caption={sh.finish} icono={Stamp} onPress={() => setEligiendoAcabado(true)} />
+                    : null}
+                  <BotonDeBarra label={c.style.open} caption={sh.style} icono={Palette} onPress={() => setConEstiloAbierto(true)} />
+                  <BotonDeBarra label={a.toFront} caption={sh.front} icono={BringToFront} onPress={acciones.alFrente} />
+                  <BotonDeBarra label={a.toBack} caption={sh.back} icono={SendToBack} onPress={acciones.atras} />
+                  <BotonDeBarra label={elegido.locked ? a.unlock : a.lock} caption={elegido.locked ? sh.unlock : sh.lock} icono={elegido.locked ? LockOpen : Lock} onPress={acciones.bloquear} />
+                  <BotonDeBarra label={c.duplicate} caption={sh.duplicate} icono={Copy} onPress={acciones.duplicar} />
+                  <BotonDeBarra label={c.selectMany} caption={sh.selectMany} icono={SquareDashedMousePointer} onPress={() => setVarios((v) => !v)} selected={varios} />
+                  {juntos.length > 1 && !enGrupo ? <BotonDeBarra label={c.group} caption={sh.group} icono={Group} onPress={acciones.agrupar} /> : null}
+                  {enGrupo ? <BotonDeBarra label={c.ungroup} caption={sh.ungroup} icono={Ungroup} onPress={acciones.desagrupar} /> : null}
+                  <BotonDeBarra label={a.remove} caption={sh.remove} icono={Trash2} onPress={acciones.quitar} danger={true} />
+                  <Button title={a.done} variant="secondary" onPress={soltar} />
+                </ScrollView>
               </>
+            ) : (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.fila} accessibilityLabel={c.tools}>
+                {ancho ? null : <Button title={c.add} icon={icono(Plus, theme.onInk)} onPress={() => setAgregando(true)} />}
+                {cara ? null : (
+                  <>
+                    <BotonDeBarra label={c.background} caption={sh.background} icono={PaintBucket} onPress={() => setColorDe('fondo')} />
+                    <BotonDeBarra label={c.pageColors.title} caption={sh.colors} icono={Palette} onPress={() => setVerColoresDePagina(true)} disabled={!doc.elements.length} />
+                    <BotonDeBarra label={c.templates.save} caption={sh.template} icono={LayoutTemplate} onPress={() => setNombrePlantilla(editor.titulo)} disabled={!doc.elements.length} />
+                    <BotonDeBarra label={c.export} caption={sh.export} icono={Share} onPress={exportar} disabled={exportando || !abierto} />
+                  </>
+                )}
+              </ScrollView>
             )}
           </View>
-        )}
+        </View>
       </View>
 
-      <Sheet visible={agregando} onClose={() => setAgregando(false)} title={c.addTitle}>
-        <ActionRow
-          icon={icono(Type)}
-          label={c.text}
-          onPress={() => {
-            setAgregando(false);
-            ponerHerramienta('textbox');
-          }}
-        />
-        <ActionRow
-          icon={icono(ImagePlus)}
-          label={c.image}
-          onPress={() => {
-            setAgregando(false);
-            if (Platform.OS === 'web') void elegirImagen('galeria');
-            else setEligiendoImagen(true);
-          }}
-        />
-        <ActionRow
-          icon={icono(Shapes)}
-          label={c.shape}
-          onPress={() => {
-            setAgregando(false);
-            setEligiendoForma(true);
-          }}
-        />
-        <ActionRow
-          icon={icono(Sticker)}
-          label={c.sticker}
-          onPress={() => {
-            setAgregando(false);
-            setEligiendoSticker(true);
-          }}
-        />
-        <ActionRow
-          icon={icono(Layers)}
-          label={c.assets.title}
-          onPress={() => {
-            setAgregando(false);
-            setEligiendoAsset(true);
-          }}
-        />
-        <ActionRow
-          icon={icono(Frame)}
-          label={c.polaroid}
-          onPress={() => {
-            setAgregando(false);
-            setPolaroidPara('nueva');
-          }}
-        />
-        <ActionRow
-          icon={icono(IconoCita)}
-          label={c.quote}
-          onPress={() => {
-            setAgregando(false);
-            setCitaPara('nueva');
-          }}
-        />
-        <ActionRow
-          icon={icono(Star)}
-          label={c.rating}
-          onPress={() => {
-            setAgregando(false);
-            ponerHerramienta('rating', PROPORCION_DE_RATING.stars);
-          }}
-        />
-        <ActionRow
-          icon={icono(BookOpen)}
-          label={c.book}
-          onPress={() => {
-            setAgregando(false);
-            setLibroPara('nuevo');
-          }}
-        />
-        <ActionRow
-          icon={icono(Scissors)}
-          label={c.fragment}
-          onPress={() => {
-            setAgregando(false);
-            setEligiendoFragmento(true);
-          }}
-        />
-        <ActionRow
-          icon={icono(ChartNoAxesColumn)}
-          label={c.stat}
-          onPress={() => {
-            setAgregando(false);
-            setAnioDelDato('year');
-            setDatoPara('nuevo');
-          }}
-        />
-        <ActionRow
-          icon={icono(SwatchBook)}
-          label={c.swatch}
-          onPress={() => {
-            setAgregando(false);
-            ponerHerramienta('swatch', PROPORCION_DE_MUESTRA);
-          }}
-        />
-        {(
-          [
-            ['checklist', ListChecks],
-            ['mood', Smile],
-            ['song', Music],
-            ['date', CalendarDays],
-            ['timeline', GitCommitVertical],
-          ] as const
-        ).map(([tipo, Icono]) => (
-          <ActionRow
-            key={tipo}
-            icon={icono(Icono)}
-            label={c.more[tipo]}
-            onPress={() => {
-              setAgregando(false);
-              setMasPara({ tipo, modo: 'nuevo' });
-            }}
-          />
-        ))}
+      <Sheet visible={agregando && !ancho} onClose={() => setAgregando(false)} title={c.addTitle}>
+        <CanvasAddPanel modo="hoja" onElegir={elegirPieza} formaNueva={formaNueva} onFormaNueva={setFormaNueva} onMasColores={() => setColorDe('forma')} />
       </Sheet>
       <ListSheet
         visible={masPara?.tipo === 'checklist' || masPara?.tipo === 'timeline'}
@@ -1096,7 +1004,7 @@ export default function CanvasScreen() {
       />
       <ColorPickerSheet
         visible={colorDe !== null}
-        titulo={colorDe === 'fondo' ? c.backgroundTitle : colorDe === 'borde' ? c.style.borderColor : c.style.color}
+        titulo={colorDe === 'fondo' ? c.backgroundTitle : colorDe === 'borde' ? c.style.borderColor : colorDe === 'forma' ? c.addPanel.fill : c.style.color}
         valor={colorActual}
         ninguno={
           colorDe === 'fondo'
@@ -1180,20 +1088,6 @@ export default function CanvasScreen() {
             />
           );
         })}
-      </Sheet>
-      <Sheet visible={eligiendoForma} onClose={() => setEligiendoForma(false)} title={c.shapeTitle}>
-        {FORMAS_DE_LIENZO.map((f) => (
-          <ActionRow
-            key={f}
-            icon={icono(Shapes)}
-            label={c.shapes[f]}
-            onPress={() => {
-              setEligiendoForma(false);
-              porPegar.current = { forma: f };
-              ponerHerramienta('shape', f === 'rect' ? 0.7 : 1);
-            }}
-          />
-        ))}
       </Sheet>
       <Sheet visible={eligiendoImagen} onClose={() => setEligiendoImagen(false)} title={c.image}>
         <ActionRow icon={icono(ImagePlus)} label={a.imageGallery} onPress={() => void elegirImagen('galeria')} />
@@ -1352,6 +1246,38 @@ export default function CanvasScreen() {
   );
 }
 
+/** Un botón de la barra con su nombre debajo (RF-CC31; T391). */
+function BotonDeBarra({
+  label,
+  caption,
+  icono: Icono,
+  onPress,
+  selected,
+  danger,
+  disabled,
+}: {
+  label: string;
+  caption: string;
+  icono: typeof Type;
+  onPress: () => void;
+  selected?: boolean;
+  danger?: boolean;
+  disabled?: boolean;
+}) {
+  const theme = useTheme();
+  return (
+    <ToolButton
+      label={label}
+      caption={caption}
+      icon={<Icono size={IconSize.action} strokeWidth={IconStroke} color={danger ? theme.danger : disabled ? theme.textTertiary : theme.text} />}
+      onPress={onPress}
+      selected={selected}
+      danger={danger}
+      disabled={disabled}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
   pantalla: { flex: 1 },
   barra: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, paddingHorizontal: Spacing.sm, paddingVertical: Spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth },
@@ -1359,11 +1285,15 @@ const styles = StyleSheet.create({
   centro: { textAlign: 'center' },
   renombrar: { gap: Spacing.lg, paddingBottom: Spacing.md },
   pista: { paddingBottom: Spacing.sm },
+  cuerpo: { flex: 1 },
+  cuerpoAncho: { flexDirection: 'row' },
+  panelIzquierdo: { width: 316, borderRightWidth: StyleSheet.hairlineWidth },
+  panelRelleno: { padding: Spacing.lg },
   lienzo: { flex: 1 },
   cubre: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'center' },
   abajo: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.xs, paddingHorizontal: Spacing.sm },
   aviso: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, minHeight: 48, paddingLeft: Spacing.sm },
   estado: { paddingHorizontal: Spacing.sm },
-  fila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.xs, minHeight: 48, flexGrow: 1 },
+  fila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.xs, minHeight: 56, flexGrow: 1 },
   flex: { flex: 1 },
 });

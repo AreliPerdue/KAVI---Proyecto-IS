@@ -87,9 +87,9 @@ export const CanvasPreview = memo(function CanvasPreview({
                 <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
                   <Path
                     d={TRAZOS_DE_FORMA[e.content.shape ?? 'rect']}
-                    fill={color ?? FORMA_GRIS}
-                    stroke={borde?.color}
-                    strokeWidth={borde ? borde.width : 0}
+                    fill={e.style.outline ? 'none' : (color ?? FORMA_GRIS)}
+                    stroke={borde?.color ?? (e.style.outline ? (color ?? FORMA_GRIS) : undefined)}
+                    strokeWidth={borde ? borde.width : e.style.outline ? 0.012 * W : 0}
                     vectorEffect="non-scaling-stroke"
                   />
                 </Svg>

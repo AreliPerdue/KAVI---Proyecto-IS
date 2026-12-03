@@ -117,6 +117,11 @@ const responder = async (m: MensajeDelMotor) => {
   await act(async () => mockResponder(m));
 };
 const ultimas = () => (mockEnviados.filter((m) => m.type === 'annotations').at(-1) as { items: AnotacionEnMotor[] } | undefined)?.items ?? [];
+/** La herramienta que se puso y que después se pidió al centro de la página (RF-CC28; T391). */
+const herramientaPuesta = () => {
+  expect(mockEnviados.at(-1)).toEqual({ type: 'placeAt' });
+  return mockEnviados.at(-2);
+};
 const ultimoSelect = () => mockEnviados.filter((m) => m.type === 'select').at(-1);
 
 async function montar() {
@@ -139,6 +144,7 @@ async function agregar(nombre: string) {
 const tocarPagina = (x = 0.2, y = 0.2) => responder({ type: 'place', locator: { page: 1, x, y, w: 0.24, ar: 1 } });
 
 beforeEach(() => {
+  usePreferencesStore.setState({ recentCanvasPieces: [] });
   mockUrlDeR2 = false;
   globalThis.setParametrosDeRuta({ id: 'r1', item: 'l1' });
   mockEnviados.length = 0;
@@ -179,7 +185,7 @@ it('sin el recorte, lo dice y deja reintentar', async () => {
 it('texto: se pega donde se toca, se escribe ahí mismo y, si queda vacío, se quita', async () => {
   await montar();
   await agregar(C.text);
-  expect(mockEnviados.at(-1)).toEqual({ type: 'tool', tool: 'textbox' });
+  expect(herramientaPuesta()).toEqual({ type: 'tool', tool: 'textbox' });
   expect(screen.getByText(A.textboxOn)).toBeTruthy();
   await tocarPagina();
   const [texto] = ultimas();
@@ -195,7 +201,7 @@ it('forma: se elige en su hoja y se pega en gris neutro, sin paleta de KAVI', as
   await montar();
   await agregar(C.shape);
   await fireEvent.press(screen.getByRole('button', { name: C.shapes.heart }));
-  expect(mockEnviados.at(-1)).toEqual({ type: 'tool', tool: 'shape', ar: 1 });
+  expect(herramientaPuesta()).toEqual({ type: 'tool', tool: 'shape', ar: 1 });
   await tocarPagina(0.4, 0.5);
   const [forma] = ultimas();
   expect(forma).toMatchObject({ kind: 'shape', content: { shape: 'heart' } });
@@ -381,7 +387,7 @@ describe('C3: polaroid, cita, calificación y libro (T343)', () => {
     await montar();
     await agregar(C.polaroid);
     await fireEvent.press(screen.getByRole('button', { name: C.variants.double }));
-    expect(mockEnviados.at(-1)).toEqual({ type: 'tool', tool: 'polaroid', ar: 0.62 });
+    expect(herramientaPuesta()).toEqual({ type: 'tool', tool: 'polaroid', ar: 0.62 });
     await tocarPagina();
     expect(ultimas()[0]).toMatchObject({ kind: 'polaroid', locator: { ar: 0.62 }, content: { variant: 'double', srcs: ['', ''] } });
 
@@ -422,7 +428,7 @@ describe('C3: polaroid, cita, calificación y libro (T343)', () => {
     await fireEvent.changeText(screen.getByLabelText(C.quoteText), 'Andábamos sin buscarnos');
     await fireEvent.changeText(screen.getByLabelText(C.quoteWho), 'Horacio');
     await fireEvent.press(screen.getByRole('button', { name: C.save }));
-    expect(mockEnviados.at(-1)).toEqual({ type: 'tool', tool: 'quote', ar: 0.6 });
+    expect(herramientaPuesta()).toEqual({ type: 'tool', tool: 'quote', ar: 0.6 });
     await tocarPagina();
     const [cita] = ultimas();
     expect(cita).toMatchObject({ kind: 'quote', content: { text: 'Andábamos sin buscarnos', who: 'Horacio', chapter: '', note: '' } });
@@ -449,7 +455,7 @@ describe('C3: polaroid, cita, calificación y libro (T343)', () => {
     await montar();
     await agregar(C.book);
     await fireEvent.press(screen.getByRole('button', { name: /^Rayuela/ }));
-    expect(mockEnviados.at(-1)).toEqual({ type: 'tool', tool: 'book', ar: 1.5 });
+    expect(herramientaPuesta()).toEqual({ type: 'tool', tool: 'book', ar: 1.5 });
     await tocarPagina();
     expect(ultimas()[0]).toMatchObject({ kind: 'book', content: { title: 'Rayuela', coverColor: '#2E7D32' } });
     await fireEvent.press(screen.getByRole('button', { name: C.openBook }));
@@ -463,7 +469,7 @@ describe('papeles y más (T343b)', () => {
     await montar();
     await agregar(T.title);
     await fireEvent.press(screen.getByRole('button', { name: T.names['papel-rasgado'] }));
-    const tool = mockEnviados.at(-1) as { type: string; tool: string; ar: number };
+    const tool = herramientaPuesta() as { type: string; tool: string; ar: number };
     expect(tool).toMatchObject({ type: 'tool', tool: 'asset' });
     expect(tool.ar).toBeCloseTo(1.225, 2);
     await tocarPagina();
@@ -603,7 +609,7 @@ describe('dato, muestra y fragmentos (T349)', () => {
     await montar();
     await agregar(C.stat);
     await fireEvent.press(screen.getByRole('button', { name: C.stats.names.booksFinished }));
-    expect(mockEnviados.at(-1)).toMatchObject({ type: 'tool', tool: 'stat' });
+    expect(herramientaPuesta()).toMatchObject({ type: 'tool', tool: 'stat' });
     await tocarPagina();
     const anio = new Date().getFullYear();
     expect(ultimas()[0]).toMatchObject({ kind: 'stat', content: { title: '0', text: C.stats.label('booksFinished', 0), note: C.stats.period(anio) } });
@@ -632,7 +638,7 @@ describe('dato, muestra y fragmentos (T349)', () => {
       await montar();
       await agregar(C.fragment);
       await fireEvent.press(screen.getByRole('button', { name: new RegExp(C.fragmentImage) }));
-      await waitFor(() => expect(mockEnviados.at(-1)).toMatchObject({ type: 'tool', tool: 'image', ar: 0.75 }));
+      await waitFor(() => expect(herramientaPuesta()).toMatchObject({ type: 'tool', tool: 'image', ar: 0.75 }));
       await tocarPagina();
       expect(ultimas()[0]).toMatchObject({ kind: 'image' });
       expect(mockSubir).toHaveBeenCalled();
@@ -722,7 +728,7 @@ describe('más módulos (T349b)', () => {
     await fireEvent.press(screen.getByRole('button', { name: M.addItem }));
     await fireEvent.changeText(screen.getByLabelText(M.item(2)), 'Ficciones');
     await fireEvent.press(screen.getByRole('button', { name: C.save }));
-    expect(mockEnviados.at(-1)).toMatchObject({ type: 'tool', tool: 'checklist' });
+    expect(herramientaPuesta()).toMatchObject({ type: 'tool', tool: 'checklist' });
     await tocarPagina();
     const lista = ultimas()[0];
     expect(lista).toMatchObject({ kind: 'checklist', content: { text: 'Mi TBR', items: [{ text: 'Rayuela', done: false }, { text: 'Ficciones', done: false }] } });
@@ -788,4 +794,83 @@ it('"Colores de la página" recolorea todo por su papel: la tinta, los textos (T
   const [t, f] = ultimas();
   expect(t.content.color).toBe('#C00000');
   expect(f.content.color).toBeUndefined();
+});
+
+describe('panel "Agregar" (T391)', () => {
+  const P = C.addPanel;
+
+  it('las piezas van por categoría; tocar una la pone al centro, elegida y con su aviso', async () => {
+    await montar();
+    await fireEvent.press(screen.getByRole('button', { name: C.add }));
+    for (const titulo of Object.values(P.categories)) expect(screen.getByText(titulo.toUpperCase())).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: C.polaroid }));
+    await fireEvent.press(screen.getByRole('button', { name: C.variants.tape }));
+    expect(herramientaPuesta()).toEqual({ type: 'tool', tool: 'polaroid', ar: expect.any(Number) });
+    await tocarPagina(0.38, 0.3);
+    const [polaroid] = ultimas();
+    expect(polaroid).toMatchObject({ kind: 'polaroid', content: { variant: 'tape' } });
+    expect(ultimoSelect()).toMatchObject({ id: polaroid.id });
+    expect(screen.getByText(P.placed)).toBeTruthy();
+    // Al moverla, el aviso se va.
+    await responder({ type: 'move', id: polaroid.id, locator: { page: 1, x: 0.5, y: 0.5, w: 0.3, ar: 1.2 } });
+    expect(screen.queryByText(P.placed)).toBeNull();
+  });
+
+  it('lo puesto queda en Recientes y se vuelve a poner con un toque', async () => {
+    await montar();
+    await agregar(C.polaroid);
+    await fireEvent.press(screen.getByRole('button', { name: C.variants.mini }));
+    await tocarPagina();
+    await fireEvent.press(screen.getByRole('button', { name: es.library.annotations.done }));
+    await fireEvent.press(screen.getByRole('button', { name: C.add }));
+    expect(screen.getByText(P.recent.toUpperCase())).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: `${P.recent}: ${P.polaroidName(C.variants.mini)}` }));
+    expect(herramientaPuesta()).toMatchObject({ type: 'tool', tool: 'polaroid' });
+  });
+
+  it('buscar encuentra piezas, variantes y papeles; si no hay, lo dice', async () => {
+    await montar();
+    await fireEvent.press(screen.getByRole('button', { name: C.add }));
+    await fireEvent.changeText(screen.getByLabelText(P.searchLabel), 'cinta');
+    expect(screen.getByRole('button', { name: P.polaroidName(C.variants.tape) })).toBeTruthy();
+    expect(screen.getByRole('button', { name: C.assets.names['cinta-lisa'] })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: C.assets.names['cinta-lisa'] }));
+    expect(herramientaPuesta()).toMatchObject({ type: 'tool', tool: 'asset' });
+    await tocarPagina();
+    await fireEvent.press(screen.getByRole('button', { name: es.library.annotations.done }));
+    await fireEvent.press(screen.getByRole('button', { name: C.add }));
+    await fireEvent.changeText(screen.getByLabelText(P.searchLabel), 'zzz');
+    expect(screen.getByText(P.noResults('zzz'))).toBeTruthy();
+  });
+
+  it('una forma nace del color elegido y en contorno', async () => {
+    await montar();
+    await agregar(C.shape);
+    await fireEvent.press(screen.getByRole('radio', { name: `${P.fill} #FFFFFF` }));
+    await fireEvent.press(screen.getByRole('tab', { name: P.fillModes.outline }));
+    await fireEvent.press(screen.getByRole('button', { name: C.shapes.star }));
+    await tocarPagina();
+    expect(ultimas()[0]).toMatchObject({ kind: 'shape', content: { shape: 'star', color: '#FFFFFF', outline: true } });
+  });
+
+  it('en Estilo, una forma pasa a contorno y vuelve a relleno', async () => {
+    await montar();
+    await agregar(C.shape);
+    await fireEvent.press(screen.getByRole('button', { name: C.shapes.rect }));
+    await tocarPagina();
+    await fireEvent.press(screen.getByRole('button', { name: C.style.open }));
+    await fireEvent.press(screen.getByRole('tab', { name: P.fillModes.outline }));
+    expect(ultimas()[0].content.outline).toBe(true);
+    await fireEvent.press(screen.getByRole('tab', { name: P.fillModes.filled }));
+    expect(ultimas()[0].content.outline).toBeUndefined();
+  });
+
+  it('la barra dice qué hace cada botón', async () => {
+    await montar();
+    expect(screen.getByText(C.short.background)).toBeTruthy();
+    expect(screen.getByText(C.short.export)).toBeTruthy();
+    await agregar(C.text);
+    await tocarPagina();
+    for (const nombre of [C.short.style, C.short.front, C.short.back, C.short.duplicate, C.short.remove]) expect(screen.getByText(nombre)).toBeTruthy();
+  });
 });

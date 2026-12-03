@@ -371,7 +371,10 @@ export function crearCapa(ctx, enviar) {
       const color = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(a.content?.color ?? '') ? a.content.color : FORMA_GRIS;
       el.setAttribute('role', 'img');
       el.setAttribute('aria-label', 'Forma');
-      el.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" fill="${color}" style="display:block;pointer-events:none;overflow:visible">${FORMAS[forma]}</svg>`;
+      // En contorno (T391): sin relleno y el color en el trazo; un borde de Estilo cambia su grosor y su color.
+      const pintura = a.content?.outline === true ? `fill="none" stroke="${color}"` : `fill="${color}"`;
+      el.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" ${pintura} style="display:block;pointer-events:none;overflow:visible">${FORMAS[forma]}</svg>`;
+      if (a.content?.outline === true) for (const f of el.querySelector('svg').children) Object.assign(f.style, { strokeWidth: '1.2cqw' }), f.setAttribute('vector-effect', 'non-scaling-stroke');
     } else if (esImagen(a)) {
       const sticker = a.kind === 'sticker';
       el.setAttribute('role', 'img');
@@ -1357,6 +1360,37 @@ export function crearCapa(ctx, enviar) {
     return a ? { color: colorDe(a), estilo: estiloDe(a) } : null;
   }
 
+  /**
+   * Pegar lo de la herramienta sin tocar la página (13h, RF-CC28 – RF-CC29; T391, T394): en un punto de la ventana
+   * (donde se soltó al arrastrar) o, sin punto, al centro de lo que se ve de la página más a la vista.
+   */
+  function pegarEn(x, y) {
+    if (!herramienta || !ctx.pdf()) return false;
+    let pagina = null;
+    let punto = null;
+    if (Number.isFinite(x) && Number.isFinite(y)) {
+      pagina = document.elementsFromPoint(x, y).find((el) => el.classList?.contains('pagina')) ?? null;
+      punto = [x, y];
+    } else {
+      let mejor = 0;
+      for (const el of paginasPdf()) {
+        const r = el.getBoundingClientRect();
+        const ancho = Math.min(r.right, innerWidth) - Math.max(r.left, 0);
+        const alto = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+        if (ancho > 0 && alto > 0 && ancho * alto > mejor) {
+          mejor = ancho * alto;
+          pagina = el;
+          punto = [(Math.max(r.left, 0) + Math.min(r.right, innerWidth)) / 2, (Math.max(r.top, 0) + Math.min(r.bottom, innerHeight)) / 2];
+        }
+      }
+    }
+    if (!pagina || !punto) return false;
+    const locator = lugarEnPdf({ clientX: punto[0], clientY: punto[1], target: pagina });
+    if (!locator) return false;
+    enviar({ type: 'place', locator });
+    return true;
+  }
+
   /** El tamaño de lo que se va a pegar: ancho (parte de la página) y proporción, según la herramienta. */
   function medidaNueva() {
     if (herramienta === 'textbox') return { w: 0.42, ar: 0.3 };
@@ -1936,6 +1970,7 @@ export function crearCapa(ctx, enviar) {
       document.body.classList.toggle('pegando', !!herramienta);
       if (herramienta && seleccion) elegir(null, false);
     },
+    pegarEn,
     /** `tambien`: lo que va elegido junto (lienzo creativo, para agrupar; T351). */
     elegir: (id, tambien) => elegir(typeof id === 'string' ? id : null, false, Array.isArray(tambien) ? tambien : []),
     destello,

@@ -1094,3 +1094,10 @@ Automatizado: `lib/__tests__/color-vision-sim.test.ts`, `color-vision-pref.test.
   dimensiones en la semana; si no, la prueba rápida las separa.
 - [ ] (manual, teléfono y web) El ajuste se guarda en la cuenta: cambiarlo en la web y verlo igual en el teléfono.
 - [ ] (manual, teléfono) Texturas encendidas en semana, día y mes: se ven detrás del texto y no tapan el título.
+
+## Menú del editor renovado (T391 – T395)
+Automatizado: `app/(app)/canvas/__tests__/canvas.test.tsx` (panel "Agregar"), `lib/library/__tests__/canvas-add.test.ts`.
+Visto en el demo web a 1280 y 390 px.
+- [ ] (manual, teléfono, con una app nueva) Tocar una pieza la pone al centro de la página (el motor del teléfono llega
+  con la app); sin la app nueva, sigue el "toca donde quieras".
+- [ ] (manual) Una forma en contorno se exporta como se ve y sale igual en la miniatura de Mi libreta.

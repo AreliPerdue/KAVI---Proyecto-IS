@@ -163,6 +163,8 @@ async function atender(m) {
       return anotaciones.actualizar(m.items);
     case 'tool':
       return anotaciones.herramienta(m.tool, m.ar, m.w);
+    case 'placeAt':
+      return anotaciones.pegarEn(m.x, m.y);
     case 'clipTool':
       return recortador.activar(m.on === true);
     case 'pen':

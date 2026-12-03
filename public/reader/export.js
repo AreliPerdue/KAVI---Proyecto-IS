@@ -589,8 +589,13 @@ export async function exportarPagina({ items, pagina = 1, ancho = 1600, proporci
       const trazo = new Path2D();
       trazo.addPath(new Path2D(TRAZOS[c.shape] ?? TRAZOS.rect), new DOMMatrix().scale(w / 100, h / 100));
       ctx.fillStyle = esColor(c.color) ? c.color : FORMA_GRIS;
-      ctx.fill(trazo);
-      if (borde) {
+      // En contorno (T391): solo el trazo, del color de la forma (o del borde, si lo tiene).
+      if (c.outline === true) {
+        ctx.strokeStyle = borde?.color ?? ctx.fillStyle;
+        ctx.lineWidth = borde?.ancho ?? 0.012 * W;
+        ctx.stroke(trazo);
+      } else ctx.fill(trazo);
+      if (borde && c.outline !== true) {
         ctx.shadowColor = 'transparent';
         ctx.strokeStyle = borde.color;
         ctx.lineWidth = borde.ancho;

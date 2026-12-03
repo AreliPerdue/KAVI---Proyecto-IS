@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { type Accesos, accesosValidos, DEFAULT_ACCESOS } from '@/constants/modules';
 import { type Language, type LanguagePreference, resolveLanguage, setLanguage } from '@/i18n/language';
 import { type CalendarView, setTimeFormat, type TimeFormat } from '@/lib/dates';
+import { conReciente, type PiezaDeAgregar, piezaValida, recientesValidas } from '@/lib/library/canvas-add';
 import { type OrdenBiblioteca, ORDEN_POR_OMISION, ordenValido } from '@/lib/library/filters';
 import { type FormaDeLeer, formasValidas, recordarForma } from '@/lib/library/reading-mode';
 import { type PreferenciaDeTema, TEMA_POR_OMISION, temaValido } from '@/lib/library/reader-theme';
@@ -72,6 +73,7 @@ type Prefs = {
   readingLanguages: Language[];
   readerPen: PreferenciaDeLapiz;
   recentColors: string[];
+  recentCanvasPieces: PiezaDeAgregar[];
 };
 
 type PreferencesState = {
@@ -129,6 +131,8 @@ type PreferencesState = {
   readingModes: Record<string, FormaDeLeer>;
   /** Los últimos colores usados en el lienzo creativo (13h, RF-CC12; T342), el más nuevo primero. */
   recentColors: string[];
+  /** Las últimas piezas puestas desde el panel "Agregar" del lienzo (13h, RF-CC26; T391), la más nueva primero. */
+  recentCanvasPieces: PiezaDeAgregar[];
   /** Tema del lector (RF-BH5): el mismo para todos los libros, aparte del tema de la app. */
   readerTheme: PreferenciaDeTema;
   readerText: PreferenciaDeTexto;
@@ -165,6 +169,8 @@ type PreferencesState = {
   setReadingMode: (itemId: string, forma: FormaDeLeer) => void;
   /** Un color usado en el lienzo: sube al principio de los recientes (máximo `MAX_COLORES_RECIENTES`). */
   addRecentColor: (hex: string) => void;
+  /** Una pieza puesta desde el panel "Agregar": sube al principio de las recientes (T391). */
+  addRecentCanvasPiece: (pieza: PiezaDeAgregar) => void;
   setReaderTheme: (tema: PreferenciaDeTema) => void;
   setReaderText: (texto: PreferenciaDeTexto) => void;
   setReaderLight: (luz: PreferenciaDeLuz) => void;
@@ -211,6 +217,7 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
   librarySpineHeights: ALTO_DE_LOMOS_POR_OMISION,
   readingModes: {},
   recentColors: [],
+  recentCanvasPieces: [],
   readerTheme: TEMA_POR_OMISION,
   readerText: TEXTO_POR_OMISION,
   readerLight: LUZ_POR_OMISION,
@@ -345,6 +352,14 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
     persistir({ ...get(), recentColors: siguiente });
   },
 
+  addRecentCanvasPiece: (pieza) => {
+    if (!piezaValida(pieza)) return;
+    elegidoEnEstaSesion.add('recentCanvasPieces');
+    const siguiente = conReciente(get().recentCanvasPieces, pieza);
+    set({ recentCanvasPieces: siguiente });
+    persistir({ ...get(), recentCanvasPieces: siguiente });
+  },
+
   setReadingMode: (itemId, forma) => {
     elegidoEnEstaSesion.add('readingModes');
     const siguiente = recordarForma(get().readingModes, itemId, forma);
@@ -443,6 +458,7 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
       readingLanguages: guardado('readingLanguages', idiomasValidos(prefs?.readingLanguages)),
       readerPen: guardado('readerPen', lapizValido(prefs?.readerPen)),
       recentColors: guardado('recentColors', coloresValidos(prefs?.recentColors)),
+      recentCanvasPieces: guardado('recentCanvasPieces', recientesValidas(prefs?.recentCanvasPieces)),
       hydrated: true,
     });
     // Lo elegido antes de hidratar se guardo con el resto de valores por omision;
@@ -453,7 +469,7 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
 
 /** Se guarda el conjunto entero: son dos claves y así no pueden desincronizarse. */
 function persistir(
-  estado: Pick<PreferencesState, 'timeFormat' | 'timeFormatChosen' | 'language' | 'lastWorkoutTitle' | 'showWorkouts' | 'showBirthdays' | 'visto' | 'appearance' | 'colorblind' | 'selfColor' | 'pinnedViews' | 'accesos' | 'overlayRecientes' | 'libraryView' | 'libraryOrder' | 'librarySeriesView' | 'librarySpineHeights' | 'readingModes' | 'readerTheme' | 'readerText' | 'readerLight' | 'pdfViews' | 'readingLanguages' | 'readerPen' | 'recentColors'>,
+  estado: Pick<PreferencesState, 'timeFormat' | 'timeFormatChosen' | 'language' | 'lastWorkoutTitle' | 'showWorkouts' | 'showBirthdays' | 'visto' | 'appearance' | 'colorblind' | 'selfColor' | 'pinnedViews' | 'accesos' | 'overlayRecientes' | 'libraryView' | 'libraryOrder' | 'librarySeriesView' | 'librarySpineHeights' | 'readingModes' | 'readerTheme' | 'readerText' | 'readerLight' | 'pdfViews' | 'readingLanguages' | 'readerPen' | 'recentColors' | 'recentCanvasPieces'>,
 ): void {
   void setJson(PREFS_KEY, {
     timeFormat: estado.timeFormat,
@@ -481,6 +497,7 @@ function persistir(
     readingLanguages: estado.readingLanguages,
     readerPen: estado.readerPen,
     recentColors: estado.recentColors,
+    recentCanvasPieces: estado.recentCanvasPieces,
   } satisfies Prefs);
 }
 

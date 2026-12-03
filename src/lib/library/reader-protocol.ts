@@ -86,6 +86,8 @@ export type AnotacionEnMotor = {
     font?: 'serif' | 'hand' | 'brand' | 'slogan';
     /** Alineación de un texto (T381); sin ella, a la izquierda. */
     align?: 'center' | 'right' | 'justify';
+    /** Una forma en contorno (T391): sin relleno y su color en el trazo. */
+    outline?: boolean;
     /** Acabado en una tapa del Journal (T348): el motor le pone su luz y su sombra. */
     treatment?: 'debossed' | 'embossed' | 'cutout';
     /** De otro miembro del club (13f, T307): su inicial y su color, para su marca en la página. */
@@ -205,6 +207,11 @@ export type MensajeAlMotor =
    * sticker que vuelve de la charola (conserva su tamaño).
    */
   | { type: 'tool'; tool: Herramienta; ar?: number; w?: number }
+  /**
+   * Pegar lo de la herramienta sin tocar la página (13h, RF-CC28; T391): en `x`, `y` (px de la ventana del motor, donde
+   * se soltó un arrastre; T394) o, sin ellos, al centro de la página a la vista. El motor responde con `place`.
+   */
+  | { type: 'placeAt'; x?: number; y?: number }
   /** Escribir ahí mismo en un post-it o un cuadro de texto (T289). */
   | { type: 'write'; id: string }
   /** La app elige o suelta (al borrar, al cerrar la barra de lo seleccionado). */

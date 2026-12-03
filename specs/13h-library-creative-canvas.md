@@ -371,3 +371,49 @@ llevar texto, pero nunca debe sentirse como un formulario ni como una nota grand
 5. Los primeros assets/texturas salen del **muestrario de Areli, limpiado y hecho repetible por Claude**.
 6. Se pueden tener **varios Journals**, los que la persona quiera.
 7. Las plantillas tienen nombre **en los dos idiomas**.
+
+## 15. Menú del editor renovado (RF-CC26 – RF-CC34) — aprobado el 2 dic 2026 (T391 – T395)
+
+Pedido de Areli con seis mockups ("KAVI journal editor — new add flow"): que agregar y editar en el lienzo sea más
+claro y rápido. Lo aprobó con "avientate todo ya" después de la revisión de Claude, que adapta los mockups al teléfono
+y al sistema de diseño (la interfaz sigue monocroma, RF-CC11: la selección, las guías y los interruptores van en
+tinta, no en azul ni rosa; nada de "rueda para girar", que choca con desplazarse y acercar: se gira con su asa).
+
+- **RF-CC26. Panel "Agregar".** Las piezas por categoría, cada una con su icono y su nombre en una cuadrícula:
+  **Básicos** (texto, imagen, forma), **Decoración** (sticker, papeles y más, polaroid, muestra de color),
+  **Lectura** (cita, calificación, libro, fragmento, dato de mi biblioteca) y **Más** (checklist, mood, canción,
+  fecha y lugar, timeline). Arriba, **Recientes** (las últimas seis piezas usadas, en el dispositivo) y **Buscar**
+  (por nombre: piezas, variantes de polaroid, formas y papeles básicos). En la web ancha (≥ 1024 px) es un panel fijo a
+  la izquierda; en el teléfono, la hoja de "+ Agregar" con la misma cuadrícula.
+- **RF-CC27. Variantes a la vista.** Polaroid y Forma abren su página dentro del panel con un dibujo de cada variante
+  (no una lista de nombres). Forma trae además el color de relleno (los neutros y "Más colores") y **Relleno o
+  Contorno**: con contorno, la forma va sin relleno y su color es el del trazo.
+- **RF-CC28. Tocar = al centro.** Tocar una pieza la pone al centro de la página a la vista, ya elegida, con el aviso
+  "Puesta al centro · arrástrala para moverla". Un texto empieza a escribirse ahí mismo. Lo que pide algo antes (una
+  imagen, un sticker, la cita, un libro…) se pone al centro al terminar de elegirlo.
+- **RF-CC29. Arrastrar a la página** (web ancha): una pieza del panel se arrastra y cae donde se suelta; mientras, se ve
+  su silueta en la página. Soltar fuera de la página o **Esc** cancela.
+- **RF-CC30. Guías de alineación.** Al mover una pieza o al arrastrar una nueva, aparecen guías cuando su orilla o su
+  centro coincide con el centro o las orillas de la página o de otra pieza, y se pega a ellas (imán de unos pocos
+  píxeles). En la web y en el teléfono.
+- **RF-CC31. Barras con nombre.** La barra de abajo lleva el nombre bajo cada icono (Editar, Estilo, Adelante, Atrás,
+  Bloquear, Duplicar, Elegir varios, Quitar, Listo), y sin nada elegido: Agregar, Fondo, Colores, Capas, Plantilla y
+  Exportar. En la web ancha, además, una **barra flotante junto a lo elegido** con lo más usado (la acción propia de la
+  pieza —Foto, Editar, Escribir—, Duplicar, Adelante, Atrás y Quitar), que sigue a la pieza al moverla, desplazar o
+  acercar.
+- **RF-CC32. Paneles a los lados en la web ancha.** Estilo, color, la cita y las hojas de cada módulo se abren en un
+  panel a la derecha, sin tapar la página, y sus cambios se ven en ella al momento; lo que es para agregar (stickers,
+  papeles, libro, fragmento, dato, imagen) se abre en el panel de la izquierda. Con algo elegido y nada abierto, el
+  panel derecho muestra **Capas**. Si la ventana no da para los dos paneles, el de la izquierda se encoge a una columna
+  de iconos. En el teléfono todo sigue en hojas.
+- **RF-CC33. Capas.** La lista de las piezas de arriba abajo, con su nombre (tipo, variante o el principio de su texto)
+  y un candado si está bloqueada; tocar una la elige; **Subir** y **Bajar** la mueven un lugar. En la web ancha, en el
+  panel derecho; en el teléfono, desde "Capas" en la barra.
+- **RF-CC34. La cita, más fácil.** "De": los libros que ya están en la página (tocar uno llena quién lo dice con su
+  autor y su título) u **Otra persona…** (se escribe). Capítulo y **página** (opcional) y tu comentario. **Aspecto:**
+  Normal, **Tarjeta** (sobre una tarjeta de color, crema por omisión, que se cambia en Estilo) o **Polaroid** (en un
+  marco blanco con cinta). Se ve igual en el lienzo, al exportar y en las miniaturas.
+- **Criterio.** *Dado* el editor en la web a 1280 px, *cuando* toco "Polaroid" y luego "Con cinta", *entonces* aparece al
+  centro de la página, elegida, sin abrir una hoja encima; *cuando* la arrastro junto al libro, *entonces* sale la guía
+  al alinear sus orillas y se pega. *Dado* el teléfono, *cuando* toco "+ Agregar" → "Texto", *entonces* el texto queda
+  al centro escribiéndose.

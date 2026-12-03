@@ -1482,6 +1482,25 @@ Reemplazan L5 (13e). Un recorte es una página 1 : √2 del visor de PDF (decisi
   lectores. Reading Eras quedó fuera (Areli eligió las cuatro de la lista).
 - [ ] T350 J4 · Primera colección de motivos Fantasy / Dragon en la tienda. (RF-JC10) Dep: T346
 
+### LK2 · Menú del editor renovado (spec 13h §15, RF-CC26 – RF-CC34; aprobada el 2 dic 2026)
+- [x] T391 Panel "Agregar" por categorías con Recientes y Buscar; Polaroid y Forma con sus variantes dibujadas (Relleno o
+  Contorno); tocar pone la pieza al centro; barra de abajo con nombres. (RF-CC26 – RF-CC28, RF-CC31) Dep: T344
+  **Hecho (2 dic 2026):** `canvas-add-panel.tsx` (fijo a la izquierda en la web ≥ 1024 px, en la hoja de "+ Agregar" en
+  el teléfono) con Básicos, Decoración, Lectura y Más; Recientes (seis, en el dispositivo: `recentCanvasPieces`) y Buscar
+  sin acentos (`lib/library/canvas-add.ts`). Polaroid y Forma abren su página con cada variante dibujada; la forma nace
+  del color elegido (neutros, recientes o "Más colores") y con relleno o en contorno (`style.outline`, también en Estilo,
+  al exportar y en las miniaturas). Tocar pide al motor `placeAt` y la pieza cae al centro de la página a la vista,
+  elegida, con "Puesta al centro · arrástrala para moverla"; si el motor no responde (una app sin el motor nuevo), queda
+  el "toca donde quieras" de siempre. Barra de abajo con el nombre bajo cada icono (`canvas-tool-button.tsx`). Visto en
+  el demo a 1280 y 390 px.
+- [ ] T392 Paneles a los lados en la web ancha (agregar a la izquierda, editar a la derecha, sin tapar la página) y
+  Capas con Subir y Bajar (panel en la web, hoja en el teléfono). (RF-CC32, RF-CC33) Dep: T391
+- [ ] T393 Cita: "De" con los libros de la página u otra persona, página opcional y aspecto Normal, Tarjeta o Polaroid.
+  (RF-CC34) Dep: T392
+- [ ] T394 Guías de alineación con imán al mover y al arrastrar; arrastrar del panel a la página en la web, con su
+  silueta, y Esc para cancelar. (RF-CC29, RF-CC30) Dep: T391
+- [ ] T395 Barra flotante junto a lo elegido en la web ancha, que sigue a la pieza. (RF-CC31) Dep: T392
+
 ### L5 · Creaciones y plantillas por capas — reemplazada por LK (14 oct 2026)
 - [-] T296 Sistema de plantillas por capas: formato JSON + SVG, render, cambios guardados como diferencias.
   (RF-BP7, spec 13e §5) Dep: T275

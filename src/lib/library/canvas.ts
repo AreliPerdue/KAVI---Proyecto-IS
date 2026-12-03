@@ -181,6 +181,8 @@ export type ElementoDeLienzo = {
     font?: Exclude<LetraDeLienzo, 'sans'>;
     /** Alineación de un texto (T381); sin ella, a la izquierda. */
     align?: Exclude<AlineacionDeTexto, 'left'>;
+    /** Una forma en contorno (13h, RF-CC27; T391): sin relleno y con su color en el trazo. */
+    outline?: true;
   };
   /**
    * Texto; forma; ruta de la imagen en R2; sticker (`<paquete>/<nombre>`) y su nombre. Polaroid: variante, rutas de
@@ -276,6 +278,7 @@ export function elementoValido(raw: unknown, paginas = MAX_PAGINAS): ElementoDeL
       ...(numero(estilo.opacity) && estilo.opacity < 1 ? { opacity: entre(estilo.opacity, 0.1, 1) } : {}),
       ...(bordeValido(estilo.border) ? { border: bordeValido(estilo.border) as { width: number; color: string } } : {}),
       ...(estilo.shadow === true ? { shadow: true } : {}),
+      ...(tipo === 'shape' && estilo.outline === true ? { outline: true as const } : {}),
       ...(CON_TRATAMIENTO.includes(tipo) && TRATAMIENTOS.includes(estilo.treatment as Tratamiento) && estilo.treatment !== 'printed'
         ? { treatment: estilo.treatment as Exclude<Tratamiento, 'printed'> }
         : {}),
@@ -439,7 +442,7 @@ export function aMotor(
             ...comun,
           }
         : e.type === 'shape'
-          ? { shape: e.content.shape ?? 'rect', ...(e.style.color ? { color: e.style.color } : {}), ...comun }
+          ? { shape: e.content.shape ?? 'rect', ...(e.style.color ? { color: e.style.color } : {}), ...(e.style.outline ? { outline: true } : {}), ...comun }
           : e.type === 'image'
             ? { ...(e.content.path && fuentes.imagenes?.get(e.content.path) ? { src: fuentes.imagenes.get(e.content.path) } : {}), ...comun }
             : e.type === 'polaroid'
