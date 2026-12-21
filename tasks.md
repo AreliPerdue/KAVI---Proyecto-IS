@@ -965,6 +965,11 @@ Plan y decisiones en `docs/gym/AUDITORIA.md`. Cada fase cierra con typecheck, li
   enlace" y luego un correo con un código sin campo dónde ponerlo. Arreglo: el correo trae además el botón "Cambiar mi
   contraseña", que abre `/forgot-password?email=…&code=…` en la web con el correo y el código ya puestos
   (`datosDelCorreo`); solo falta escribir la contraseña nueva. Plantilla subida a Supabase. (RF-A7) Dep: T398
+- [x] T398c **Recuperar la contraseña en tres pantallas, como en el mercado** (20 dic 2026, pedido de Areli): correo →
+  código → contraseña nueva. `CodeInput` (seis cuadritos sobre un solo campo: pegar y el autollenado del teclado
+  funcionan) que verifica solo al completarse; reenviar con cuenta regresiva de 60 s (`useCountdown`,
+  `RESEND_SECONDS`), "Usar otro correo" y "Cancelar" en el último paso (cierra la sesión). El botón del correo verifica
+  solo al abrir. El paso del código del alta usa los mismos cuadritos y la misma cuenta regresiva. (RF-A7, RF-A8) Dep: T398b
 
 ## Fase L — KAVI Library (spec 13, aprobada el 12 oct 2026)
 Se diseña y desarrolla **aparte**: el módulo vive oculto (fuera de Más y de la barra) hasta la etapa L7.

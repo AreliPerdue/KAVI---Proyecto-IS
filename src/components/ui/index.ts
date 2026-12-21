@@ -5,6 +5,7 @@ export { DimensionDots } from './dimension-dots';
 export { Wordmark, type WordmarkProps } from './wordmark';
 export { Screen, type ScreenProps } from './screen';
 export { TextField, type TextFieldProps } from './text-field';
+export { CodeInput, type CodeInputProps } from './code-input';
 export { ThemeIcon, type ThemeIconProps } from './icon';
 export { EmptyState, ErrorState, LoadingState, Skeleton } from './states';
 export { Fab } from './fab';

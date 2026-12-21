@@ -150,7 +150,8 @@ describe('envio del codigo', () => {
     await continuar();
 
     await waitFor(() => expect(screen.getByText('Confirma tu correo')).toBeTruthy());
-    expect(screen.getByRole('button', { name: 'Enviar otro código' })).toBeTruthy();
+    // Se habilita al minuto (RF-A7, RF-A8).
+    expect(screen.getByRole('button', { name: 'Reenviar código en 1:00' }).props.accessibilityState.disabled).toBe(true);
   });
 });
 
@@ -190,7 +191,7 @@ describe('verificacion y contrasena', () => {
     await hastaCodigo();
 
     await fireEvent.changeText(campo('Código'), '123456');
-    await continuar();
+    // Con los 6 dígitos se verifica solo: ya no hace falta tocar Continuar.
 
     await waitFor(() => expect(screen.getByText('Crea tu contraseña')).toBeTruthy());
     expect(screen.getByRole('button', { name: 'Crear cuenta' })).toBeTruthy();
@@ -201,7 +202,7 @@ describe('verificacion y contrasena', () => {
     await render(<Pantalla />);
     await hastaCodigo();
     await fireEvent.changeText(campo('Código'), '123456');
-    await continuar();
+    // Con los 6 dígitos se verifica solo: ya no hace falta tocar Continuar.
     await waitFor(() => expect(screen.getByText('Crea tu contraseña')).toBeTruthy());
 
     await fireEvent.changeText(campo('Contraseña'), 'secreta123');
@@ -216,7 +217,7 @@ describe('verificacion y contrasena', () => {
     await render(<Pantalla />);
     await hastaCodigo();
     await fireEvent.changeText(campo('Código'), '123456');
-    await continuar();
+    // Con los 6 dígitos se verifica solo: ya no hace falta tocar Continuar.
     await waitFor(() => expect(screen.getByText('Crea tu contraseña')).toBeTruthy());
 
     await fireEvent.changeText(campo('Contraseña'), 'secreta123');

@@ -38,6 +38,8 @@ export const registerSchema = z.object({ email, password, username });
 export type RegisterValues = z.infer<typeof registerSchema>;
 
 export const OTP_LENGTH = 6;
+/** Cuánto esperar para pedir otro código: lo que pide Supabase entre dos correos a la misma dirección. */
+export const RESEND_SECONDS = 60;
 
 const confirmPassword = z.string().min(1, m((d) => d.errors.repeatPassword));
 const passwordsMatch = {
@@ -78,18 +80,9 @@ export type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
 export const forgotPasswordSchema = z.object({ email });
 export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
 
-/** Recuperar la contraseña, paso 2 (RF-A7): el código del correo y la contraseña nueva. */
-export const resetPasswordSchema = z
-  .object({
-    code: z
-      .string()
-      .trim()
-      .regex(new RegExp(`^\\d{${OTP_LENGTH}}$`), m((d) => d.errors.codeDigits(OTP_LENGTH))),
-    password,
-    confirmPassword,
-  })
-  .refine(passwordsMatch.check, passwordsMatch.options);
-export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
+/** Recuperar la contraseña, paso 3 (RF-A7): la contraseña nueva, ya verificado el código. */
+export const newPasswordSchema = z.object({ password, confirmPassword }).refine(passwordsMatch.check, passwordsMatch.options);
+export type NewPasswordValues = z.infer<typeof newPasswordSchema>;
 
 /** El perfil solo edita el nombre visible: el username no se usa y el correo es fijo. */
 export const profileSchema = z.object({

@@ -5,17 +5,19 @@ import { Controller, useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 
 import { AuthHeader } from '@/components/auth-header';
-import { Banner, Button, Screen, TextField } from '@/components/ui';
+import { AppText, Banner, Button, CodeInput, Screen, TextField } from '@/components/ui';
 import { DEMO_OTP } from '@/constants/demo';
 import { Spacing } from '@/constants/theme';
 import { useResetPassword, useSignOut } from '@/hooks/use-auth-actions';
+import { formatCountdown, useCountdown } from '@/hooks/use-countdown';
 import { env } from '@/lib/env';
 import {
   forgotPasswordSchema,
+  newPasswordSchema,
   OTP_LENGTH,
-  resetPasswordSchema,
+  RESEND_SECONDS,
   type ForgotPasswordValues,
-  type ResetPasswordValues,
+  type NewPasswordValues,
 } from '@/lib/schemas/auth';
 import { useAuth } from '@/providers';
 import { useT } from '@/i18n';
@@ -31,10 +33,10 @@ export function datosDelCorreo(params: { email?: string | string[]; code?: strin
 }
 
 /**
- * Recuperar la contraseña (RF-A7): el correo → el código de 6 dígitos que llega → la contraseña nueva. Es el mismo
- * camino que el alta (RF-A8) y funciona igual en la web y en el teléfono, sin enlaces que tengan que volver a la app.
- * El botón del correo abre esta página con el correo y el código ya puestos: así sirve aunque la app del teléfono sea
- * una versión que todavía no pide código (20 dic 2026).
+ * Recuperar la contraseña (RF-A7) en tres pantallas, como casi todas las apps: el correo → el código de 6 dígitos
+ * (se verifica solo al completarlo; reenviar se habilita al minuto) → la contraseña nueva. El botón del correo abre
+ * esta página con el correo y el código ya puestos y lo verifica de una vez: así sirve aunque se haya pedido desde
+ * una versión de la app que todavía no pide código.
  */
 export default function ForgotPasswordScreen() {
   const tx = useT();
@@ -43,9 +45,14 @@ export default function ForgotPasswordScreen() {
   const signOut = useSignOut();
   const delCorreo = datosDelCorreo(useLocalSearchParams<{ email?: string; code?: string }>());
   const [email, setEmail] = useState<string | null>(delCorreo.email);
-  const codigoDelCorreo = !!delCorreo.email && delCorreo.code.length === OTP_LENGTH;
+  const [code, setCode] = useState(delCorreo.email ? delCorreo.code : '');
+  const [verified, setVerified] = useState(false);
+  const [resent, setResent] = useState(false);
+  const countdown = useCountdown(RESEND_SECONDS);
   /** El código abre sesión con la contraseña vieja: si se sale antes de fijar la nueva, se cierra. */
   const sessionOpen = useRef(false);
+  /** Desde el botón del correo el código ya viene: se verifica al abrir, sin tocar nada. */
+  const [fromEmail] = useState(delCorreo.email !== null && delCorreo.code.length === OTP_LENGTH);
 
   useEffect(
     () => () => {
@@ -61,52 +68,83 @@ export default function ForgotPasswordScreen() {
     resolver: zodResolver(forgotPasswordSchema),
     defaultValues: { email: '' },
   });
-  const resetForm = useForm<ResetPasswordValues>({
-    resolver: zodResolver(resetPasswordSchema),
-    defaultValues: { code: delCorreo.email ? delCorreo.code : '', password: '', confirmPassword: '' },
+  const passwordForm = useForm<NewPasswordValues>({
+    resolver: zodResolver(newPasswordSchema),
+    defaultValues: { password: '', confirmPassword: '' },
   });
 
   const sendCode = emailForm.handleSubmit(({ email: value }) =>
-    send.mutate(value, { onSuccess: () => setEmail(value.trim().toLowerCase()) }),
+    send.mutate(value, {
+      onSuccess: () => {
+        setEmail(value.trim().toLowerCase());
+        countdown.restart();
+      },
+    }),
   );
 
-  const onSave = ({ code, password }: ResetPasswordValues) => {
+  const resend = () => {
     if (!email) return;
-    const setNew = () =>
-      finish.mutate(password, {
-        onSuccess: () => {
-          sessionOpen.current = false;
-          // Con la contraseña nueva ya fijada, el guard entra a la app.
-          setSignUpPending(false);
-        },
-      });
-    // Si la contraseña nueva falló pero el código ya se usó, se reintenta solo la contraseña.
-    if (sessionOpen.current) return setNew();
-    // Verificar abre sesión: se marca como pendiente para que el guard no entre a la app antes de tiempo.
+    verify.reset();
+    send.mutate(email, {
+      onSuccess: () => {
+        setCode('');
+        setResent(true);
+        countdown.restart();
+      },
+    });
+  };
+
+  const verifyCode = (value: string) => {
+    if (!email || value.length !== OTP_LENGTH || verify.isPending) return;
+    // Verificar abre sesión: se marca como pendiente para que el guard no entre a la app antes de la contraseña nueva.
     setSignUpPending(true);
     verify.mutate(
-      { email, code },
+      { email, code: value },
       {
         onSuccess: () => {
           sessionOpen.current = true;
-          setNew();
+          setVerified(true);
         },
         onError: () => setSignUpPending(false),
       },
     );
   };
-  // `handleSubmit` se arma al tocar, no al pintar: `onSave` lee una ref.
-  const save = () => void resetForm.handleSubmit(onSave)();
+
+  useEffect(() => {
+    if (fromEmail) verifyCode(delCorreo.code);
+    // Solo al abrir la página.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const onSave = ({ password }: NewPasswordValues) =>
+    finish.mutate(password, {
+      onSuccess: () => {
+        sessionOpen.current = false;
+        // Con la contraseña nueva ya fijada, el guard entra a la app.
+        setSignUpPending(false);
+      },
+    });
+  // `handleSubmit` se arma al tocar, no al pintar.
+  const save = () => void passwordForm.handleSubmit(onSave)();
 
   const otherEmail = () => {
     send.reset();
     verify.reset();
-    finish.reset();
-    resetForm.reset();
+    setCode('');
+    setResent(false);
     setEmail(null);
   };
 
-  const pending = send.isPending || verify.isPending || finish.isPending;
+  /** Salir del último paso: el código ya se usó, así que se cierra la sesión y se vuelve al principio. */
+  const cancel = () => {
+    sessionOpen.current = false;
+    setSignUpPending(false);
+    signOut.mutate();
+    finish.reset();
+    passwordForm.reset();
+    setVerified(false);
+    otherEmail();
+  };
 
   if (!email) {
     return (
@@ -146,46 +184,67 @@ export default function ForgotPasswordScreen() {
     );
   }
 
-  const error = verify.error ?? finish.error ?? send.error;
+  if (!verified) {
+    const error = verify.error ?? send.error;
+    return (
+      <Screen scroll centered maxWidth={AUTH_MAX_WIDTH}>
+        <AuthHeader title={tx.auth.checkEmailTitle} subtitle={tx.auth.resetCodeSentTo(OTP_LENGTH, email)} />
+
+        <View style={styles.form}>
+          {error ? <Banner tone="error" message={error.message} /> : null}
+          {resent && !error ? <Banner tone="success" message={tx.auth.codeResent} /> : null}
+          {env.isDemoMode ? <Banner tone="info" message={tx.auth.demoCode(DEMO_OTP)} /> : null}
+
+          <CodeInput
+            label={tx.auth.code}
+            value={code}
+            onChangeText={(value) => {
+              if (verify.error) verify.reset();
+              setCode(value);
+            }}
+            onComplete={verifyCode}
+            length={OTP_LENGTH}
+            autoFocus={!fromEmail}
+            editable={!verify.isPending}
+          />
+
+          <Button
+            title={tx.auth.verifyCode}
+            onPress={() => verifyCode(code)}
+            disabled={code.length !== OTP_LENGTH}
+            loading={verify.isPending}
+          />
+
+          <View style={styles.resend}>
+            <AppText variant="label" color="textSecondary" style={styles.center}>
+              {tx.auth.noCodeHint}
+            </AppText>
+            <Button
+              title={countdown.left > 0 ? tx.auth.resendIn(formatCountdown(countdown.left)) : tx.auth.resendNow}
+              variant="secondary"
+              onPress={resend}
+              disabled={countdown.left > 0 || verify.isPending}
+              loading={send.isPending}
+            />
+            <Button title={tx.auth.otherEmail} variant="ghost" onPress={otherEmail} disabled={verify.isPending} />
+          </View>
+        </View>
+      </Screen>
+    );
+  }
+
   return (
     <Screen scroll centered maxWidth={AUTH_MAX_WIDTH}>
-      <AuthHeader title={tx.auth.resetTitle} subtitle={tx.auth.resetCodeSentTo(OTP_LENGTH, email)} />
+      <AuthHeader title={tx.auth.resetTitle} subtitle={tx.auth.resetSubtitle} />
 
       <View style={styles.form}>
-        {error ? (
-          <Banner tone="error" message={error.message} />
-        ) : send.isSuccess ? (
-          <Banner tone="success" message={tx.auth.forgotSent} />
-        ) : null}
-        {env.isDemoMode ? <Banner tone="info" message={tx.auth.demoCode(DEMO_OTP)} /> : null}
+        {finish.error ? <Banner tone="error" message={finish.error.message} /> : null}
 
         <Controller
-          control={resetForm.control}
-          name="code"
+          control={passwordForm.control}
+          name="password"
           render={({ field: { onChange, onBlur, value }, fieldState: { error: fieldError } }) => (
             <TextField
-              label={tx.auth.code}
-              value={value}
-              onChangeText={(text) => onChange(text.replace(/\D/g, '').slice(0, OTP_LENGTH))}
-              onBlur={onBlur}
-              error={fieldError?.message}
-              keyboardType="number-pad"
-              autoComplete="one-time-code"
-              textContentType="oneTimeCode"
-              autoFocus={!codigoDelCorreo}
-              maxLength={OTP_LENGTH}
-              style={styles.code}
-              returnKeyType="next"
-              onSubmitEditing={() => resetForm.setFocus('password')}
-            />
-          )}
-        />
-        <Controller
-          control={resetForm.control}
-          name="password"
-          render={({ field: { onChange, onBlur, value, ref }, fieldState: { error: fieldError } }) => (
-            <TextField
-              ref={ref}
               label={tx.auth.newPassword}
               value={value}
               onChangeText={onChange}
@@ -194,14 +253,14 @@ export default function ForgotPasswordScreen() {
               secure
               autoComplete="new-password"
               textContentType="newPassword"
-              autoFocus={codigoDelCorreo}
+              autoFocus
               returnKeyType="next"
-              onSubmitEditing={() => resetForm.setFocus('confirmPassword')}
+              onSubmitEditing={() => passwordForm.setFocus('confirmPassword')}
             />
           )}
         />
         <Controller
-          control={resetForm.control}
+          control={passwordForm.control}
           name="confirmPassword"
           render={({ field: { onChange, onBlur, value, ref }, fieldState: { error: fieldError } }) => (
             <TextField
@@ -220,9 +279,8 @@ export default function ForgotPasswordScreen() {
           )}
         />
 
-        <Button title={tx.auth.saveNewPassword} onPress={save} loading={verify.isPending || finish.isPending} />
-        <Button title={tx.auth.resendCode} variant="secondary" onPress={() => send.mutate(email)} disabled={pending} />
-        <Button title={tx.auth.otherEmail} variant="ghost" onPress={otherEmail} disabled={pending} />
+        <Button title={tx.auth.saveNewPassword} onPress={save} loading={finish.isPending} />
+        <Button title={tx.common.cancel} variant="ghost" onPress={cancel} disabled={finish.isPending} />
       </View>
     </Screen>
   );
@@ -230,5 +288,6 @@ export default function ForgotPasswordScreen() {
 
 const styles = StyleSheet.create({
   form: { gap: Spacing.lg },
-  code: { fontSize: 24, letterSpacing: 8, textAlign: 'center' },
+  resend: { gap: Spacing.sm, marginTop: Spacing.sm },
+  center: { textAlign: 'center' },
 });

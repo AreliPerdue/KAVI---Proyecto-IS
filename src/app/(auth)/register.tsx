@@ -6,13 +6,14 @@ import { Controller, useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 
 import { AuthHeader } from '@/components/auth-header';
-import { AppText, Banner, Button, IconButton, Screen, TextField } from '@/components/ui';
+import { AppText, Banner, Button, CodeInput, IconButton, Screen, TextField } from '@/components/ui';
 import { DEMO_OTP } from '@/constants/demo';
 import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
 import { useEmailSignUp, useSignOut } from '@/hooks/use-auth-actions';
+import { formatCountdown, useCountdown } from '@/hooks/use-countdown';
 import { useTheme } from '@/hooks/use-theme';
 import { env } from '@/lib/env';
-import { OTP_LENGTH, signUpSchema, type SignUpValues } from '@/lib/schemas/auth';
+import { OTP_LENGTH, RESEND_SECONDS, signUpSchema, type SignUpValues } from '@/lib/schemas/auth';
 import { availableUsername } from '@/lib/username';
 import { isUsernameAvailable } from '@/services/auth';
 import { useAuth } from '@/providers';
@@ -53,6 +54,8 @@ export default function RegisterScreen() {
   const signOut = useSignOut();
   /** Verificado el correo hay sesión abierta pero la cuenta aún no tiene contraseña. */
   const sessionWithoutPassword = useRef(false);
+  /** Reenviar el código se habilita al minuto, como al recuperar la contraseña (RF-A7). */
+  const countdown = useCountdown(RESEND_SECONDS);
 
   /**
    * Si se abandona el alta tras verificar el correo, se cierra la sesión a medias:
@@ -117,7 +120,12 @@ export default function RegisterScreen() {
     if (step === 2) {
       return start.mutate(
         { email: values.email, displayName: values.displayName, username: values.username },
-        { onSuccess: () => setStep(3) },
+        {
+          onSuccess: () => {
+            countdown.restart();
+            setStep(3);
+          },
+        },
       );
     }
 
@@ -147,11 +155,14 @@ export default function RegisterScreen() {
   };
 
   const resend = () =>
-    start.mutate({
-      email: getValues('email'),
-      displayName: getValues('displayName'),
-      username: getValues('username'),
-    });
+    start.mutate(
+      {
+        email: getValues('email'),
+        displayName: getValues('displayName'),
+        username: getValues('username'),
+      },
+      { onSuccess: () => countdown.restart() },
+    );
 
   return (
     <Screen scroll centered maxWidth={AUTH_MAX_WIDTH}>
@@ -262,21 +273,17 @@ export default function RegisterScreen() {
           <Controller
             control={control}
             name="code"
-            render={({ field: { onChange, onBlur, value }, fieldState: { error: fieldError } }) => (
-              <TextField
+            render={({ field: { onChange, value }, fieldState: { error: fieldError } }) => (
+              <CodeInput
                 label={tx.auth.code}
                 value={value}
-                onChangeText={(text) => onChange(text.replace(/\D/g, '').slice(0, OTP_LENGTH))}
-                onBlur={onBlur}
+                onChangeText={onChange}
+                // Completo, se verifica solo, como en casi todas las apps.
+                onComplete={() => void next()}
+                length={OTP_LENGTH}
                 error={fieldError?.message}
-                keyboardType="number-pad"
-                autoComplete="one-time-code"
-                textContentType="oneTimeCode"
                 autoFocus
-                maxLength={OTP_LENGTH}
-                style={styles.code}
-                returnKeyType="next"
-                onSubmitEditing={next}
+                editable={!pending}
               />
             )}
           />
@@ -328,7 +335,17 @@ export default function RegisterScreen() {
         <Button title={step === STEPS.length - 1 ? tx.auth.createAccount : tx.auth.continue} onPress={next} loading={pending} />
 
         {step === 3 ? (
-          <Button title={tx.auth.resendCode} variant="secondary" onPress={resend} disabled={pending} />
+          <View style={styles.resend}>
+            <AppText variant="label" color="textSecondary" style={styles.center}>
+              {tx.auth.noCodeHint}
+            </AppText>
+            <Button
+              title={countdown.left > 0 ? tx.auth.resendIn(formatCountdown(countdown.left)) : tx.auth.resendNow}
+              variant="secondary"
+              onPress={resend}
+              disabled={pending || countdown.left > 0}
+            />
+          </View>
         ) : null}
       </View>
 
@@ -350,6 +367,7 @@ const styles = StyleSheet.create({
   progressBar: { flex: 1, height: 4, borderRadius: Radius.full },
   stepHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm, marginLeft: -Spacing.md },
   stepTitle: { flex: 1, gap: Spacing.xs, paddingTop: Spacing.sm },
-  code: { fontSize: 24, letterSpacing: 8, textAlign: 'center' },
+  resend: { gap: Spacing.sm },
+  center: { textAlign: 'center' },
   footer: { gap: Spacing.sm, marginTop: Spacing.xl },
 });
