@@ -124,7 +124,8 @@
             }
           ]
         }
-      ]
+      ],
+      "./plugins/with-gradle-version"
     ],
     "experiments": {
       "typedRoutes": true,

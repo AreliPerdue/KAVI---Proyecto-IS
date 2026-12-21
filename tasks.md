@@ -981,6 +981,10 @@ Plan y decisiones en `docs/gym/AUDITORIA.md`. Cada fase cierra con typecheck, li
   que dejan de verse; y un tope de 8 millones de pixeles por página (`MAX_PIXELES_POR_PAGINA`). Visto en el demo con
   Ctrl + rueda en scroll y páginas de lado y con un pellizco de dos dedos simulado (390 px, pantalla 3×): sin páginas en
   blanco. En el teléfono llega con el próximo APK. (13c RF-BH1) Dep: T288
+- [x] T409 **Aviso de seguridad de Gradle en el build de EAS** (GHSA-586q-8676-p43g, 21 dic 2026, Areli): el `android/`
+  que genera Expo trae Gradle 9.3.1. El build no usa `kotlin-dsl` (lo único en riesgo según el aviso), pero el plugin
+  `plugins/with-gradle-version.js` lo sube a 9.9.4 (misma versión mayor, AGP 8.12) con su `distributionSha256Sum`.
+  Probado con `expo prebuild`; se confirma compilando el siguiente APK.
 - [x] T398 **Recuperar la contraseña no funcionaba** (20 dic 2026, reporte de Areli desde la web). El correo traía un
   enlace a `/reset-password`, una página que la app no tiene, y Supabase tenía como sitio `http://localhost:3000` sin
   direcciones permitidas: el enlace terminaba en localhost. Arreglo: la recuperación va con código de 6 dígitos como el
@@ -1379,6 +1383,14 @@ Decisiones B1–B9 aprobadas el 12 oct 2026 (T274); ver la tabla de la spec 13 �
   (`elegirColores`, a partir de los cinco de siempre). Estados: medidos con la simulación, éxito contra peligro y aviso
   se distinguen en protán, deután y tritán; en monocromía no, y ahí cuentan su icono o texto (RF-T9). Visto en el demo
   (390 px).
+
+### Días festivos (spec 04 RF-C22, pedido de Areli del 21 dic 2026)
+- [x] T408 Días festivos de México (prendidos) y de EE. UU. (opción en Perfil) como capa del calendario, con las fechas
+  movibles calculadas (Pascua, n-ésimo día de la semana) y sin repetir los compartidos. (RF-C22)
+  **Hecho (21 dic 2026):** `lib/holidays.ts` (Pascua de Meeus, `enesimo`, `festivosEntre`), capa
+  `holidaysToActivities` en `components/calendar/derived.ts` (prefijo `holiday-`, icono `flag`), preferencias
+  `holidaysMx`/`holidaysUs` y dos interruptores en Perfil → Qué se ve en el calendario. Fechas probadas contra 2025–2030.
+  Visto en el demo: diciembre con los de México y noviembre con los dos países.
 
 ### Atajos del calendario (spec 04 RF-C19 – RF-C21, propuesta del 14 oct 2026; aprobada por Areli el 21 dic 2026)
 - [ ] T353 Fila de atajos personalizable arriba del calendario: agregar, quitar, reordenar y ocultar; Seguir leyendo,
