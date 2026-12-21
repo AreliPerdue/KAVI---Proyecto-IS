@@ -72,6 +72,7 @@ type Prefs = {
   pdfViews: Record<string, VistaPdf>;
   readingLanguages: Language[];
   readerPen: PreferenciaDeLapiz;
+  readerControlsPinned: boolean;
   recentColors: string[];
   recentCanvasPieces: PiezaDeAgregar[];
 };
@@ -149,6 +150,9 @@ type PreferencesState = {
   /** El lápiz del lector (T291): herramienta, color y grosor de cada una, y "solo lápiz". */
   readerPen: PreferenciaDeLapiz;
   setReaderPen: (lapiz: PreferenciaDeLapiz) => void;
+  /** Lectura inmersiva (13b, RF-BR7c; T403): los controles del lector fijos a la vista. Por omisión, sueltos. */
+  readerControlsPinned: boolean;
+  setReaderControlsPinned: (fijos: boolean) => void;
   hydrated: boolean;
   setTimeFormat: (formato: TimeFormat) => void;
   setLanguage: (idioma: LanguagePreference) => void;
@@ -224,6 +228,7 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
   pdfViews: {},
   readingLanguages: [],
   readerPen: LAPIZ_POR_OMISION,
+  readerControlsPinned: false,
   hydrated: false,
 
   setTimeFormat: (formato) => {
@@ -392,6 +397,12 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
     persistir({ ...get(), pdfViews });
   },
 
+  setReaderControlsPinned: (fijos) => {
+    elegidoEnEstaSesion.add('readerControlsPinned');
+    set({ readerControlsPinned: fijos });
+    persistir({ ...get(), readerControlsPinned: fijos });
+  },
+
   setReaderPen: (lapiz) => {
     elegidoEnEstaSesion.add('readerPen');
     const limpio = lapizValido(lapiz);
@@ -457,6 +468,7 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
       pdfViews: guardado('pdfViews', Object.fromEntries(Object.entries(prefs?.pdfViews ?? {}).map(([k, v]) => [k, vistaValida(v)]))),
       readingLanguages: guardado('readingLanguages', idiomasValidos(prefs?.readingLanguages)),
       readerPen: guardado('readerPen', lapizValido(prefs?.readerPen)),
+      readerControlsPinned: guardado('readerControlsPinned', prefs?.readerControlsPinned === true),
       recentColors: guardado('recentColors', coloresValidos(prefs?.recentColors)),
       recentCanvasPieces: guardado('recentCanvasPieces', recientesValidas(prefs?.recentCanvasPieces)),
       hydrated: true,
@@ -469,7 +481,7 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
 
 /** Se guarda el conjunto entero: son dos claves y así no pueden desincronizarse. */
 function persistir(
-  estado: Pick<PreferencesState, 'timeFormat' | 'timeFormatChosen' | 'language' | 'lastWorkoutTitle' | 'showWorkouts' | 'showBirthdays' | 'visto' | 'appearance' | 'colorblind' | 'selfColor' | 'pinnedViews' | 'accesos' | 'overlayRecientes' | 'libraryView' | 'libraryOrder' | 'librarySeriesView' | 'librarySpineHeights' | 'readingModes' | 'readerTheme' | 'readerText' | 'readerLight' | 'pdfViews' | 'readingLanguages' | 'readerPen' | 'recentColors' | 'recentCanvasPieces'>,
+  estado: Pick<PreferencesState, 'timeFormat' | 'timeFormatChosen' | 'language' | 'lastWorkoutTitle' | 'showWorkouts' | 'showBirthdays' | 'visto' | 'appearance' | 'colorblind' | 'selfColor' | 'pinnedViews' | 'accesos' | 'overlayRecientes' | 'libraryView' | 'libraryOrder' | 'librarySeriesView' | 'librarySpineHeights' | 'readingModes' | 'readerTheme' | 'readerText' | 'readerLight' | 'pdfViews' | 'readingLanguages' | 'readerPen' | 'readerControlsPinned' | 'recentColors' | 'recentCanvasPieces'>,
 ): void {
   void setJson(PREFS_KEY, {
     timeFormat: estado.timeFormat,
@@ -496,6 +508,7 @@ function persistir(
     pdfViews: estado.pdfViews,
     readingLanguages: estado.readingLanguages,
     readerPen: estado.readerPen,
+    readerControlsPinned: estado.readerControlsPinned,
     recentColors: estado.recentColors,
     recentCanvasPieces: estado.recentCanvasPieces,
   } satisfies Prefs);

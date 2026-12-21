@@ -33,7 +33,8 @@
         overflow-y: auto;
         overflow-x: hidden;
         -webkit-overflow-scrolling: touch;
-        padding: 12px 0 96px;
+        /* Con el panel del lector fijo (RF-BR7c) el final del libro se puede subir arriba de él. */
+        padding: 12px 0 calc(96px + var(--reserva-abajo, 0px));
         box-sizing: border-box;
         /* El pellizco lo atiende el motor (zoom, T288): el navegador no acerca la página entera. */
         touch-action: pan-x pan-y;

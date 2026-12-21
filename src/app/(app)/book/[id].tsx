@@ -1,9 +1,10 @@
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { BookOpen, ChevronDown, ChevronLeft, ChevronUp, GalleryHorizontal, LayoutGrid, NotebookText, Pencil, Radio, Rows3, Search, Shrink, TableOfContents, X } from 'lucide-react-native';
+import { BookOpen, ChevronDown, ChevronLeft, ChevronUp, GalleryHorizontal, LayoutGrid, NotebookText, Pencil, Pin, Radio, Rows3, Search, Shrink, TableOfContents, X } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import Animated, { SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnnotationToolbar } from '@/components/library/annotation-toolbar';
@@ -15,6 +16,7 @@ import { HighlightSheet, type CambioDeSubrayado } from '@/components/library/hig
 import { type CambioDeEstilo, PegadoStyleSheet } from '@/components/library/pegado-style-sheet';
 import { JournalPagesGrid } from '@/components/library/journal-pages-grid';
 import { ReaderEngine, type ReaderEngineHandle } from '@/components/library/reader-engine';
+import { LADO_DEL_BOTON, ReaderFab } from '@/components/library/reader-fab';
 import { ReaderProgress } from '@/components/library/reader-progress';
 import { useDuracion } from '@/components/library/reading-summary';
 import { ReaderLightPicker } from '@/components/library/reader-light-picker';
@@ -39,6 +41,7 @@ import { useCanvases } from '@/hooks/use-canvases';
 import { useStickerPacks, useStickerSources } from '@/hooks/use-sticker-packs';
 import { idPropio, useCreateUserSticker, useRemoveUserSticker, useStickersDeOtros, useUserStickerImages, useUserStickers, useUserStickerSources } from '@/hooks/use-user-stickers';
 import { usePantallaCompleta } from '@/hooks/use-full-screen';
+import { useLecturaInmersiva } from '@/hooks/use-immersive-reading';
 import { useLibrarySync } from '@/hooks/use-library-sync';
 import { useAbrirCopiaLocal } from '@/hooks/use-local-book';
 import { useCreateClip } from '@/hooks/use-clips';
@@ -116,6 +119,8 @@ import type { LibraryAnnotation, LibraryLocator, UserSticker } from '@/types/dom
 
 /** Cuánto se espera sin moverse antes de guardar la posición: así no se escribe en cada página. */
 const GUARDAR_MS = 1200;
+/** Lectura inmersiva (RF-BR7c): el panel suelto se cierra solo tras este tiempo sin tocarlo. */
+export const CIERRE_SOLO_MS = 4500;
 
 type Posicion = Extract<MensajeDelMotor, { type: 'position' }>;
 
@@ -211,7 +216,12 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
   // El libro real arranca solo con el libro; las otras, con los controles a la vista.
   // Reintentar en el teléfono vuelve a intentar bajar la copia (el efecto de abrir corre de nuevo).
   const [intento, setIntento] = useState(0);
-  const [ocultos, setOcultos] = useState(forma === 'book');
+  // Lectura inmersiva (RF-BR7c; T402): en el teléfono, la tableta y la web táctil, siempre arranca solo con el libro y
+  // un botón; los controles van en un panel que se abre (`!ocultos`) o se fija (`fijos`, recordado en el aparato).
+  const inmersiva = useLecturaInmersiva();
+  const fijos = usePreferencesStore((s) => s.readerControlsPinned);
+  const setFijos = usePreferencesStore((s) => s.setReaderControlsPinned);
+  const [ocultos, setOcultos] = useState(forma === 'book' || inmersiva);
 
   // Tiempo de lectura (RF-BR11): una sesión desde que abre el libro; el total suma las guardadas.
   const tiempo = useReadingTimer(id, abierto);
@@ -508,8 +518,9 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
     setBarras((b) => (Math.abs(b[lado] - alto) < 6 ? b : { ...b, [lado]: Math.round(alto) }));
   // La página se acomoda entre las barras (con o sin ellas a la vista), así nunca quedan encima del texto.
   // Antes que la forma: así el motor acomoda una sola vez, ya con el lugar de las barras.
-  const reservaArriba = forma !== 'scroll' ? barras.arriba : 0;
-  const reservaAbajo = forma !== 'scroll' ? barras.abajo : 0;
+  // En lectura inmersiva la página usa todo el alto; solo con el panel fijo se acomoda arriba de él (RF-BR7c).
+  const reservaArriba = inmersiva ? 0 : forma !== 'scroll' ? barras.arriba : 0;
+  const reservaAbajo = inmersiva ? (fijos ? barras.abajo : 0) : forma !== 'scroll' ? barras.abajo : 0;
   useEffect(() => {
     motor.current?.send({ type: 'insets', top: reservaArriba, bottom: reservaAbajo });
   }, [reservaArriba, reservaAbajo]);
@@ -1134,14 +1145,46 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
   // En scroll los controles siempre se ven: no hay centro que tocar para traerlos. Mientras abre o si
   // falla, tampoco se esconden: tiene que quedar cómo salir.
   // Con algo elegido o pegando, también: las herramientas tienen que estar a la mano.
-  const controles = forma === 'scroll' || !ocultos || buscando || !abierto || !!mensajeError || !!seleccionada || !!herramienta || !!seleccionTexto;
+  // En lectura inmersiva (RF-BR7c) también en scroll se ocultan, y fijos no se ocultan nunca.
+  const controlesForzados = buscando || !abierto || !!mensajeError || !!seleccionada || !!herramienta || !!seleccionTexto;
+  const controles = (inmersiva ? fijos : forma === 'scroll') || !ocultos || controlesForzados;
+  // Lo que no deja que el panel se cierre solo: se está usando algo de él o hay una hoja abierta.
+  const ocupado =
+    controlesForzados ||
+    !!seleccionId ||
+    dibujando ||
+    recortando ||
+    viendoIndice ||
+    verPanel ||
+    eligiendoForma ||
+    eligiendoSticker ||
+    eligiendoImagen ||
+    eligiendoFicha ||
+    creandoSticker ||
+    ajustandoLapiz ||
+    !!estiloDeId ||
+    !!definiendo;
+  const [tocandoPanel, setTocandoPanel] = useState(false);
+  const [toquesEnPanel, setToquesEnPanel] = useState(0);
+  useEffect(() => {
+    if (!inmersiva || fijos || ocultos || ocupado || tocandoPanel) return;
+    const t = setTimeout(() => setOcultos(true), CIERRE_SOLO_MS);
+    return () => clearTimeout(t);
+  }, [inmersiva, fijos, ocultos, ocupado, tocandoPanel, toquesEnPanel]);
   const pantallaCompleta = forma === 'book' && abierto && !mensajeError;
   usePantallaCompleta(pantallaCompleta);
   // Fuera del scroll, los controles van encima del libro y no lo empujan: mostrarlos u ocultarlos (o que
   // aparezca un aviso de las herramientas) no cambia el tamaño de la página, así el EPUB no se vuelve a
   // acomodar ni el PDF se vuelve a pintar (T286).
-  const superpuestos = forma !== 'scroll';
+  const superpuestos = forma !== 'scroll' || inmersiva;
   const [altoAbajo, setAltoAbajo] = useState(0);
+  const [altoPanel, setAltoPanel] = useState(0);
+  // En una pantalla baja y ancha (el teléfono acostado), el panel va en dos filas y no en tres: barra y herramientas
+  // juntas, y la de avance abajo; así deja ver la página.
+  const ventana = useWindowDimensions();
+  const panelCompacto = ventana.height < 520 && ventana.width >= 640;
+  // Lo que ocupan abajo el panel o el botón del lector (RF-BR7c): lo demás que flota (avisos, zoom, canto) va arriba.
+  const ocupaAbajo = inmersiva ? (controles ? altoPanel + Spacing.sm : LADO_DEL_BOTON + 2 * Spacing.md) : superpuestos && controles && abierto ? altoAbajo : 0;
 
   const barraArriba = !controles ? null : buscando ? (
         <View style={styles.barra}>
@@ -1220,7 +1263,7 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
 
   const pastillaZoom =
     zoom > 1.001 && !(item.data?.kind === 'pdf' && vistaPdf.reacomodar) ? (
-      <View style={[styles.zoomCaja, { bottom: (superpuestos && controles && abierto ? altoAbajo : 0) + Spacing.sm }]} pointerEvents="box-none">
+      <View style={[styles.zoomCaja, { bottom: ocupaAbajo + Spacing.sm }]} pointerEvents="box-none">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${r.zoomLevel(Math.round(zoom * 100))}. ${r.zoomFit}`}
@@ -1236,9 +1279,8 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
     ) : null;
 
   // En "Páginas" (Journal, T364) no se anota: no hay barra de abajo.
-  const barraAbajo = abierto && controles && !verPaginas ? (
-        <View style={[styles.abajo, superpuestos ? { backgroundColor: theme.background } : null, { paddingBottom: (superpuestos ? 0 : insets.bottom) + Spacing.xs }]}>
-          {!mensajeError && seleccionTexto ? (
+  const herramientasAbajo =
+    !mensajeError && seleccionTexto ? (
             <SelectionBar
               colores={coloresRapidos(ultimoSubrayado)}
               estilo={estiloSubrayado}
@@ -1317,7 +1359,8 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
               onListo={() => elegir(null)}
               club={deClub(seleccionada)}
             />
-          ) : null}
+          ) : null;
+  const avanceAbajo = (
           <ReaderProgress
             fraction={fraccion}
             etiqueta={etiqueta}
@@ -1330,6 +1373,11 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
             falta={textoDeFalta}
             marcas={marcasDelClub}
           />
+  );
+  const barraAbajo = abierto && controles && !verPaginas ? (
+        <View style={[styles.abajo, superpuestos ? { backgroundColor: theme.background } : null, { paddingBottom: (superpuestos ? 0 : insets.bottom) + Spacing.xs }]}>
+          {herramientasAbajo}
+          {avanceAbajo}
         </View>
       ) : null;
 
@@ -1385,7 +1433,7 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
           </View>
         ) : null}
         {asoman.length || ofrecerLlenar || (siguiente && nombreSaga) ? (
-          <View style={[styles.pila, { bottom: (superpuestos && barraAbajo ? altoAbajo : 0) + Spacing.sm }]} pointerEvents="box-none">
+          <View style={[styles.pila, { bottom: (inmersiva ? ocupaAbajo : superpuestos && barraAbajo ? altoAbajo : 0) + Spacing.sm }]} pointerEvents="box-none">
             {asoman.length ? (
               <View style={styles.asoman} pointerEvents="box-none">
                 {asoman.map(({ f, p }) => (
@@ -1423,17 +1471,70 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
         ) : null}
         {pastillaZoom}
         {clubId && abierto && !mensajeError && vivo.hay ? (
-          <View style={[styles.vivoArriba, { top: (superpuestos && barraArriba ? barras.arriba : 0) + Spacing.sm }]} pointerEvents="box-none">
+          <View style={[styles.vivoArriba, { top: (superpuestos && barraArriba && !inmersiva ? barras.arriba : 0) + Spacing.sm }]} pointerEvents="box-none">
             <ClubLiveBar vivo={vivo} autores={autores} yo={userId} />
           </View>
         ) : null}
-        {abierto && !mensajeError ? <BookmarkRail pestanas={pestanasDelCanto} arriba={reservaArriba} abajo={reservaAbajo} onIr={irASeparador} /> : null}
-        {superpuestos && barraArriba ? (
+        {abierto && !mensajeError ? (
+          <BookmarkRail pestanas={pestanasDelCanto} arriba={reservaArriba} abajo={inmersiva ? ocupaAbajo : reservaAbajo} onIr={irASeparador} />
+        ) : null}
+        {inmersiva && controles ? (
+          // El panel del lector (RF-BR7c): la barra de arriba con Fijar, la página y la barra de avance, y las herramientas.
+          <View style={[styles.panelCaja, { left: insets.left + Spacing.sm, right: insets.right + Spacing.sm }]} pointerEvents="box-none">
+            <Animated.View
+              entering={SlideInDown.duration(220)}
+              exiting={SlideOutDown.duration(180)}
+              accessibilityLabel={r.controlsPanel}
+              onLayout={(e) => {
+                const alto = e.nativeEvent.layout.height;
+                setAltoPanel(alto);
+                if (alto > 0) medirBarra('abajo', alto + Spacing.sm);
+              }}
+              // Tocar el panel lo mantiene abierto: el cierre solo cuenta desde que se suelta.
+              onTouchStart={() => setTocandoPanel(true)}
+              onTouchEnd={() => {
+                setTocandoPanel(false);
+                setToquesEnPanel((n) => n + 1);
+              }}
+              onTouchCancel={() => {
+                setTocandoPanel(false);
+                setToquesEnPanel((n) => n + 1);
+              }}
+              style={[styles.panel, panelCompacto ? styles.panelAncho : null, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+              {panelCompacto ? null : <View style={[styles.asa, { backgroundColor: theme.border }]} />}
+              <View style={styles.panelArriba}>
+                <View style={styles.panelBarra}>{barraArriba}</View>
+                {panelCompacto && abierto && !verPaginas && !buscando ? herramientasAbajo : null}
+                {!buscando ? (
+                  <IconButton label={fijos ? r.controlsUnpin : r.controlsPin} selected={fijos} onPress={() => setFijos(!fijos)}>
+                    <Pin size={IconSize.action} strokeWidth={IconStroke} color={fijos ? theme.text : theme.textSecondary} fill={fijos ? theme.text : 'none'} />
+                  </IconButton>
+                ) : null}
+              </View>
+              {abierto && !verPaginas ? (
+                <>
+                  {avanceAbajo}
+                  {panelCompacto && !buscando ? null : herramientasAbajo}
+                </>
+              ) : null}
+            </Animated.View>
+          </View>
+        ) : null}
+        {inmersiva && !fijos && !controlesForzados ? (
+          <ReaderFab
+            abierto={controles}
+            label={controles ? r.controlsHide : r.controlsShow}
+            onPress={() => setOcultos((o) => !o)}
+            bottom={controles ? altoPanel + 2 * Spacing.sm : Spacing.md}
+            right={insets.right + Spacing.md}
+          />
+        ) : null}
+        {superpuestos && barraArriba && !inmersiva ? (
           <View style={[styles.arriba, { backgroundColor: theme.background }]} onLayout={(e) => medirBarra('arriba', e.nativeEvent.layout.height)}>
             {barraArriba}
           </View>
         ) : null}
-        {superpuestos ? (
+        {superpuestos && !inmersiva ? (
           <View
             style={styles.abajoEncima}
             onLayout={(e) => {
@@ -1588,6 +1689,24 @@ const styles = StyleSheet.create({
   entrada: { flex: 1, minWidth: 0, ...Typography.body, fontFamily: Fonts?.sans, paddingVertical: Spacing.sm },
   contador: { flexShrink: 0 },
   libro: { flex: 1 },
+  // El panel de la lectura inmersiva (RF-BR7c): flota abajo, con esquinas redondas; en tableta no se estira.
+  panelCaja: { position: 'absolute', bottom: Spacing.sm, alignItems: 'center' },
+  panel: {
+    width: '100%',
+    maxWidth: 640,
+    borderWidth: 1,
+    borderRadius: Radius.xl,
+    borderCurve: 'continuous',
+    paddingTop: Spacing.xs,
+    paddingBottom: Spacing.sm,
+    gap: Spacing.xs,
+    overflow: 'hidden',
+    boxShadow: '0 4px 16px rgba(22,23,26,0.08)',
+  },
+  panelAncho: { maxWidth: '100%' },
+  asa: { alignSelf: 'center', width: 36, height: 4, borderRadius: Radius.full },
+  panelArriba: { flexDirection: 'row', alignItems: 'center', paddingRight: Spacing.sm },
+  panelBarra: { flex: 1, minWidth: 0 },
   // El velo del brillo (T322): negro, más o menos opaco.
   velo: { backgroundColor: '#000000' },
   capa: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: Spacing.md, padding: Spacing.xl },

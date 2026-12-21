@@ -48,6 +48,9 @@ jest.mock('expo-status-bar', () => ({
   },
 }));
 jest.mock('@/hooks/use-full-screen', () => ({ usePantallaCompleta: (activa: boolean) => mockPantallaCompleta(activa) }));
+// La lectura inmersiva (RF-BR7c) tiene sus propias pruebas; aquí, el lector de la web de escritorio.
+let mockInmersiva = false;
+jest.mock('@/hooks/use-immersive-reading', () => ({ useLecturaInmersiva: () => mockInmersiva }));
 jest.mock('@/hooks/use-library', () => ({
   useLibraryItem: () => ({ data: mockPieza, isSuccess: !!mockPieza }),
   useLibraryFileUrl: () => mockUrl,
@@ -1763,5 +1766,116 @@ describe('un Journal se lee como un libro (13i; T364)', () => {
     await fireEvent.press(screen.getByRole('button', { name: es.library.journal.pageN(2) }));
     expect(mockEnviados.at(-1)).toEqual({ type: 'goTo', page: 4 });
     expect(screen.queryByRole('button', { name: es.library.journal.pageN(2) })).toBeNull();
+  });
+});
+
+/** Lectura inmersiva en teléfono y tableta (spec 13b, RF-BR7c; T402 – T404). */
+describe('lectura inmersiva (RF-BR7c)', () => {
+  const abrirPanel = es.library.reader.controlsShow;
+  const cerrarPanel = es.library.reader.controlsHide;
+  const fijar = es.library.reader.controlsPin;
+  const soltar = es.library.reader.controlsUnpin;
+
+  beforeEach(() => {
+    mockInmersiva = true;
+    usePreferencesStore.setState({ readerControlsPinned: false });
+  });
+  afterEach(() => {
+    mockInmersiva = false;
+    jest.useRealTimers();
+  });
+
+  async function abrir() {
+    await render(<Lector />);
+    await responder({ type: 'opened', total: 340 });
+  }
+
+  it('abre solo con el libro y el botón; la página usa todo el alto, también en scroll', async () => {
+    await abrir();
+    expect(screen.queryByRole('button', { name: R.mode })).toBeNull();
+    expect(screen.queryByRole('button', { name: es.common.back })).toBeNull();
+    expect(screen.getByRole('button', { name: abrirPanel })).toBeTruthy();
+    expect(mockEnviados.filter((m) => m.type === 'insets').at(-1)).toEqual({ type: 'insets', top: 0, bottom: 0 });
+  });
+
+  it('mientras abre, se ven los controles para poder salir', async () => {
+    await render(<Lector />);
+    expect(screen.getByRole('button', { name: es.common.back })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: abrirPanel })).toBeNull();
+  });
+
+  it('el botón abre el panel con la barra, la de avance, las herramientas y Fijar; otra vez, lo cierra', async () => {
+    await abrir();
+    await fireEvent.press(screen.getByRole('button', { name: abrirPanel }));
+    expect(screen.getByRole('button', { name: es.common.back })).toBeTruthy();
+    expect(screen.getByRole('button', { name: R.mode })).toBeTruthy();
+    expect(screen.getByRole('button', { name: fijar })).toBeTruthy();
+    expect(screen.getByRole('button', { name: es.library.annotations.bookmark })).toBeTruthy();
+    expect(screen.getByLabelText(R.controlsPanel)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: cerrarPanel }));
+    expect(screen.queryByRole('button', { name: R.mode })).toBeNull();
+  });
+
+  it('el centro del libro también lo abre y lo cierra', async () => {
+    await abrir();
+    await responder({ type: 'tap' });
+    expect(screen.getByRole('button', { name: R.mode })).toBeTruthy();
+    await responder({ type: 'tap' });
+    expect(screen.queryByRole('button', { name: R.mode })).toBeNull();
+  });
+
+  it('suelto, se cierra solo a los 4.5 s sin tocarlo; tocarlo vuelve a contar', async () => {
+    await abrir();
+    jest.useFakeTimers();
+    await fireEvent.press(screen.getByRole('button', { name: abrirPanel }));
+    await act(async () => jest.advanceTimersByTime(3000));
+    const panel = screen.getByLabelText(R.controlsPanel);
+    await fireEvent(panel, 'touchStart');
+    // Mientras lo toca (p. ej. arrastrando la barra de avance), no se cierra.
+    await act(async () => jest.advanceTimersByTime(10_000));
+    expect(screen.getByRole('button', { name: R.mode })).toBeTruthy();
+    await fireEvent(panel, 'touchEnd');
+    await act(async () => jest.advanceTimersByTime(4000));
+    expect(screen.getByRole('button', { name: R.mode })).toBeTruthy();
+    await act(async () => jest.advanceTimersByTime(600));
+    expect(screen.queryByRole('button', { name: R.mode })).toBeNull();
+  });
+
+  it('no se cierra solo mientras busca', async () => {
+    await abrir();
+    jest.useFakeTimers();
+    await fireEvent.press(screen.getByRole('button', { name: abrirPanel }));
+    await fireEvent.press(screen.getByRole('button', { name: R.search }));
+    await act(async () => jest.advanceTimersByTime(10_000));
+    expect(screen.getByLabelText(R.search)).toBeTruthy();
+  });
+
+  it('fijo no se cierra nunca, la chincheta lo dice, el botón se va y la página se acomoda arriba del panel', async () => {
+    await abrir();
+    jest.useFakeTimers();
+    await fireEvent.press(screen.getByRole('button', { name: abrirPanel }));
+    await fireEvent.press(screen.getByRole('button', { name: fijar }));
+    expect(usePreferencesStore.getState().readerControlsPinned).toBe(true);
+    const chincheta = screen.getByRole('button', { name: soltar });
+    expect(chincheta.props.accessibilityState.selected).toBe(true);
+    expect(screen.queryByRole('button', { name: cerrarPanel })).toBeNull();
+    await act(async () => jest.advanceTimersByTime(60_000));
+    expect(screen.getByRole('button', { name: R.mode })).toBeTruthy();
+    expect(mockEnviados.filter((m) => m.type === 'insets').at(-1)).toEqual(expect.objectContaining({ top: 0, bottom: expect.any(Number) }));
+    expect((mockEnviados.filter((m) => m.type === 'insets').at(-1) as { bottom: number }).bottom).toBeGreaterThan(0);
+
+    // Soltarlo no lo cierra en ese momento; desde ahí vuelve a cerrarse solo.
+    await fireEvent.press(chincheta);
+    expect(usePreferencesStore.getState().readerControlsPinned).toBe(false);
+    expect(screen.getByRole('button', { name: R.mode })).toBeTruthy();
+    await act(async () => jest.advanceTimersByTime(4600));
+    expect(screen.queryByRole('button', { name: R.mode })).toBeNull();
+  });
+
+  it('si lo dejó fijo, al volver a abrir un libro ya está a la vista', async () => {
+    usePreferencesStore.setState({ readerControlsPinned: true });
+    await abrir();
+    expect(screen.getByRole('button', { name: R.mode })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: abrirPanel })).toBeNull();
   });
 });

@@ -1109,3 +1109,7 @@ Visto en el demo web a 1280 y 390 px.
   borde de lo que se ve y lo recortado sigue sin verse; con zoom, igual. Varios separadores juntos no se enciman en el canto.
 - [ ] (manual, web de producción) Recuperar la contraseña (T398): pedir el código, que llegue el correo con el código
   (revisar spam), escribirlo con la contraseña nueva, entrar y volver a entrar con ella. En el teléfono, con una app nueva.
+- [ ] (manual, teléfono y tableta, con una app nueva) Lectura inmersiva (T402 – T404): abre solo con el libro y el botón;
+  el panel se abre, se cierra solo a los 4.5 s y no mientras se arrastra la barra de avance; fijarlo sobrevive a cerrar
+  la app; las tres formas de leer, vertical y horizontal; con el iPhone, el botón respeta la barra de inicio.
+- [ ] (manual, web en un teléfono o iPad de verdad) La web táctil entra en lectura inmersiva y la de la computadora no.

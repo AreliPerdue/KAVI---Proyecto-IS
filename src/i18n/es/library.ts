@@ -270,6 +270,11 @@ export const library = {
     failed: 'No se pudo con todos. Revisa tu conexión e inténtalo otra vez.',
   },
   reader: {
+    controlsShow: 'Mostrar los controles del lector',
+    controlsHide: 'Ocultar los controles del lector',
+    controlsPin: 'Fijar los controles',
+    controlsUnpin: 'Soltar los controles',
+    controlsPanel: 'Controles del lector',
     opening: 'Abriendo el libro…',
     noFile: 'Este libro no tiene archivo. Bórralo y vuelve a importarlo.',
     errorPassword: 'Este PDF pide contraseña y KAVI no puede abrirlo.',

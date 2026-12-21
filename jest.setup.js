@@ -87,6 +87,12 @@ jest.mock('react-native-reanimated', () => {
     };
     return v;
   };
+  /** Lo que devuelve `FadeIn.duration(200)` y compañía: algo que se puede seguir encadenando. */
+  const animacionDeEntrada = () => {
+    const a = {};
+    for (const m of ['duration', 'delay', 'reduceMotion', 'springify', 'damping', 'easing', 'withInitialValues']) a[m] = () => a;
+    return a;
+  };
   const Animated = {
     View: animado(View),
     Text: animado(Text),
@@ -115,8 +121,11 @@ jest.mock('react-native-reanimated', () => {
     interpolate: (progreso, _entrada, salida) => salida[progreso >= 1 ? salida.length - 1 : 0],
     useReducedMotion: () => false,
     runOnJS: (fn) => fn,
+    // Animaciones de entrada y salida: sin fotogramas en las pruebas; solo se encadenan.
+    ...Object.fromEntries(['FadeIn', 'FadeOut', 'FadeInDown', 'FadeOutDown', 'SlideInDown', 'SlideOutDown'].map((n) => [n, animacionDeEntrada()])),
   };
 });
+
 
 /**
  * React Query agrupa sus notificaciones con un `setTimeout`, que en Jest dispara

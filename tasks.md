@@ -1662,5 +1662,20 @@ los libros de KAVI Library**: una API de lectura en voz alta con la voz de Areli
 lugar de la voz del sistema (decisión B7, 12 oct 2026) · **llamada de voz del club de lectura** (WebRTC con un
 servidor de audio como LiveKit o Daily; spec 13f §6, decisión C3).
 
+### LR · Lectura inmersiva en teléfono y tableta (spec 13b, RF-BR7c; pedido de Areli del 21 dic 2026)
+- [x] T402 Inmersiva por omisión en la app y en web táctil (`esLecturaInmersiva`), botón redondo del lector y panel
+  flotante que reúne la barra de arriba, la página con la barra de avance y las herramientas (los mismos componentes);
+  la página usa todo el alto. La web de escritorio no cambia. (RF-BR7c) Dep: T283, T286
+- [x] T403 Fijar: `readerControlsPinned` en las preferencias del dispositivo (por omisión suelto), chincheta rellena,
+  fijado la página se acomoda arriba del panel. (RF-BR7c) Dep: T402
+- [x] T404 Cierre solo a los 4.5 s sin tocar el panel, pausado mientras se arrastra, busca, elige, anota o hay una
+  hoja abierta; tocar el botón o el centro lo cierra; animación de 220 ms con movimiento reducido. (RF-BR7c) Dep: T403
+  **Hecho (21 dic 2026, las tres juntas):** `useLecturaInmersiva` (la app siempre; la web solo si es táctil),
+  `ReaderFab` y el panel en `book/[id].tsx` con la misma barra de arriba, `ReaderProgress` y las herramientas (la barra
+  de abajo se partió en `herramientasAbajo` y `avanceAbajo`, sin duplicar nada). En pantallas bajas y anchas (teléfono
+  acostado) el panel va en dos filas. El scroll del PDF deja al final el alto del panel fijo (`--reserva-abajo`).
+  Visto en el demo emulando un teléfono (390×844), una tableta (820×1180) y un teléfono acostado (844×390); la web de
+  escritorio (1280×800) igual que antes. Pruebas en `reader.test.tsx` (lectura inmersiva).
+
 ## Backlog futuro (NO implementar — P8)
 Módulos de otras dimensiones (nutrición; KAVI Library ya tiene spec: Fase L) · push remoto · export/import calendarios · offline completo · plantillas de rutina.

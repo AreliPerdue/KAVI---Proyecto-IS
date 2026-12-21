@@ -96,6 +96,45 @@
     el dedo, trackpad, flechas, Re Pág / Av Pág y espacio. En scroll los controles no se ocultan. (T283,
     13 oct 2026)
 
+### RF-BR7c. Lectura inmersiva en teléfono y tableta (pedido de Areli del 21 dic 2026; T402 – T404)
+
+El libro es lo principal: en teléfonos y tabletas el lector **arranca sin controles**, con el libro en todo el
+espacio, y todo lo demás vive en **un solo botón redondo** abajo a la derecha. Quien prefiera tener los controles
+siempre a la vista los **fija**.
+
+- **Dónde aplica.** En la app (iOS y Android, teléfonos y tabletas de cualquier tamaño, plegables, vertical y
+  horizontal) y en la web cuando el aparato es táctil sin mouse (`(hover: none) and (pointer: coarse)`), no por
+  ancho de pantalla: una tableta grande también es inmersiva. **En la web de escritorio el lector no cambia**
+  (RF-BR7b tal cual). Aplica en las tres formas de leer, también en scroll.
+- **Al abrir:** sin barra de arriba (salir, título, índice, notas, forma de leer, club, buscar), sin barra de abajo
+  (herramientas, página, tiempo, barra de avance). Solo el libro, el canto de separadores y el **botón del lector**:
+  redondo, 52 px, icono de libro, carbón con el icono claro (tinta en claro; superficie con borde en oscuro), sombra
+  suave, respetando las áreas seguras. Mientras abre o si falla, los controles se ven para poder salir.
+- **El panel.** Tocar el botón (o el centro del libro, como en RF-BR7b) abre **un panel flotante desde abajo** con
+  lo mismo de siempre, sin funciones nuevas ni repetidas: arriba la barra del lector (salir, título, índice, notas,
+  forma de leer, club, buscar) y el botón **Fijar**; luego "p. 109 de 547 · lleva 3 h 35 min" y la barra de avance
+  (arrastrar salta, la página se ve mientras); abajo las herramientas de anotar. Esquinas redondas y sombra suave;
+  en tableta no se estira: hasta 640 px de ancho, centrado.
+- **Se cierra** tocando el botón otra vez, tocando el centro del libro o solo, tras **4.5 s sin tocar el panel**.
+  **Nunca** se cierra solo mientras se arrastra la barra de avance o se toca el panel, se busca, hay algo elegido o
+  texto seleccionado, se usa una herramienta (pegar, lápiz, recortar) o hay una hoja abierta (índice, notas, forma
+  de leer, stickers, estilo…).
+- **Fijar.** El botón Fijar (chincheta; rellena y marcada cuando está fijo) deja el panel **siempre a la vista** y
+  apaga el cierre solo; el botón redondo se va. Volver a tocarlo lo suelta sin cerrar el panel; desde ahí vuelve a
+  cerrarse solo. Fijado, la página se acomoda arriba del panel (no queda texto debajo); suelto, el panel va encima
+  y la página usa todo el alto. **Por omisión no está fijo**, y lo elegido se recuerda en el dispositivo
+  (`readerControlsPinned`), igual que el tema y la letra del lector. Abierto/cerrado y fijo/suelto son cosas
+  aparte: abrir no fija, y fijar no cambia la página ni el lugar.
+- **Gestos del libro intactos:** desplazar, pasar de página, pellizcar para acercar, seleccionar texto y anotar
+  siguen igual; el botón solo ocupa su círculo.
+- **Animación:** el panel sube y baja en 220 ms y el botón aparece con un fundido; con movimiento reducido,
+  cambian sin animar.
+- Criterios: *Dado* un PDF en el teléfono, *cuando* lo abro, *entonces* solo veo el libro y el botón redondo;
+  *cuando* toco el botón, *entonces* sale el panel con la barra, la página, la barra de avance y las herramientas;
+  *cuando* no lo toco 4.5 s, *entonces* se cierra. *Dado* el panel abierto, *cuando* toco Fijar, *entonces* ya no se
+  cierra solo, la chincheta se ve rellena y la página se acomoda arriba de él; *cuando* cierro y abro el libro,
+  *entonces* sigue fijo. *Dado* el lector en la web de escritorio, *cuando* lo abro, *entonces* se ve como antes.
+
 ## 3. Avance (RF-BR9 – RF-BR10)
 
 - **RF-BR9.** Se guarda la última posición y el porcentaje leído; la librería los muestra (13a, RF-BL3).
