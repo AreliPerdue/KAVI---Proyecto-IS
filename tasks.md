@@ -1680,6 +1680,7 @@ servidor de audio como LiveKit o Daily; spec 13f §6, decisión C3).
   donde el navegador lo deja. (RF-BR7d) Dep: T402
   **Hecho (21 dic 2026):** botón junto a Fijar (Maximize/Minimize), sigue `fullscreenchange`; en el panel el título
   pasó a su propia línea porque ya no cabía junto a los botones. Visto en Chrome emulando un teléfono táctil.
+  En la web de escritorio el botón va también en la barra de arriba del lector (Areli no lo encontraba en Chrome).
 - [x] T406 KAVI instalable desde la web: manifest, iconos 192/512 y 180 para iPhone, etiquetas en `+html.tsx`, sin
   romper la CSP. (spec 08, NFR-20)
   **Hecho (21 dic 2026):** `public/manifest.webmanifest`, `public/icons/` (del icono de la app) y `src/app/+html.tsx`

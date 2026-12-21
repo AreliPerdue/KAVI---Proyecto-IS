@@ -1266,6 +1266,16 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
           <IconButton label={r.search} onPress={() => setBuscando(true)} disabled={!abierto}>
             <Search size={IconSize.action} strokeWidth={IconStroke} color={abierto ? theme.text : theme.textTertiary} />
           </IconButton>
+          {/* En la web de escritorio, también aquí (RF-BR7d); en la inmersiva va en el panel, junto a Fijar. */}
+          {!inmersiva && navegador.disponible ? (
+            <IconButton label={navegador.activa ? r.fullscreenOff : r.fullscreenOn} selected={navegador.activa} onPress={navegador.alternar}>
+              {navegador.activa ? (
+                <Minimize size={IconSize.action} strokeWidth={IconStroke} color={theme.text} />
+              ) : (
+                <Maximize size={IconSize.action} strokeWidth={IconStroke} color={theme.text} />
+              )}
+            </IconButton>
+          ) : null}
         </View>
       );
 

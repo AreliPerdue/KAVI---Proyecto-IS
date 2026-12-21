@@ -142,6 +142,8 @@ barra de la dirección del navegador y otro la regresa (también el gesto o la t
 de la persona, como exige el navegador. Solo aparece donde el navegador lo permite (Chrome de Android, iPad,
 navegadores de computadora con pantalla táctil); el **iPhone no deja** poner una página a pantalla completa, así que
 ahí no se muestra: en el iPhone se logra instalando KAVI en la pantalla de inicio (spec 08, NFR-20).
+En la web de escritorio el mismo botón va en la barra de arriba del lector, junto a buscar (pedido de Areli del 21
+dic 2026: probándolo en Chrome de la computadora no lo encontraba).
 
 ## 3. Avance (RF-BR9 – RF-BR10)
 
