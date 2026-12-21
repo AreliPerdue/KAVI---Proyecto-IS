@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 
+import { GoogleSignIn } from '@/components/account/google-sign-in';
 import { AuthHeader } from '@/components/auth-header';
 import { AppText, Banner, Button, CodeInput, IconButton, Screen, TextField } from '@/components/ui';
 import { DEMO_OTP } from '@/constants/demo';
@@ -333,6 +334,9 @@ export default function RegisterScreen() {
         ) : null}
 
         <Button title={step === STEPS.length - 1 ? tx.auth.createAccount : tx.auth.continue} onPress={next} loading={pending} />
+
+        {/* RF-A14: o crear la cuenta con Google, sin pasos. */}
+        {step === 0 ? <GoogleSignIn /> : null}
 
         {step === 3 ? (
           <View style={styles.resend}>

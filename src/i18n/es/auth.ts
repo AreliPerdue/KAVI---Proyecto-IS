@@ -14,6 +14,8 @@ export const auth = {
   forgotTitle: 'Recupera tu contraseña',
   forgotSubtitle: 'Te enviaremos un código a tu correo para crear una nueva.',
   forgotSent: 'Si el correo tiene cuenta en KAVI, el código llega en unos minutos. Revisa también spam.',
+  continueWithGoogle: 'Continuar con Google',
+  or: 'o',
   sendLink: 'Enviar código',
   checkEmailTitle: 'Revisa tu correo',
   resetCodeSentTo: (digitos: number, correo: string) => `Escribe el código de ${digitos} dígitos que enviamos a ${correo}.`,

@@ -106,6 +106,19 @@ export interface AuthApi {
   resetPassword(email: string): Promise<void>;
   /** Paso 2: el código abre sesión, todavía con la contraseña vieja; la nueva se fija con `setPassword`. */
   verifyRecoveryCode(email: string, code: string): Promise<AuthUser>;
+  /** Si el servidor tiene activado "Continuar con Google" (RF-A14): sin eso, el botón no se muestra. */
+  googleAvailable(): Promise<boolean>;
+  /**
+   * Entrar (o crear la cuenta) con Google (RF-A14). En la web el navegador se va a Google y vuelve con sesión, así que
+   * no regresa nada; en el teléfono devuelve la persona, o `null` si se canceló.
+   */
+  signInWithGoogle(): Promise<AuthUser | null>;
+  /** Si la cuenta tiene contraseña: quien solo entra con Google no la tiene (RF-A14). */
+  hasPassword(): Promise<boolean>;
+  /** Eliminar la cuenta sin contraseña (RF-A14): manda un código de 6 dígitos al correo de la sesión. */
+  sendDeleteCode(email: string): Promise<void>;
+  /** Comprueba el código y elimina la cuenta como `deleteAccount` (RF-A12). */
+  deleteAccountWithCode(email: string, code: string): Promise<void>;
   getSession(): Promise<AuthUser | null>;
   onAuthStateChange(callback: (user: AuthUser | null) => void): () => void;
   isUsernameAvailable(username: string): Promise<boolean>;

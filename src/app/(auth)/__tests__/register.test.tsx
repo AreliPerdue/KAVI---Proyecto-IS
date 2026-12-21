@@ -17,6 +17,8 @@ const mockSignOut = { mutate: jest.fn() };
 const mockSetSignUpPending = jest.fn();
 const mockDisponible = jest.fn();
 
+// El botón de Google (RF-A14) tiene sus propias pruebas.
+jest.mock('@/components/account/google-sign-in', () => ({ GoogleSignIn: () => null }));
 jest.mock('@/hooks/use-auth-actions', () => ({
   useEmailSignUp: () => ({ start: mockStart, verify: mockVerify, finish: mockFinish }),
   useSignOut: () => mockSignOut,

@@ -15,6 +15,8 @@ export const auth: Dictionary['auth'] = {
   forgotTitle: 'Reset your password',
   forgotSubtitle: 'We’ll email you a code to create a new one.',
   forgotSent: 'If that email has a KAVI account, the code arrives in a few minutes. Check spam too.',
+  continueWithGoogle: 'Continue with Google',
+  or: 'or',
   sendLink: 'Send code',
   checkEmailTitle: 'Check your email',
   resetCodeSentTo: (digits: number, email: string) => `Enter the ${digits}-digit code we sent to ${email}.`,

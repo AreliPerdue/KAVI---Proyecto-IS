@@ -13,6 +13,8 @@ const mockMutate = jest.fn();
 let mockEstado: { error: Error | null; isPending: boolean } = { error: null, isPending: false };
 let mockDemo = false;
 
+// El botón de Google (RF-A14) tiene sus propias pruebas.
+jest.mock('@/components/account/google-sign-in', () => ({ GoogleSignIn: () => null }));
 jest.mock('@/hooks/use-auth-actions', () => ({
   useSignIn: () => ({ mutate: mockMutate, ...mockEstado }),
 }));

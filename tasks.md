@@ -30,9 +30,13 @@ Fuente de verdad del avance. Reglas: trabajar en orden, respetar dependencias, m
   **Hecho (21 dic 2026):** `20261220100000_google_sign_in_profiles.sql` (aplicada): `username_from_email` (sin
   permiso para `anon`/`authenticated`, solo la usa el trigger) y el nombre de `full_name`/`name`. En PGlite: alta por
   pasos igual, Google → `maria_perez`, repetidos → `maria_perez2`/`3`, correo corto → `jousuario`, agotados → `user_…`.
-- [ ] T400 "Continuar con Google" en login y en el primer paso del alta: servicio `googleAvailable` (lee
+- [x] T400 "Continuar con Google" en login y en el primer paso del alta: servicio `googleAvailable` (lee
   `/auth/v1/settings`) y `signInWithGoogle` (web: redirección; teléfono: `expo-web-browser` + `kavi://auth/callback`
   y `setSession`), demo incluido; botón con la marca de Google solo si está activado. (RF-A14) Dep: T399
+  **Hecho (21 dic 2026):** `components/account/google-sign-in.tsx` (línea "o" + botón con la "G", colores en
+  `constants/brands.ts`), ruta `auth/callback` que regresa al inicio. En el demo, Google entra con
+  `demo.google@gmail.com` y pasa a "Antes de empezar". Pruebas del botón, del servicio (web, teléfono, cancelar) y del
+  demo. Falta que Areli cree el cliente OAuth en Google Cloud y lo active en Supabase: hasta entonces el botón no sale.
 - [ ] T401 Cuentas sin contraseña: eliminar la cuenta con código al correo (`sendDeleteCode`,
   `deleteAccountWithCode`), aviso en "Cambiar contraseña" y la página `/eliminar-cuenta` lo menciona. (RF-A14, RF-A12)
   Dep: T400

@@ -337,3 +337,32 @@ describe('eliminar la cuenta (T263)', () => {
     expect(demoState.currentUser).toBeNull();
   });
 });
+
+describe('Continuar con Google en el demo (RF-A14)', () => {
+  it('entra siempre a la misma cuenta de Gmail, sin contraseña', async () => {
+    const { auth, state } = fresh();
+    expect(await auth.googleAvailable()).toBe(true);
+    const primera = await auth.signInWithGoogle();
+    expect(primera?.email).toBe('demo.google@gmail.com');
+    expect(await auth.hasPassword()).toBe(false);
+    await auth.signOut();
+    expect(await auth.signInWithGoogle()).toEqual(primera);
+    expect(state.accounts.filter((a) => a.user.email === 'demo.google@gmail.com')).toHaveLength(1);
+  });
+
+  it('la cuenta con contraseña dice que la tiene', async () => {
+    const { auth } = fresh();
+    await auth.signIn('demo@kavi.app', 'demo1234');
+    expect(await auth.hasPassword()).toBe(true);
+  });
+
+  it('sin contraseña se elimina con el código', async () => {
+    const { auth, state } = fresh();
+    await auth.signInWithGoogle();
+    await auth.sendDeleteCode('demo.google@gmail.com');
+    await expect(auth.deleteAccountWithCode('demo.google@gmail.com', '000000')).rejects.toThrow(AUTH_MESSAGES.invalidCode);
+    await auth.deleteAccountWithCode('demo.google@gmail.com', DEMO_OTP);
+    expect(state.accounts.some((a) => a.user.email === 'demo.google@gmail.com')).toBe(false);
+    expect(state.currentUser).toBeNull();
+  });
+});

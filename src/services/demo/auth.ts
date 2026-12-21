@@ -172,6 +172,56 @@ export const demoAuth: AuthApi = {
     return account.user;
   },
 
+  async googleAvailable() {
+    return true;
+  },
+
+  /** En el demo, "Google" entra siempre con la misma cuenta de Gmail, sin contraseña (RF-A14). */
+  async signInWithGoogle() {
+    await delay();
+    const email = 'demo.google@gmail.com';
+    let cuenta = demoState.accounts.find((a) => a.user.email === email);
+    if (!cuenta) {
+      const user = { id: nextId('user'), email };
+      cuenta = {
+        user,
+        password: '',
+        profile: {
+          id: user.id,
+          username: (await demoAuth.isUsernameAvailable('demo_google')) ? 'demo_google' : `demo_google${nextId('n').slice(-3)}`,
+          display_name: 'Demo Google',
+          avatar_url: null, birthday: null,
+          created_at: new Date().toISOString(),
+          role: 'user',
+        },
+      };
+      demoState.accounts.push(cuenta);
+    }
+    setCurrentUser(cuenta.user);
+    return cuenta.user;
+  },
+
+  async hasPassword() {
+    const current = demoState.currentUser;
+    const account = current ? demoState.accounts.find((a) => a.user.id === current.id) : undefined;
+    return !!account?.password;
+  },
+
+  async sendDeleteCode() {
+    await delay();
+  },
+
+  async deleteAccountWithCode(email, code) {
+    await delay();
+    const normalized = email.trim().toLowerCase();
+    const account = demoState.accounts.find((a) => a.user.email === normalized);
+    if (!account) throw new AuthUiError(AUTH_MESSAGES.generic);
+    if (code.trim() !== DEMO_OTP) throw new AuthUiError(AUTH_MESSAGES.invalidCode);
+    demoState.accounts = demoState.accounts.filter((a) => a !== account);
+    await demoLibrary.removeAllFiles(account.user.id);
+    setCurrentUser(null);
+  },
+
   async getSession() {
     return demoState.currentUser;
   },

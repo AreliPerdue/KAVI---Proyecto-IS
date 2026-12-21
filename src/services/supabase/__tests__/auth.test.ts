@@ -17,8 +17,14 @@ const mockAuth = {
   signOut: jest.fn(),
   resetPasswordForEmail: jest.fn(),
   getSession: jest.fn(),
+  getUser: jest.fn(),
+  setSession: jest.fn(),
+  signInWithOAuth: jest.fn(),
   onAuthStateChange: jest.fn(),
 };
+const mockAbrirSesion = jest.fn();
+jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: (...a: unknown[]) => mockAbrirSesion(...a) }));
+jest.mock('expo-linking', () => ({ createURL: (ruta: string) => `kavi://${ruta}` }));
 const mockRpc = jest.fn();
 
 jest.mock('@/lib/supabase', () => ({
@@ -28,7 +34,7 @@ const mockBorrarArchivos = jest.fn();
 jest.mock('@/services/supabase/library', () => ({ supabaseLibrary: { removeAllFiles: (...a: unknown[]) => mockBorrarArchivos(...a) } }));
 
 /* eslint-disable-next-line @typescript-eslint/no-require-imports -- tras el mock */
-const { supabaseAuth } = require('@/services/supabase/auth') as typeof import('@/services/supabase/auth');
+const { datosDelRegreso, supabaseAuth } = require('@/services/supabase/auth') as typeof import('@/services/supabase/auth');
 
 const USUARIO = { id: 'u1', email: 'areli@kavi.app' };
 const ok = (data: unknown) => ({ data, error: null });
@@ -315,5 +321,101 @@ describe('eliminar la cuenta (T263)', () => {
     mockRpc.mockResolvedValue({ error: { message: 'x' } });
     await expect(supabaseAuth.deleteAccount('areli@kavi.app', 'buena1234')).rejects.toThrow();
     expect(mockAuth.signOut).not.toHaveBeenCalled();
+  });
+});
+
+/** Continuar con Google (spec 03, RF-A14; T400 – T401). */
+describe('Google (RF-A14)', () => {
+  beforeEach(() => {
+    mockAbrirSesion.mockReset();
+  });
+
+  it('lee el regreso de Google en el fragmento o en la consulta', () => {
+    expect(datosDelRegreso('kavi://auth/callback#access_token=a&refresh_token=b')).toEqual({ access_token: 'a', refresh_token: 'b' });
+    expect(datosDelRegreso('kavi://auth/callback?error=access_denied')).toEqual({ error: 'access_denied' });
+  });
+
+  it('googleAvailable pregunta a los ajustes del servidor y sin red dice que no', async () => {
+    const fetchOriginal = global.fetch;
+    global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ external: { google: true } }) })) as unknown as typeof fetch;
+    expect(await supabaseAuth.googleAvailable()).toBe(true);
+    global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ external: { google: false } }) })) as unknown as typeof fetch;
+    expect(await supabaseAuth.googleAvailable()).toBe(false);
+    global.fetch = jest.fn(async () => {
+      throw new Error('sin red');
+    }) as unknown as typeof fetch;
+    expect(await supabaseAuth.googleAvailable()).toBe(false);
+    global.fetch = fetchOriginal;
+  });
+
+  it('en el teléfono abre Google, vuelve por kavi://auth/callback y abre la sesión con lo que trae', async () => {
+    mockAuth.signInWithOAuth.mockResolvedValue(ok({ url: 'https://supabase/authorize?google' }));
+    mockAbrirSesion.mockResolvedValue({ type: 'success', url: 'kavi://auth/callback#access_token=AT&refresh_token=RT' });
+    mockAuth.setSession.mockResolvedValue(ok({ user: USUARIO }));
+
+    expect(await supabaseAuth.signInWithGoogle()).toEqual(USUARIO);
+    expect(mockAuth.signInWithOAuth).toHaveBeenCalledWith({ provider: 'google', options: { redirectTo: 'kavi://auth/callback', skipBrowserRedirect: true } });
+    expect(mockAbrirSesion).toHaveBeenCalledWith('https://supabase/authorize?google', 'kavi://auth/callback');
+    expect(mockAuth.setSession).toHaveBeenCalledWith({ access_token: 'AT', refresh_token: 'RT' });
+  });
+
+  it('en la web se va a Google y vuelve a la misma página (la sesión la toma el cliente al regresar)', async () => {
+    const { Platform } = jest.requireActual<typeof import('react-native')>('react-native');
+    jest.replaceProperty(Platform, 'OS', 'web');
+    const ventana = Object.getOwnPropertyDescriptor(globalThis, 'window');
+    Object.defineProperty(globalThis, 'window', { value: { location: { origin: 'https://kavi-proyecto-is.vercel.app' } }, configurable: true });
+    mockAuth.signInWithOAuth.mockResolvedValue(ok({ url: 'https://supabase/authorize' }));
+    try {
+      expect(await supabaseAuth.signInWithGoogle()).toBeNull();
+      expect(mockAuth.signInWithOAuth).toHaveBeenCalledWith({ provider: 'google', options: { redirectTo: 'https://kavi-proyecto-is.vercel.app/' } });
+      expect(mockAbrirSesion).not.toHaveBeenCalled();
+    } finally {
+      if (ventana) Object.defineProperty(globalThis, 'window', ventana);
+      jest.restoreAllMocks();
+    }
+  });
+
+  it('cerrar la pestaña o cancelar en Google no es un error', async () => {
+    mockAuth.signInWithOAuth.mockResolvedValue(ok({ url: 'https://supabase/authorize' }));
+    mockAbrirSesion.mockResolvedValue({ type: 'cancel' });
+    expect(await supabaseAuth.signInWithGoogle()).toBeNull();
+    mockAbrirSesion.mockResolvedValue({ type: 'success', url: 'kavi://auth/callback#error=access_denied' });
+    expect(await supabaseAuth.signInWithGoogle()).toBeNull();
+    expect(mockAuth.setSession).not.toHaveBeenCalled();
+  });
+
+  it('un regreso sin sesión da el error genérico', async () => {
+    mockAuth.signInWithOAuth.mockResolvedValue(ok({ url: 'https://supabase/authorize' }));
+    mockAbrirSesion.mockResolvedValue({ type: 'success', url: 'kavi://auth/callback#error=server_error' });
+    await expect(supabaseAuth.signInWithGoogle()).rejects.toThrow(AUTH_MESSAGES.generic);
+  });
+
+  it('hasPassword: quien solo entró con Google no tiene; quien se dio de alta con correo, sí', async () => {
+    mockAuth.getUser.mockResolvedValue(ok({ user: { app_metadata: { providers: ['google'] } } }));
+    expect(await supabaseAuth.hasPassword()).toBe(false);
+    mockAuth.getUser.mockResolvedValue(ok({ user: { app_metadata: { providers: ['email', 'google'] } } }));
+    expect(await supabaseAuth.hasPassword()).toBe(true);
+  });
+
+  it('sin contraseña, el código del correo confirma y borra la cuenta como siempre', async () => {
+    mockAuth.signInWithOtp.mockResolvedValue({ error: null });
+    await supabaseAuth.sendDeleteCode(' Areli@kavi.app ');
+    expect(mockAuth.signInWithOtp).toHaveBeenCalledWith({ email: 'areli@kavi.app', options: { shouldCreateUser: false } });
+
+    mockAuth.verifyOtp.mockResolvedValue(ok({ user: USUARIO }));
+    mockAuth.getSession.mockResolvedValue(ok({ session: { user: USUARIO } }));
+    mockRpc.mockResolvedValue({ error: null });
+    mockAuth.signOut.mockResolvedValue({ error: null });
+    await supabaseAuth.deleteAccountWithCode('areli@kavi.app', '123456');
+    expect(mockAuth.verifyOtp).toHaveBeenCalledWith({ email: 'areli@kavi.app', token: '123456', type: 'email' });
+    expect(mockBorrarArchivos).toHaveBeenCalledWith('u1');
+    expect(mockRpc).toHaveBeenCalledWith('delete_my_account');
+  });
+
+  it('con un código equivocado no borra nada', async () => {
+    mockAuth.verifyOtp.mockResolvedValue(falla('invalid_otp'));
+    mockRpc.mockReset();
+    await expect(supabaseAuth.deleteAccountWithCode('areli@kavi.app', '000000')).rejects.toThrow();
+    expect(mockRpc).not.toHaveBeenCalled();
   });
 });

@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { StyleSheet, type TextInput, View } from "react-native";
 
+import { GoogleSignIn } from "@/components/account/google-sign-in";
 import { AuthHeader } from "@/components/auth-header";
 import { AppText, Banner, Button, Screen, TextField } from "@/components/ui";
 import { Spacing } from "@/constants/theme";
@@ -93,6 +94,9 @@ export default function LoginScreen() {
         <Link href="/(auth)/forgot-password" asChild>
           <Button title={tx.auth.forgotPassword} variant="ghost" />
         </Link>
+
+        {/* RF-A14: entrar o crear la cuenta con Google; solo si el servidor lo tiene activado. */}
+        <GoogleSignIn />
       </View>
 
       <View style={styles.footer}>
