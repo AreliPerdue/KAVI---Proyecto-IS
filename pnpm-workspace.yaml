@@ -31,12 +31,12 @@ minimumReleaseAgeExclude:
 # Una sola copia de expo-constants (expo-doctor, 26 oct 2026): el proyecto, expo-asset y expo-notifications pedían
 # 57.0.17, 57.0.21 y 57.0.19, y un build nativo solo puede llevar una versión de cada módulo nativo.
 overrides:
-  expo-constants: ~57.0.21
+  expo-constants: ~57.0.25
+  # glob@14 (de Expo 57.0.34) pide minimatch ^11 y la 11.0.20 salió hace menos de un día: se fija la anterior hasta
+  # que pase la antigüedad mínima de pnpm (21 dic 2026). Se puede quitar después.
+  'minimatch@^11': 11.0.19
 
 # Permitir el postinstall que descarga el binario de la CLI de Supabase
 onlyBuiltDependencies:
   - supabase
   - unrs-resolver
-
-patchedDependencies:
-  expo-modules-jsi@57.0.7: patches/expo-modules-jsi@57.0.7.patch
