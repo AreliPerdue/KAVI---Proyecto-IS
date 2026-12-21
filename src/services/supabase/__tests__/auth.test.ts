@@ -336,16 +336,16 @@ describe('Google (RF-A14)', () => {
   });
 
   it('googleAvailable pregunta a los ajustes del servidor y sin red dice que no', async () => {
-    const fetchOriginal = global.fetch;
-    global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ external: { google: true } }) })) as unknown as typeof fetch;
+    const fetchOriginal = globalThis.fetch;
+    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ external: { google: true } }) })) as unknown as typeof fetch;
     expect(await supabaseAuth.googleAvailable()).toBe(true);
-    global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ external: { google: false } }) })) as unknown as typeof fetch;
+    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ external: { google: false } }) })) as unknown as typeof fetch;
     expect(await supabaseAuth.googleAvailable()).toBe(false);
-    global.fetch = jest.fn(async () => {
+    globalThis.fetch = jest.fn(async () => {
       throw new Error('sin red');
     }) as unknown as typeof fetch;
     expect(await supabaseAuth.googleAvailable()).toBe(false);
-    global.fetch = fetchOriginal;
+    globalThis.fetch = fetchOriginal;
   });
 
   it('en el teléfono abre Google, vuelve por kavi://auth/callback y abre la sesión con lo que trae', async () => {
