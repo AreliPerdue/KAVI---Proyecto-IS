@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link } from 'expo-router';
+import { Link, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
@@ -22,16 +22,28 @@ import { useT } from '@/i18n';
 
 const AUTH_MAX_WIDTH = 440;
 
+/** Lo que trae el botón del correo (`?email=…&code=…`): el correo, si parece uno, y el código, solo sus dígitos. */
+export function datosDelCorreo(params: { email?: string | string[]; code?: string | string[] }) {
+  const uno = (v?: string | string[]) => (Array.isArray(v) ? v[0] : v) ?? '';
+  const email = uno(params.email).trim().toLowerCase();
+  const code = uno(params.code).replace(/\D/g, '').slice(0, OTP_LENGTH);
+  return { email: forgotPasswordSchema.safeParse({ email }).success ? email : null, code };
+}
+
 /**
  * Recuperar la contraseña (RF-A7): el correo → el código de 6 dígitos que llega → la contraseña nueva. Es el mismo
  * camino que el alta (RF-A8) y funciona igual en la web y en el teléfono, sin enlaces que tengan que volver a la app.
+ * El botón del correo abre esta página con el correo y el código ya puestos: así sirve aunque la app del teléfono sea
+ * una versión que todavía no pide código (20 dic 2026).
  */
 export default function ForgotPasswordScreen() {
   const tx = useT();
   const { send, verify, finish } = useResetPassword();
   const { setSignUpPending } = useAuth();
   const signOut = useSignOut();
-  const [email, setEmail] = useState<string | null>(null);
+  const delCorreo = datosDelCorreo(useLocalSearchParams<{ email?: string; code?: string }>());
+  const [email, setEmail] = useState<string | null>(delCorreo.email);
+  const codigoDelCorreo = !!delCorreo.email && delCorreo.code.length === OTP_LENGTH;
   /** El código abre sesión con la contraseña vieja: si se sale antes de fijar la nueva, se cierra. */
   const sessionOpen = useRef(false);
 
@@ -51,7 +63,7 @@ export default function ForgotPasswordScreen() {
   });
   const resetForm = useForm<ResetPasswordValues>({
     resolver: zodResolver(resetPasswordSchema),
-    defaultValues: { code: '', password: '', confirmPassword: '' },
+    defaultValues: { code: delCorreo.email ? delCorreo.code : '', password: '', confirmPassword: '' },
   });
 
   const sendCode = emailForm.handleSubmit(({ email: value }) =>
@@ -140,7 +152,11 @@ export default function ForgotPasswordScreen() {
       <AuthHeader title={tx.auth.resetTitle} subtitle={tx.auth.resetCodeSentTo(OTP_LENGTH, email)} />
 
       <View style={styles.form}>
-        {error ? <Banner tone="error" message={error.message} /> : <Banner tone="success" message={tx.auth.forgotSent} />}
+        {error ? (
+          <Banner tone="error" message={error.message} />
+        ) : send.isSuccess ? (
+          <Banner tone="success" message={tx.auth.forgotSent} />
+        ) : null}
         {env.isDemoMode ? <Banner tone="info" message={tx.auth.demoCode(DEMO_OTP)} /> : null}
 
         <Controller
@@ -156,7 +172,7 @@ export default function ForgotPasswordScreen() {
               keyboardType="number-pad"
               autoComplete="one-time-code"
               textContentType="oneTimeCode"
-              autoFocus
+              autoFocus={!codigoDelCorreo}
               maxLength={OTP_LENGTH}
               style={styles.code}
               returnKeyType="next"
@@ -178,6 +194,7 @@ export default function ForgotPasswordScreen() {
               secure
               autoComplete="new-password"
               textContentType="newPassword"
+              autoFocus={codigoDelCorreo}
               returnKeyType="next"
               onSubmitEditing={() => resetForm.setFocus('confirmPassword')}
             />

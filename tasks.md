@@ -960,6 +960,11 @@ Plan y decisiones en `docs/gym/AUDITORIA.md`. Cada fase cierra con typecheck, li
   Plantilla `supabase/templates/recovery.html` con el código; en Supabase, sitio `https://kavi-proyecto-is.vercel.app`
   y direcciones permitidas de la web, `kavi://` y localhost:8081. Pruebas en `forgot-password.test.tsx` y en los
   servicios Supabase y demo. (RF-A7) Dep: T031
+- [x] T398b **El correo con el código no tenía dónde escribirse** (20 dic 2026, Areli). Quien pedía el código desde
+  una versión anterior (la app del teléfono sin actualizar, o la web abierta antes de publicar) veía "te llegará el
+  enlace" y luego un correo con un código sin campo dónde ponerlo. Arreglo: el correo trae además el botón "Cambiar mi
+  contraseña", que abre `/forgot-password?email=…&code=…` en la web con el correo y el código ya puestos
+  (`datosDelCorreo`); solo falta escribir la contraseña nueva. Plantilla subida a Supabase. (RF-A7) Dep: T398
 
 ## Fase L — KAVI Library (spec 13, aprobada el 12 oct 2026)
 Se diseña y desarrolla **aparte**: el módulo vive oculto (fuera de Más y de la barra) hasta la etapa L7.

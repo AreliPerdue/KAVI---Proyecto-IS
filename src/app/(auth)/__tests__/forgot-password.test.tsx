@@ -10,7 +10,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import Pantalla from '@/app/(auth)/forgot-password';
 
 type Opciones = { onSuccess?: () => void; onError?: () => void };
-type Estado = { error: Error | null; isPending: boolean };
+type Estado = { error: Error | null; isPending: boolean; isSuccess?: boolean };
 const mockEnviar = jest.fn();
 const mockVerificar = jest.fn();
 const mockFijar = jest.fn();
@@ -34,6 +34,12 @@ jest.mock('@/hooks/use-auth-actions', () => ({
   useSignOut: () => ({ mutate: mockCerrarSesion }),
 }));
 
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({
+  Link: ({ children }: { children: unknown }) => children,
+  useLocalSearchParams: () => mockParams,
+}));
+
 jest.mock('@/providers', () => ({
   useAuth: () => ({ setSignUpPending: mockPendiente }),
 }));
@@ -44,6 +50,7 @@ beforeEach(() => {
   for (const f of [mockEnviar, mockVerificar, mockFijar, mockCerrarSesion, mockPendiente]) f.mockReset();
   mockEstado = { send: libre(), verify: libre(), finish: libre() };
   mockFalla = {};
+  mockParams = {};
 });
 
 async function pedirCodigo(correo = 'areli@kavi.app') {
@@ -94,6 +101,7 @@ describe('ForgotPasswordScreen', () => {
   });
 
   it('el mensaje de exito no revela si el correo existe', async () => {
+    mockEstado.send = { error: null, isPending: false, isSuccess: true };
     await render(<Pantalla />);
     await pedirCodigo();
     expect(screen.getByText(/si el correo tiene cuenta/i)).toBeTruthy();
@@ -168,6 +176,27 @@ describe('ForgotPasswordScreen', () => {
     await render(<Pantalla />);
     await pedirCodigo();
     await fireEvent.press(screen.getByRole('button', { name: 'Usar otro correo' }));
+    expect(screen.getByText('Recupera tu contraseña')).toBeTruthy();
+  });
+
+  it('el boton del correo abre el segundo paso con el correo y el codigo puestos', async () => {
+    mockParams = { email: 'Areli@kavi.app', code: '654321' };
+    await render(<Pantalla />);
+    expect(screen.getByText('Elige tu contraseña nueva')).toBeTruthy();
+    expect(screen.getByText('Escribe el código de 6 dígitos que enviamos a areli@kavi.app.')).toBeTruthy();
+    expect(screen.getByLabelText('Código').props.value).toBe('654321');
+    // No dice "el código llega en unos minutos": ya llegó.
+    expect(screen.queryByText(/si el correo tiene cuenta/i)).toBeNull();
+
+    await fireEvent.changeText(screen.getByLabelText('Contraseña nueva'), 'otraClave99');
+    await fireEvent.changeText(screen.getByLabelText('Confirmar contraseña'), 'otraClave99');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar y entrar' }));
+    await waitFor(() => expect(mockVerificar).toHaveBeenCalledWith({ email: 'areli@kavi.app', code: '654321' }));
+  });
+
+  it('con un correo que no es correo en la direccion, empieza desde el principio', async () => {
+    mockParams = { email: 'no-es-correo', code: '654321' };
+    await render(<Pantalla />);
     expect(screen.getByText('Recupera tu contraseña')).toBeTruthy();
   });
 });
