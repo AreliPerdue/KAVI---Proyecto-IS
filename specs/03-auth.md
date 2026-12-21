@@ -147,8 +147,9 @@ Otros proveedores sociales (Apple, Facebook…), verificación en dos pasos.
     **Sombreros** y **Fondo** se ven apagados ("Pronto") hasta que existan.
   - **Aleatorio** arma un Nobi al azar; **Volver a como estaba** regresa a lo guardado; **Guardar** se apaga si
     no hay cambios y confirma con "Nobi guardado".
-  - En pantalla ancha el panel va a la izquierda y el pedestal a la derecha; en teléfono, el Nobi arriba y el
-    panel como hoja abajo.
+  - En pantalla ancha y apaisada el panel va a la izquierda y se ve la sala completa con el pedestal a la derecha;
+    en vertical (teléfono o tablet) el Nobi va arriba, al centro, y el panel como hoja abajo, con tantas columnas
+    como quepan. La escena se mide sobre la pantalla real, no sobre la ventana del navegador (T411).
 
   **Criterio.** *Dado* que estoy en Personalizar a Nobi, *cuando* toco el cuerpo Coquette, *entonces* el Nobi
   cambia al momento con ojos y boca Coquette; *cuando* en Ojos toco Woodland y Guardar, *entonces* mi avatar

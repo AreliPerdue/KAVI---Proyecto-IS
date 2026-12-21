@@ -1415,6 +1415,11 @@ Decisiones B1–B9 aprobadas el 12 oct 2026 (T274); ver la tabla de la spec 13 �
   nombre, Sombreros y Fondo en "Pronto", Aleatorio, Volver a como estaba y Guardar. Perfil → Tu Nobi abre el hub y
   ofrece "Usar mis iniciales"; los 25 Nobis de antes se siguen viendo y el hub abre con su paleta más parecida.
   Sin migración (`avatar_url` es texto libre). Diseños y generador en `assets/nobi/plantilla/`. (RF-A11, RF-A15)
+- [x] T411 "Personalizar a Nobi" en tablet y teléfono: en vertical se apila (Nobi arriba, panel abajo) aunque la
+  pantalla mida más de 760 px; al lado del panel la sala va completa a lo ancho (en la tablet acostada el Nobi ya no
+  corta el pedestal); el panel lateral deja lugar a sus tres columnas; las opciones apiladas llenan el panel; y la
+  escena se mide con `onLayout` (en Chrome del iPad quedaba una franja vacía abajo). (RF-A15; reporte de Areli del
+  21 dic 2026) Dep: T410
 
 ### Disfraces de Nobi (spec 03 RF-A12, propuesta del 22 oct 2026; falta aprobarla)
 - [x] T361 Nobi por capas: lo cubre T410 (plantilla SVG con capas y fondo del esquema pintado aparte). (RF-A11, RF-A12)

@@ -86,30 +86,31 @@ export const NICHOS: readonly { cx: number; w: number; repisas: readonly (readon
 
 /**
  * El encuadre del lienzo según la pantalla: en ancha, la sala completa con el pedestal a la derecha (el panel va a la
- * izquierda); en angosta (teléfono), el pedestal al centro y más arriba, porque la hoja de opciones tapa la mitad de
- * abajo. Devuelve el `viewBox` y la escala (pixeles por unidad del lienzo).
+ * izquierda); apilado (teléfono o tablet en vertical), el pedestal al centro y más arriba, porque la hoja de opciones
+ * tapa la mitad de abajo. Devuelve el `viewBox` y la escala (pixeles por unidad del lienzo).
  */
-export function encuadreBoutique(W: number, H: number): { x: number; y: number; w: number; h: number; escala: number } {
+export function encuadreBoutique(
+  W: number,
+  H: number,
+  apilado = W <= 760,
+): { x: number; y: number; w: number; h: number; escala: number } {
   const a = W / H;
   let x: number;
   let y: number;
   let w: number;
   let h: number;
-  if (W <= 760) {
+  if (apilado) {
     h = 1500;
     w = h * a;
     x = PEDESTAL.cx - w / 2;
     y = PEDESTAL.cy - 0.46 * h;
-  } else if (a >= 16 / 9) {
+  } else {
+    // Al lado del panel siempre cabe la sala completa a lo ancho; en pantallas menos apaisadas (una tablet
+    // acostada) se ve más techo y más piso en vez de agrandar el Nobi hasta cortar el pedestal.
     w = 1600;
     h = w / a;
     x = 0;
     y = (900 - h) * 0.35;
-  } else {
-    h = 900;
-    w = h * a;
-    x = Math.min(Math.max(PEDESTAL.cx - w * 0.7, 0), 1600 - w);
-    y = 0;
   }
   return { x, y, w, h, escala: W / w };
 }

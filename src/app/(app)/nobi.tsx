@@ -49,7 +49,7 @@ function Opcion({
   nombre: string; a11y: string; elegida: boolean; deshabilitada?: boolean; onPress?: () => void; c: ColoresBoutique; ancho: number;
   children?: React.ReactNode;
 }) {
-  const circulo = ancho - 12;
+  const circulo = Math.min(ancho, 112) - 12;
   return (
     <Pressable
       accessibilityRole="button"
@@ -84,7 +84,11 @@ export default function NobiHubScreen() {
   const router = useRouter();
   const scheme = useResolvedScheme();
   const c = COLORES_BOUTIQUE[scheme];
-  const { width, height } = useWindowDimensions();
+  // Se mide la pantalla real (onLayout): en el navegador de una tablet la ventana puede reportar menos alto que la
+  // página, y la escena dejaba una franja vacía abajo.
+  const ventana = useWindowDimensions();
+  const [medida, setMedida] = useState<{ width: number; height: number } | null>(null);
+  const { width, height } = medida ?? ventana;
   const insets = useSafeAreaInsets();
   const showSnackbar = useSnackbar();
   const perfil = useMyProfile();
@@ -97,11 +101,20 @@ export default function NobiHubScreen() {
   const armado = elegido ?? inicial;
   const sinCambios = !!guardado && nobiCapasUrl(guardado) === nobiCapasUrl(armado);
 
-  const angosta = width <= 760;
-  const anchoOpcion = angosta ? 84 : 100;
-  const anchoPanel = angosta ? width - Spacing.lg * 2 : Math.min(560, width * 0.42);
-  // Cuántas caben: el ancho del panel menos su relleno, contando el espacio entre opciones.
-  const columnas = angosta ? Math.max(3, Math.floor((anchoPanel - Spacing.md * 2 + Spacing.sm) / (anchoOpcion + Spacing.sm))) : 3;
+  // Teléfono decide los tamaños; apilado, el acomodo: en vertical (teléfono o tablet) el Nobi va arriba y el panel
+  // abajo; solo en pantallas anchas y apaisadas el panel va al lado.
+  const telefono = width <= 760;
+  const apilado = telefono || width / height < 1.1;
+  const minimoOpcion = telefono ? 84 : 100;
+  const margen = telefono ? Spacing.lg : Spacing['2xl'];
+  // Al lado, el panel siempre deja lugar a sus pestañas y a tres columnas de opciones.
+  const anchoPanel = apilado ? Math.min(width - margen * 2, 720) : Math.max(176 + 3 * minimoOpcion + 2 * Spacing.sm + Spacing.md * 2 + 4, Math.min(560, width * 0.42));
+  // Cuántas caben: el ancho del panel menos su relleno, contando el espacio entre opciones. Apiladas, se estiran
+  // para llenar el panel sin dejar hueco a la derecha.
+  const columnas = apilado ? Math.max(3, Math.floor((anchoPanel - Spacing.md * 2 + Spacing.sm) / (minimoOpcion + Spacing.sm))) : 3;
+  const anchoOpcion = apilado
+    ? Math.floor((anchoPanel - Spacing.md * 2 - 2 - Spacing.sm * (columnas - 1)) / columnas)
+    : minimoOpcion;
 
   const elegir = (parte: ParteNobi, id: string) =>
     setElegido(parte === 'cuerpo' ? { cuerpo: id, ojos: id, boca: id } : { ...armado, [parte]: id });
@@ -111,7 +124,7 @@ export default function NobiHubScreen() {
 
   const vidrio = { backgroundColor: c.vidrio, borderColor: c.vidrioBorde };
   const listaPestanas = (
-    <View style={[styles.pestanas, angosta ? styles.pestanasFila : [styles.pestanasColumna, { borderRightColor: c.vidrioBorde }]]}>
+    <View style={[styles.pestanas, apilado ? styles.pestanasFila : [styles.pestanasColumna, { borderRightColor: c.vidrioBorde }]]}>
       {SECCIONES.map((s) => {
         const activa = s === seccion;
         return (
@@ -134,7 +147,7 @@ export default function NobiHubScreen() {
     </View>
   );
   // En teléfono las pestañas van en fila y se deslizan de lado.
-  const pestanas = angosta ? (
+  const pestanas = apilado ? (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.pestanasScroll, { borderBottomColor: c.vidrioBorde }]}>
       {listaPestanas}
     </ScrollView>
@@ -162,7 +175,7 @@ export default function NobiHubScreen() {
           onPress={() => elegir(parte, item.id)}
           c={c}
           ancho={anchoOpcion}>
-          <Muestra paleta={item} parte={parte} size={anchoOpcion - 28} />
+          <Muestra paleta={item} parte={parte} size={Math.min(anchoOpcion, 112) - 28} />
         </Opcion>
       )}
     />
@@ -174,12 +187,12 @@ export default function NobiHubScreen() {
   );
 
   return (
-    <View style={styles.pantalla}>
-      <Boutique armado={armado} scheme={scheme} width={width} height={height} />
+    <View style={styles.pantalla} onLayout={(e) => setMedida({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
+      <Boutique armado={armado} scheme={scheme} width={width} height={height} apilado={apilado} />
       <View
         style={[
           styles.capa,
-          { paddingTop: insets.top + Spacing.lg, paddingBottom: insets.bottom + Spacing.lg, paddingHorizontal: angosta ? Spacing.lg : Spacing['2xl'] },
+          { paddingTop: insets.top + Spacing.lg, paddingBottom: insets.bottom + Spacing.lg, paddingHorizontal: margen },
         ]}>
         <View style={styles.cabeza}>
           <Pressable
@@ -209,28 +222,28 @@ export default function NobiHubScreen() {
             <RotateCcw size={IconSize.inline} strokeWidth={IconStroke} color={c.tinta} />
           </Pressable>
         </View>
-        <View style={[styles.titulo, angosta ? null : styles.tituloAncho]}>
-          <Trazo d={BLOB} color={c.tinta} size={angosta ? 32 : 44} />
+        <View style={[styles.titulo, apilado ? null : styles.tituloAncho]}>
+          <Trazo d={BLOB} color={c.tinta} size={telefono ? 32 : 44} />
           <View style={styles.flex}>
-            <AppText variant={angosta ? 'heading' : 'title'} accessibilityRole="header" style={{ color: c.tinta }}>
+            <AppText variant={telefono ? 'heading' : 'title'} accessibilityRole="header" style={{ color: c.tinta }}>
               {h.title}
             </AppText>
-            <AppText variant={angosta ? 'label' : 'body'} style={{ color: c.tinta2 }}>
+            <AppText variant={telefono ? 'label' : 'body'} style={{ color: c.tinta2 }}>
               {h.subtitle}
             </AppText>
           </View>
         </View>
 
-        <View style={[styles.cuerpo, angosta ? styles.cuerpoAngosto : null]}>
+        <View style={[styles.cuerpo, apilado ? styles.cuerpoApilado : null]}>
           <View
             style={[
               styles.panel,
-              { width: anchoPanel, backgroundColor: c.panel, borderColor: c.vidrioBorde, maxHeight: angosta ? height * 0.42 : height * 0.62 },
-              angosta ? styles.panelAngosto : styles.panelAncho,
+              { width: anchoPanel, backgroundColor: c.panel, borderColor: c.vidrioBorde, maxHeight: apilado ? height * 0.42 : height * 0.62 },
+              apilado ? styles.panelApilado : styles.panelAncho,
             ]}>
             {pestanas}
             <View style={styles.flex}>
-              {angosta ? null : (
+              {apilado ? null : (
                 <AppText variant="heading" style={[styles.seccionTitulo, { color: c.tinta }]}>
                   {h.parts[seccion]}
                 </AppText>
@@ -249,7 +262,7 @@ export default function NobiHubScreen() {
             style={({ pressed }) => [
               styles.guardar,
               { borderColor: c.contorno, backgroundColor: c.vidrio, opacity: sinCambios ? 0.5 : pressed ? 0.85 : 1 },
-              angosta ? styles.flex : null,
+              telefono ? styles.flex : null,
             ]}>
             <Check size={IconSize.action} strokeWidth={IconStroke} color={c.tinta} />
             <AppText variant="bodyStrong" style={[styles.guardarTexto, { color: c.tinta }]}>
@@ -275,10 +288,10 @@ const styles = StyleSheet.create({
   titulo: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   tituloAncho: { marginLeft: Spacing['2xl'], marginTop: Spacing.lg, maxWidth: 560 },
   cuerpo: { flex: 1, justifyContent: 'center' },
-  cuerpoAngosto: { justifyContent: 'flex-end' },
+  cuerpoApilado: { justifyContent: 'flex-end', alignItems: 'center' },
   panel: { borderRadius: Radius.xl, borderCurve: 'continuous', borderWidth: 1, overflow: 'hidden' },
   panelAncho: { flexDirection: 'row' },
-  panelAngosto: { flexDirection: 'column' },
+  panelApilado: { flexDirection: 'column' },
   pestanas: { gap: Spacing.xs, padding: Spacing.md },
   pestanasColumna: { width: 176, borderRightWidth: 1 },
   pestanasFila: { flexDirection: 'row' },

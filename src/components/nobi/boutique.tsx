@@ -150,9 +150,11 @@ function useVaiven(duracion: number, dx: number, dy: number, quieto: boolean) {
  * columnas, nichos en arco con bolsas en sus repisas y el pedestal con el Nobi encima. Son varias capas del mismo
  * tamaño y encuadre: las que se mueven van en su propia vista animada, que es lo que anima igual en iOS, Android y web.
  */
-export function Boutique({ armado, scheme, width, height }: { armado: NobiArmado; scheme: ColorScheme; width: number; height: number }) {
+export function Boutique({
+  armado, scheme, width, height, apilado,
+}: { armado: NobiArmado; scheme: ColorScheme; width: number; height: number; apilado: boolean }) {
   const c = COLORES_BOUTIQUE[scheme];
-  const v = encuadreBoutique(width, height);
+  const v = encuadreBoutique(width, height, apilado);
   const viewBox = `${v.x} ${v.y} ${v.w} ${v.h}`;
   const quieto = useReducedMotion();
   const techo = useVaiven(17000, 14, -9, quieto);
