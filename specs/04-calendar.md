@@ -68,6 +68,7 @@ El calendario es la pantalla principal y el hub de toda la app (P1). Desde él s
 Pedido de Areli: que en la pantalla principal (el calendario) la persona ponga atajos a lo que más usa, como
 "seguir leyendo" el libro en curso.
 
+- RF-C19 – RF-C21: **aprobadas por Areli el 21 dic 2026** (T353 – T356); los widgets se eligen con ella antes de T355.
 - RF-C19. **Fila de atajos** arriba del calendario (debajo del encabezado y las personas): tarjetas chicas que
   se deslizan de lado. Se **personaliza** desde "Editar atajos": agregar de un catálogo, quitar y reordenar
   arrastrando; se puede **ocultar** toda la fila. Por defecto, vacía con una invitación ("Agrega atajos a lo que

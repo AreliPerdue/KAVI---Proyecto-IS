@@ -1371,7 +1371,7 @@ Decisiones B1–B9 aprobadas el 12 oct 2026 (T274); ver la tabla de la spec 13 �
   se distinguen en protán, deután y tritán; en monocromía no, y ahí cuentan su icono o texto (RF-T9). Visto en el demo
   (390 px).
 
-### Atajos del calendario (spec 04 RF-C19 – RF-C21, propuesta del 14 oct 2026; falta aprobarla)
+### Atajos del calendario (spec 04 RF-C19 – RF-C21, propuesta del 14 oct 2026; aprobada por Areli el 21 dic 2026)
 - [ ] T353 Fila de atajos personalizable arriba del calendario: agregar, quitar, reordenar y ocultar; Seguir leyendo,
   Entrenar, Una lista, Nueva actividad fija y Tiempo leído hoy. (RF-C19, RF-C20) Dep: T318
 - [ ] T354 Accesos del ícono (iOS y Android) con `expo-quick-actions`: Seguir leyendo, Nueva actividad, Entrenar.
