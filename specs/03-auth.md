@@ -46,8 +46,25 @@ Registro, inicio de sesión y sesión persistente con Supabase Auth (email + con
     lo ve, así que nadie puede aprobarse a sí mismo. El estado vive en `guardian_consents`, que la app solo lee.
   - Si el aviso cambia de versión, se vuelve a pedir la aceptación.
 
+- RF-A14. **Continuar con Google** (pedido de Areli del 20 dic 2026; T399 – T401). En `/login` y en el primer paso
+  de `/register` hay un botón **"Continuar con Google"**, con la marca de Google como pide su guía. Un toque y listo:
+  - **Sin cuenta:** se crea sola. El nombre visible es el de Google; el **usuario** es el primero libre derivado del
+    correo (las mismas reglas de RF-A8) y se cambia después en Perfil (RF-A9). No se pide contraseña. Después pasa por
+    "Antes de empezar" (RF-A13) como cualquier cuenta nueva.
+  - **Con cuenta del mismo correo:** entra a esa misma cuenta (Supabase une las identidades del mismo correo
+    verificado); no se crea otra.
+  - **Web:** el navegador va a Google y vuelve a la página de KAVI ya con sesión. **Teléfono:** se abre una pestaña del
+    navegador del sistema y vuelve a la app por `kavi://auth/callback`.
+  - Si Google no está activado en el servidor, el botón no aparece (se pregunta a `/auth/v1/settings`), así nunca hay
+    un botón que falle. Si se cancela en Google, se vuelve al inicio de sesión sin error.
+  - **Sin contraseña:** una cuenta que solo entra con Google puede crear una con "Olvidé mi contraseña" (RF-A7). Al
+    **eliminar la cuenta** (RF-A12) puede confirmar con un **código de 6 dígitos al correo** en lugar de la contraseña;
+    "Cambiar contraseña" en Perfil le explica que primero la cree con "Olvidé mi contraseña".
+  - El nombre y el correo de Google se usan solo para la cuenta; la foto de Google no se usa (el avatar es Nobi o las
+    iniciales, RF-A11).
+
 ## Fuera de alcance
-OAuth social, verificación en dos pasos.
+Otros proveedores sociales (Apple, Facebook…), verificación en dos pasos.
 
 ## Criterios de aceptación
 - Given un email no registrado, When completa los 4 pasos del alta, Then queda autenticado, existe su profile y aterriza en el calendario.
@@ -70,9 +87,15 @@ OAuth social, verificación en dos pasos.
 - Given una cuenta de 17 años, When escribe el correo de su madre, padre o tutor, Then ese adulto recibe un enlace y
   la app espera; When el adulto aprueba, Then la app se abre; When no aprueba, Then la app sigue cerrada y lo dice.
 - Given una cuenta adulta sin aceptar el aviso, When entra, Then no ve el calendario hasta aceptarlo.
+- Given un correo de Google sin cuenta en KAVI, When toca "Continuar con Google" y elige su cuenta, Then KAVI crea
+  su cuenta con su nombre y un usuario libre, y pasa a "Antes de empezar".
+- Given una cuenta de KAVI con contraseña y el mismo correo de Google, When entra con Google, Then ve sus mismos datos.
+- Given una cuenta que solo entra con Google, When elimina su cuenta, Then confirma con el código que le llega al
+  correo y la cuenta se borra.
+- Given Google desactivado en el servidor, When abre el inicio de sesión, Then no ve el botón de Google.
 
 ## UI mínima
-`/login`, `/register` (4 pasos), `/forgot-password`, `/(app)/profile`. Formularios simples, botón deshabilitado durante submit, estados de carga y error visibles (P9).
+`/login` y `/register` (5 pasos) con "Continuar con Google" (RF-A14), `/forgot-password`, `/(app)/profile`. Formularios simples, botón deshabilitado durante submit, estados de carga y error visibles (P9).
 
 - RF-A10. **Cumpleaños.** El perfil puede guardar la fecha de nacimiento. Aparece en
   el calendario propio como actividad de todo el día con icono de pastel, y en el de

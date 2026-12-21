@@ -24,6 +24,19 @@ Fuente de verdad del avance. Reglas: trabajar en orden, respetar dependencias, m
 - [x] T016 Pantalla Perfil: ver/editar display_name y username, cerrar sesión. (RF-A6) Dep: T015
 - [x] T018 Modo demo sin backend (`EXPO_PUBLIC_DEMO_MODE`, datos en memoria en `services/demo/`) y carga perezosa de módulos nativos. Fachadas `services/*.ts` sobre `services/backend.ts`.
 
+### Continuar con Google (RF-A14, pedido de Areli del 20 dic 2026)
+- [x] T399 Migración: `handle_new_user` con nombre de Google (`full_name`/`name`) y usuario libre derivado del correo
+  cuando no viene en los metadatos (mismas reglas que `lib/username.ts`). Probado en PGlite. (RF-A14, RF-A2) Dep: T010
+  **Hecho (21 dic 2026):** `20261220100000_google_sign_in_profiles.sql` (aplicada): `username_from_email` (sin
+  permiso para `anon`/`authenticated`, solo la usa el trigger) y el nombre de `full_name`/`name`. En PGlite: alta por
+  pasos igual, Google → `maria_perez`, repetidos → `maria_perez2`/`3`, correo corto → `jousuario`, agotados → `user_…`.
+- [ ] T400 "Continuar con Google" en login y en el primer paso del alta: servicio `googleAvailable` (lee
+  `/auth/v1/settings`) y `signInWithGoogle` (web: redirección; teléfono: `expo-web-browser` + `kavi://auth/callback`
+  y `setSession`), demo incluido; botón con la marca de Google solo si está activado. (RF-A14) Dep: T399
+- [ ] T401 Cuentas sin contraseña: eliminar la cuenta con código al correo (`sendDeleteCode`,
+  `deleteAccountWithCode`), aviso en "Cambiar contraseña" y la página `/eliminar-cuenta` lo menciona. (RF-A14, RF-A12)
+  Dep: T400
+
 ## Fase 2 — Calendario núcleo (UI, modo demo) — spec 04
 - [x] T039 Base del calendario: `lib/dates.ts` (rangos mes/semana/día, formatos es-MX, próxima media hora), `lib/storage.ts` (persistencia clave-valor multiplataforma), store Zustand (vista, fecha, filtros) y set de iconos curado `constants/icons.ts` + componente `Icon`. Dep: T018
 - [x] T040 `services/activities.ts`: CRUD + query por rango (contrato + demo). Dep: T039
