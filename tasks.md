@@ -952,6 +952,14 @@ Plan y decisiones en `docs/gym/AUDITORIA.md`. Cada fase cierra con typecheck, li
   página llena el ancho (teléfono), van enteras por dentro. En el canto, `repartirEnCanto` deja 32 px entre centros y
   reparte hacia abajo (o hacia arriba al final del libro). Visto en el demo con un PDF a 1280 y 390 px en las tres
   formas de leer; prueba en `bookmark-rail.test.tsx`. (RF-BH15) Dep: T396, T326
+- [x] T398 **Recuperar la contraseña no funcionaba** (20 dic 2026, reporte de Areli desde la web). El correo traía un
+  enlace a `/reset-password`, una página que la app no tiene, y Supabase tenía como sitio `http://localhost:3000` sin
+  direcciones permitidas: el enlace terminaba en localhost. Arreglo: la recuperación va con código de 6 dígitos como el
+  alta (`verifyRecoveryCode`, `verifyOtp` tipo `recovery`), en dos pasos en `forgot-password` (correo → código y
+  contraseña nueva), con el guard detenido hasta fijarla (`setSignUpPending`) y la sesión cerrada si se sale antes.
+  Plantilla `supabase/templates/recovery.html` con el código; en Supabase, sitio `https://kavi-proyecto-is.vercel.app`
+  y direcciones permitidas de la web, `kavi://` y localhost:8081. Pruebas en `forgot-password.test.tsx` y en los
+  servicios Supabase y demo. (RF-A7) Dep: T031
 
 ## Fase L — KAVI Library (spec 13, aprobada el 12 oct 2026)
 Se diseña y desarrolla **aparte**: el módulo vive oculto (fuera de Más y de la barra) hasta la etapa L7.

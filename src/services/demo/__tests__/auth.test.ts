@@ -293,6 +293,25 @@ describe('sesion', () => {
     const { auth } = fresh();
     await expect(auth.resetPassword('demo@kavi.app')).resolves.toBeUndefined();
   });
+
+  it('recuperar: el codigo abre sesion y la contrasena nueva sirve para entrar (RF-A7)', async () => {
+    const { auth, state } = fresh();
+    await auth.resetPassword('Demo@kavi.app');
+    await expect(auth.verifyRecoveryCode('demo@kavi.app', '000000')).rejects.toThrow(AUTH_MESSAGES.invalidCode);
+    const user = await auth.verifyRecoveryCode('demo@kavi.app', DEMO_OTP);
+    expect(state.currentUser).toEqual(user);
+    await auth.setPassword('otraClave99');
+    await auth.signOut();
+    await expect(auth.signIn('demo@kavi.app', 'demo1234')).rejects.toThrow(AUTH_MESSAGES.invalidCredentials);
+    await expect(auth.signIn('demo@kavi.app', 'otraClave99')).resolves.toEqual(user);
+  });
+
+  it('recuperar: sin pedir el codigo, o con un correo sin cuenta, no entra', async () => {
+    const { auth } = fresh();
+    await expect(auth.verifyRecoveryCode('demo@kavi.app', DEMO_OTP)).rejects.toThrow(AUTH_MESSAGES.expiredCode);
+    await auth.resetPassword('nadie@kavi.app');
+    await expect(auth.verifyRecoveryCode('nadie@kavi.app', DEMO_OTP)).rejects.toThrow(AUTH_MESSAGES.expiredCode);
+  });
 });
 
 describe('eliminar la cuenta (T263)', () => {

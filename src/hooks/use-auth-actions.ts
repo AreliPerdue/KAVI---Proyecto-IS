@@ -20,6 +20,7 @@ import {
   signUp,
   startEmailSignUp,
   verifyEmailOtp,
+  verifyRecoveryCode,
 } from '@/services/auth';
 
 export function useSignIn() {
@@ -58,10 +59,19 @@ export function useChangePassword() {
   });
 }
 
+/** Recuperar la contraseña (RF-A7): mandar el código, verificarlo y fijar la nueva. */
 export function useResetPassword() {
-  return useMutation({
-    mutationFn: (email: string) => resetPassword(email),
-  });
+  return {
+    send: useMutation({
+      mutationFn: (email: string) => resetPassword(email),
+    }),
+    verify: useMutation({
+      mutationFn: ({ email, code }: { email: string; code: string }) => verifyRecoveryCode(email, code),
+    }),
+    finish: useMutation({
+      mutationFn: (password: string) => setPassword(password),
+    }),
+  };
 }
 
 export function useSignOut() {

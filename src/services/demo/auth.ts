@@ -6,6 +6,8 @@ import { delay, demoState, nextId, setCurrentUser } from '@/services/demo/store'
 
 /** Altas a medias: correo verificado pero sin contraseña todavía. */
 const pendingSignUps = new Map<string, { displayName: string; username: string }>();
+/** Correos que pidieron un código para cambiar la contraseña (RF-A7). */
+const pendingRecoveries = new Set<string>();
 
 /** Auth demo: cualquier cuenta creada en la sesión, más demo@kavi.app / demo1234. */
 export const demoAuth: AuthApi = {
@@ -152,8 +154,22 @@ export const demoAuth: AuthApi = {
     setCurrentUser(null);
   },
 
-  async resetPassword() {
+  async resetPassword(email) {
     await delay();
+    // Como Supabase: no dice si el correo tiene cuenta.
+    const normalized = email.trim().toLowerCase();
+    if (demoState.accounts.some((a) => a.user.email === normalized)) pendingRecoveries.add(normalized);
+  },
+
+  async verifyRecoveryCode(email, code) {
+    await delay();
+    const normalized = email.trim().toLowerCase();
+    const account = demoState.accounts.find((a) => a.user.email === normalized);
+    if (!account || !pendingRecoveries.has(normalized)) throw new AuthUiError(AUTH_MESSAGES.expiredCode);
+    if (code.trim() !== DEMO_OTP) throw new AuthUiError(AUTH_MESSAGES.invalidCode);
+    pendingRecoveries.delete(normalized);
+    setCurrentUser(account.user);
+    return account.user;
   },
 
   async getSession() {

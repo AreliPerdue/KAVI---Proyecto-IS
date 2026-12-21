@@ -102,7 +102,10 @@ export interface AuthApi {
   changePassword(email: string, currentPassword: string, newPassword: string): Promise<void>;
   signIn(email: string, password: string): Promise<AuthUser>;
   signOut(): Promise<void>;
+  /** Recuperar la contraseña (RF-A7), paso 1: manda un código de 6 dígitos al correo. */
   resetPassword(email: string): Promise<void>;
+  /** Paso 2: el código abre sesión, todavía con la contraseña vieja; la nueva se fija con `setPassword`. */
+  verifyRecoveryCode(email: string, code: string): Promise<AuthUser>;
   getSession(): Promise<AuthUser | null>;
   onAuthStateChange(callback: (user: AuthUser | null) => void): () => void;
   isUsernameAvailable(username: string): Promise<boolean>;

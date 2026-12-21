@@ -155,11 +155,11 @@ max_indexes = 5
 enabled = true
 # The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
 # in emails.
-site_url = "kavi://"
+site_url = "https://kavi-proyecto-is.vercel.app"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["kavi://", "kavi://reset-password", "http://localhost:8081", "http://localhost:8081/reset-password"]
+additional_redirect_urls = ["https://kavi-proyecto-is.vercel.app/**", "kavi://**", "http://localhost:8081/**"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
@@ -255,6 +255,12 @@ content_path = "./supabase/templates/magic_link.html"
 [auth.email.template.confirmation]
 subject = "Tu código de KAVI"
 content_path = "./supabase/templates/confirmation.html"
+
+# Recuperar la contraseña (RF-A7) también va con código: el enlace dependía de una página y de un regreso a la app que
+# no existían (reporte de Areli del 20 dic 2026).
+[auth.email.template.recovery]
+subject = "Tu código para cambiar la contraseña de KAVI"
+content_path = "./supabase/templates/recovery.html"
 
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]

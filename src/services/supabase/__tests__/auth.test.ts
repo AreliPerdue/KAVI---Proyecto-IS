@@ -24,7 +24,6 @@ const mockRpc = jest.fn();
 jest.mock('@/lib/supabase', () => ({
   getSupabase: () => ({ auth: mockAuth, rpc: (...a: unknown[]) => mockRpc(...a) }),
 }));
-jest.mock('expo-linking', () => ({ createURL: (ruta: string) => `kavi://${ruta}` }));
 const mockBorrarArchivos = jest.fn();
 jest.mock('@/services/supabase/library', () => ({ supabaseLibrary: { removeAllFiles: (...a: unknown[]) => mockBorrarArchivos(...a) } }));
 
@@ -217,14 +216,23 @@ describe('signIn / signOut (RF-A3)', () => {
 });
 
 describe('resetPassword (RF-A7)', () => {
-  it('manda una URL de retorno hacia la app', async () => {
+  it('pide el codigo para el correo, sin enlace de retorno', async () => {
     mockAuth.resetPasswordForEmail.mockResolvedValue({ error: null });
 
-    await supabaseAuth.resetPassword('areli@kavi.app');
+    await supabaseAuth.resetPassword(' Areli@kavi.app ');
 
-    const [correo, opciones] = mockAuth.resetPasswordForEmail.mock.calls[0];
-    expect(correo).toBe('areli@kavi.app');
-    expect(String(opciones.redirectTo)).toContain('reset-password');
+    expect(mockAuth.resetPasswordForEmail).toHaveBeenCalledWith('areli@kavi.app');
+  });
+
+  it('el codigo se verifica como recuperacion y abre sesion', async () => {
+    mockAuth.verifyOtp.mockResolvedValue(ok({ user: USUARIO }));
+    expect(await supabaseAuth.verifyRecoveryCode('Areli@kavi.app', ' 123456 ')).toEqual(USUARIO);
+    expect(mockAuth.verifyOtp.mock.calls[0][0]).toEqual({ email: 'areli@kavi.app', token: '123456', type: 'recovery' });
+  });
+
+  it('un codigo vencido da su mensaje', async () => {
+    mockAuth.verifyOtp.mockResolvedValue(falla('Token has expired'));
+    await expect(supabaseAuth.verifyRecoveryCode('a@kavi.app', '123456')).rejects.toThrow();
   });
 
   it('propaga el error traducido', async () => {

@@ -1,5 +1,4 @@
 import type { User } from '@supabase/supabase-js';
-import * as Linking from 'expo-linking';
 
 import { AUTH_MESSAGES, AuthUiError, toAuthMessage } from '@/lib/auth-errors';
 import { getSupabase } from '@/lib/supabase';
@@ -121,11 +120,25 @@ export const supabaseAuth: AuthApi = {
     if (error) throw new AuthUiError(toAuthMessage(error), error);
   },
 
-  /** Recuperación de contraseña por email, flujo estándar de Supabase (RF-A7). */
+  /**
+   * Recuperación de contraseña (RF-A7) con el código de 6 dígitos del correo, como el alta. Antes mandaba un enlace a
+   * `/reset-password`, una página que no existía y un regreso que la app del teléfono no sabía abrir (20 dic 2026).
+   */
   async resetPassword(email) {
-    const redirectTo = Linking.createURL('/reset-password');
-    const { error } = await getSupabase().auth.resetPasswordForEmail(email, { redirectTo });
+    const { error } = await getSupabase().auth.resetPasswordForEmail(email.trim().toLowerCase());
     if (error) throw new AuthUiError(toAuthMessage(error), error);
+  },
+
+  async verifyRecoveryCode(email, code) {
+    const { data, error } = await getSupabase().auth.verifyOtp({
+      email: email.trim().toLowerCase(),
+      token: code.trim(),
+      type: 'recovery',
+    });
+    if (error) throw new AuthUiError(toAuthMessage(error), error);
+    const user = toAuthUser(data.user);
+    if (!user) throw new AuthUiError(AUTH_MESSAGES.generic);
+    return user;
   },
 
   async getSession() {

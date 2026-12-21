@@ -78,6 +78,19 @@ export type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
 export const forgotPasswordSchema = z.object({ email });
 export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
 
+/** Recuperar la contraseña, paso 2 (RF-A7): el código del correo y la contraseña nueva. */
+export const resetPasswordSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .regex(new RegExp(`^\\d{${OTP_LENGTH}}$`), m((d) => d.errors.codeDigits(OTP_LENGTH))),
+    password,
+    confirmPassword,
+  })
+  .refine(passwordsMatch.check, passwordsMatch.options);
+export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
+
 /** El perfil solo edita el nombre visible: el username no se usa y el correo es fijo. */
 export const profileSchema = z.object({
   displayName: z.string().trim().min(2, m((d) => d.errors.nameRequired)).max(60, m((d) => d.errors.max60)),

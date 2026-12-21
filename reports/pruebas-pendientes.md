@@ -1107,3 +1107,5 @@ Visto en el demo web a 1280 y 390 px.
 - [ ] (manual) Separadores (T396): un PDF y un EPUB reales en las tres formas de leer, con la pestaña en cada borde.
 - [ ] (manual) Separadores en PDF (T397): un PDF con recorte puesto y una doble página partida: la pestaña sale entera del
   borde de lo que se ve y lo recortado sigue sin verse; con zoom, igual. Varios separadores juntos no se enciman en el canto.
+- [ ] (manual, web de producción) Recuperar la contraseña (T398): pedir el código, que llegue el correo con el código
+  (revisar spam), escribirlo con la contraseña nueva, entrar y volver a entrar con ella. En el teléfono, con una app nueva.
