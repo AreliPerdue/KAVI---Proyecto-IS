@@ -1113,3 +1113,6 @@ Visto en el demo web a 1280 y 390 px.
   el panel se abre, se cierra solo a los 4.5 s y no mientras se arrastra la barra de avance; fijarlo sobrevive a cerrar
   la app; las tres formas de leer, vertical y horizontal; con el iPhone, el botón respeta la barra de inicio.
 - [ ] (manual, web en un teléfono o iPad de verdad) La web táctil entra en lectura inmersiva y la de la computadora no.
+- [ ] (manual) KAVI instalable (T406): en Chrome de Android, menú → "Instalar app"; en el iPhone, Safari → Compartir →
+  "Agregar a inicio". Al abrirla desde el icono no hay barra del navegador y la sesión sigue abierta.
+- [ ] (manual) Pantalla completa en el lector (T405): en Chrome de Android esconde la barra; en el iPhone el botón no sale.

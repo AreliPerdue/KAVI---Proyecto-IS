@@ -1680,8 +1680,11 @@ servidor de audio como LiveKit o Daily; spec 13f §6, decisión C3).
   donde el navegador lo deja. (RF-BR7d) Dep: T402
   **Hecho (21 dic 2026):** botón junto a Fijar (Maximize/Minimize), sigue `fullscreenchange`; en el panel el título
   pasó a su propia línea porque ya no cabía junto a los botones. Visto en Chrome emulando un teléfono táctil.
-- [ ] T406 KAVI instalable desde la web: manifest, iconos 192/512 y 180 para iPhone, etiquetas en `+html.tsx`, sin
+- [x] T406 KAVI instalable desde la web: manifest, iconos 192/512 y 180 para iPhone, etiquetas en `+html.tsx`, sin
   romper la CSP. (spec 08, NFR-20)
+  **Hecho (21 dic 2026):** `public/manifest.webmanifest`, `public/icons/` (del icono de la app) y `src/app/+html.tsx`
+  (además `lang="es"`). El único script en línea sigue siendo el de Expo Router (mismo hash de la CSP). Chrome la da
+  por instalable sin errores (`Page.getInstallabilityErrors` sobre la web exportada).
 
 ## Backlog futuro (NO implementar — P8)
 Módulos de otras dimensiones (nutrición; KAVI Library ya tiene spec: Fase L) · push remoto · export/import calendarios · offline completo · plantillas de rutina.
