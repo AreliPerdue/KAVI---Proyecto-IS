@@ -1,5 +1,16 @@
 /** Calendario (spec 04 y 12). */
 export const calendar = {
+  /** Widgets de la pantalla de inicio en Android (RF-C21; T355). */
+  widgets: {
+    today: (fecha: string) => `Hoy · ${fecha}`,
+    nothingLeft: 'Nada más por hoy.',
+    openKavi: 'Abre KAVI para ver tu día.',
+    noBook: 'Sin libro en curso. Toca para ir a tu biblioteca.',
+    noList: 'Fija una lista en KAVI para verla aquí.',
+    keepReading: 'Seguir leyendo',
+    allDay: 'Todo el día',
+    more: (n: number) => `+${n} más`,
+  },
   changeDate: (titulo: string) => `${titulo}. Cambiar de fecha`,
   previous: 'Anterior',
   next: 'Siguiente',

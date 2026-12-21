@@ -86,8 +86,18 @@ Pedido de Areli: que en la pantalla principal (el calendario) la persona ponga a
   - **Accesos del ícono** (mantener presionado el ícono de KAVI): Seguir leyendo, Nueva actividad, Entrenar — iOS
     y Android, con `expo-quick-actions` (módulo nativo, sin código nativo propio).
   - **Widget de la pantalla de inicio:** en iOS con `expo-widgets` (estable desde SDK 56; necesita la cuenta de
-    Apple Developer, hoy bloqueada); en Android, con un módulo de la comunidad o nativo (por decidir). El primero:
-    la portada del libro en curso y su avance.
+    Apple Developer, hoy bloqueada); en Android con `react-native-android-widget` (elegidos con Areli el 21 dic 2026;
+    T355). Los tres primeros, cada uno en claro y oscuro según el teléfono:
+    - **Hoy:** "Hoy · lun 21 dic" y lo que queda del día (las de todo el día y las que no han terminado), cada una
+      con su hora y el color de su actividad. Tocar una la abre; tocar el resto abre el calendario.
+    - **Seguir leyendo:** la portada, el título, "p. 120 de 340" (o el %) y su barrita del libro que se leyó más
+      reciente sin terminar. Tocarlo abre el lector donde se quedó.
+    - **Una lista:** la primera lista fijada (o, sin fijadas, la más reciente con pendientes), con hasta 6
+      pendientes y "+n más". El círculo **palomea sin abrir la app**; el texto abre la lista.
+    - Los widgets no consultan el servidor: la app deja una **foto** (hoy y mañana, el libro con su portada chica, la
+      lista) cada vez que cambian sus datos, y el widget se repinta solo cada 30 min con la hora del momento. Si la
+      foto es de otro día, dice "Abre KAVI para ver tu día". Lo palomeado sin red se sube al abrir la app.
+    - Siguientes (segunda tanda, sin aprobar todavía): Tu semana en bienestar, Entrenar y Nobi.
 
 ## Reglas de negocio
 - Actividades pueden traslaparse (sin validación de conflicto en V1; la coordinación se resuelve con disponibilidad en F4).

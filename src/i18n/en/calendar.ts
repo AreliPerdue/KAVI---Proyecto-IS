@@ -1,5 +1,16 @@
 import type { Dictionary } from '../types';
 export const calendar: Dictionary['calendar'] = {
+  /** Android home screen widgets (RF-C21; T355). */
+  widgets: {
+    today: (date: string) => `Today · ${date}`,
+    nothingLeft: 'Nothing else today.',
+    openKavi: 'Open KAVI to see your day.',
+    noBook: 'No book in progress. Tap to go to your library.',
+    noList: 'Pin a list in KAVI to see it here.',
+    keepReading: 'Keep reading',
+    allDay: 'All day',
+    more: (n: number) => `+${n} more`,
+  },
   changeDate: (titulo) => `${titulo}. Change date`,
   previous: 'Previous',
   next: 'Next',

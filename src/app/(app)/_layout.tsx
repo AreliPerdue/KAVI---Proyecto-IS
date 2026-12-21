@@ -10,6 +10,7 @@ import { useRealtimeInvalidation } from '@/hooks/use-realtime';
 import { useClubLiveNotices } from '@/hooks/use-club-live-notices';
 import { useReminderSync } from '@/hooks/use-reminders';
 import { useSocialNotifications } from '@/hooks/use-social-notifications';
+import { useWidgetSync } from '@/hooks/use-widget-sync';
 import { useGymStore } from '@/store/gym-store';
 import { usePreferencesStore } from '@/store/preferences-store';
 
@@ -24,6 +25,8 @@ function ReminderSync() {
   useSocialNotifications();
   // Sesiones en vivo de los clubes de lectura (13f, T309).
   useClubLiveNotices();
+  // Widgets de la pantalla de inicio en Android (spec 04, RF-C21; T355).
+  useWidgetSync();
   return null;
 }
 

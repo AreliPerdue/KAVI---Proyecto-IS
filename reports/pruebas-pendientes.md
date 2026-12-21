@@ -1120,3 +1120,6 @@ Visto en el demo web a 1280 y 390 px.
   de Gmail se crea con su nombre y un usuario libre y pasa a "Antes de empezar"; con el correo de una cuenta que ya
   existe entra a esa misma; eliminar una cuenta solo de Google con el código del correo. En el teléfono, con una app
   nueva: la pestaña de Google vuelve a KAVI ya con sesión.
+- [ ] (manual, Android, con una app nueva) Widgets (T355): agregar Hoy, Seguir leyendo y Una lista desde la pantalla de
+  inicio; que se vean en claro y oscuro; tocar una actividad, el libro y la lista abre ese lugar; palomear desde el
+  widget (con y sin red) y que al abrir la app quede palomeado; a medianoche Hoy cambia de día sin abrir la app.

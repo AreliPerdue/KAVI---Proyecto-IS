@@ -1376,7 +1376,13 @@ Decisiones B1–B9 aprobadas el 12 oct 2026 (T274); ver la tabla de la spec 13 �
   Entrenar, Una lista, Nueva actividad fija y Tiempo leído hoy. (RF-C19, RF-C20) Dep: T318
 - [ ] T354 Accesos del ícono (iOS y Android) con `expo-quick-actions`: Seguir leyendo, Nueva actividad, Entrenar.
   Requiere recompilar. (RF-C21) Dep: T353
-- [ ] T355 Widget de la pantalla de inicio en Android: libro en curso y su avance. (RF-C21) Dep: T353
+- [x] T355 Widgets de la pantalla de inicio en Android: Hoy, Seguir leyendo y Una lista (palomear desde el widget).
+  (RF-C21) Dep: T353
+  **Hecho (21 dic 2026), sin probar en un teléfono todavía (va en el siguiente APK):** `react-native-android-widget`
+  0.26.1 (lockfile con pnpm 10.28), entrada nueva `index.ts` que registra los widgets antes de Expo Router
+  (`widgets/register.android.ts`; en web e iOS no se carga), widgets en `widgets/kavi-widgets.tsx`, foto en
+  `lib/widgets/` y `useWidgetSync` (solo Android) en el área con sesión. La web exportada no lleva la librería.
+  Se adelantó a T353 por pedido de Areli.
 - [ ] T356 Widget de la pantalla de inicio en iOS con `expo-widgets`. Bloqueado por la cuenta de Apple Developer.
   (RF-C21) Dep: T353
 
