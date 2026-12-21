@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { BookOpen, ChevronDown, ChevronLeft, ChevronUp, GalleryHorizontal, LayoutGrid, Maximize, Minimize, NotebookText, Pencil, Pin, Radio, Rows3, Search, Shrink, TableOfContents, X } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
-import Animated, { SlideInDown, SlideOutDown } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnnotationToolbar } from '@/components/library/annotation-toolbar';
@@ -33,7 +33,7 @@ import { CreateStickerSheet, type StickerHecho } from '@/components/library/crea
 import { type StickerElegible, StickerSheet } from '@/components/library/sticker-sheet';
 import { AppText, Button, IconButton, Segmented, Sheet, Toggle } from '@/components/ui';
 import { type NombreDeSticker } from '@/constants/stickers';
-import { Fonts, IconSize, IconStroke, Radius, Spacing, Typography } from '@/constants/theme';
+import { Fonts, IconSize, IconStroke, MinTouchTarget, Radius, Spacing, Typography } from '@/constants/theme';
 import { useAnnotationEditor, useAnnotationImageUrls, useAnnotations, useClubAnnotationsLive, useUploadAnnotationImage } from '@/hooks/use-annotations';
 import { useReadingSessions, useReadingTimer } from '@/hooks/use-reading-sessions';
 import { useFuentesDeLienzos } from '@/hooks/use-canvas-sources';
@@ -1552,6 +1552,19 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
             </Animated.View>
           </View>
         ) : null}
+        {inmersiva && controles && navegador.activa ? (
+          // Salir de la pantalla completa sin deslizar (RF-BR7d): con el panel abierto, arriba y con su nombre.
+          <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(160)} style={[styles.salirCaja, { top: Spacing.md }]} pointerEvents="box-none">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={r.fullscreenOff}
+              onPress={navegador.alternar}
+              style={({ pressed }) => [styles.salir, { backgroundColor: theme.surface, borderColor: theme.border }, pressed ? styles.presionado : null]}>
+              <Minimize size={IconSize.inline} strokeWidth={IconStroke} color={theme.text} />
+              <AppText variant="label">{r.fullscreenOff}</AppText>
+            </Pressable>
+          </Animated.View>
+        ) : null}
         {inmersiva && !fijos && !controlesForzados ? (
           <ReaderFab
             abierto={controles}
@@ -1740,6 +1753,18 @@ const styles = StyleSheet.create({
   panelArriba: { flexDirection: 'row', alignItems: 'center', paddingRight: Spacing.sm },
   panelBarra: { flex: 1, minWidth: 0 },
   panelTitulo: { textAlign: 'center', paddingHorizontal: Spacing.lg },
+  salirCaja: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  salir: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    minHeight: MinTouchTarget,
+    paddingHorizontal: Spacing.lg,
+    borderWidth: 1,
+    borderRadius: Radius.full,
+    borderCurve: 'continuous',
+    boxShadow: '0 4px 16px rgba(22,23,26,0.08)',
+  },
   // El velo del brillo (T322): negro, más o menos opaco.
   velo: { backgroundColor: '#000000' },
   capa: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: Spacing.md, padding: Spacing.xl },
@@ -1767,7 +1792,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
-    minHeight: 44,
+    minHeight: MinTouchTarget,
     paddingHorizontal: Spacing.lg,
     borderWidth: 1,
     borderRadius: Radius.full,

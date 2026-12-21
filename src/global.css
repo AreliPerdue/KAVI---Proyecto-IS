@@ -48,11 +48,23 @@
 :root {
   --kavi-autofill-fondo: #1a1a1a;
   --kavi-autofill-texto: #f2f2f2;
+  --kavi-fondo: #131313;
 }
 
 [data-kavi-theme='light'] {
   --kavi-autofill-fondo: #ffffff;
   --kavi-autofill-texto: #131313;
+  --kavi-fondo: #f2f2f2;
+}
+
+/*
+ * El fondo de la página es el de la app (token `background`). A pantalla completa en el iPad, Safari deja libres
+ * las orillas de arriba y abajo (barra de estado, gesto de inicio) y ahí se veía el blanco del navegador
+ * (reporte de Areli del 21 dic 2026, RF-BR7d).
+ */
+html,
+body {
+  background-color: var(--kavi-fondo);
 }
 
 input:-webkit-autofill,

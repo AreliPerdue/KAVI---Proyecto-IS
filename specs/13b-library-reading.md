@@ -144,6 +144,9 @@ navegadores de computadora con pantalla táctil); el **iPhone no deja** poner un
 ahí no se muestra: en el iPhone se logra instalando KAVI en la pantalla de inicio (spec 08, NFR-20).
 En la web de escritorio el mismo botón va en la barra de arriba del lector, junto a buscar (pedido de Areli del 21
 dic 2026: probándolo en Chrome de la computadora no lo encontraba).
+Para salir no hace falta deslizar (es un gesto que se hace sin querer al leer): con la pantalla completa puesta, al
+abrir el panel aparece arriba una pastilla **"Salir de pantalla completa"**; también sirve el botón del panel y Esc.
+Las orillas que el navegador deja libres a pantalla completa llevan el fondo de la app, no blanco.
 
 ## 3. Avance (RF-BR9 – RF-BR10)
 
