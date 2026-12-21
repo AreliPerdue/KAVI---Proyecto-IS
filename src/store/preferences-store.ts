@@ -53,6 +53,8 @@ type Prefs = {
   lastWorkoutTitle: string | null;
   showWorkouts: boolean;
   showBirthdays: boolean;
+  holidaysMx: boolean;
+  holidaysUs: boolean;
   /** Falso solo hasta la primera vez que se abre la app. */
   visto: boolean;
   appearance: Appearance;
@@ -92,6 +94,10 @@ type PreferencesState = {
   showWorkouts: boolean;
   /** Pintar mi cumpleaños y el de mis contactos (RF-A10). */
   showBirthdays: boolean;
+  /** Días festivos en el calendario (spec 04, RF-C22; T408): los de México prendidos por omisión, los de EE. UU. no. */
+  holidaysMx: boolean;
+  holidaysUs: boolean;
+  setHolidays: (pais: 'mx' | 'us', mostrar: boolean) => void;
   /**
    * `false` solo la primera vez que alguien abre la app. Se usa para llevarla a
    * Perfil una vez —donde están el Nobi y el cumpleaños— en lugar de al calendario
@@ -208,6 +214,8 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
   lastWorkoutTitle: null,
   showWorkouts: true,
   showBirthdays: true,
+  holidaysMx: true,
+  holidaysUs: false,
   visto: false,
   appearance: DEFAULT_APPEARANCE,
   colorblind: false,
@@ -267,6 +275,13 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
     elegidoEnEstaSesion.add('showBirthdays');
     set({ showBirthdays: mostrar });
     persistir({ ...get(), showBirthdays: mostrar });
+  },
+
+  setHolidays: (pais, mostrar) => {
+    const clave = pais === 'mx' ? 'holidaysMx' : 'holidaysUs';
+    elegidoEnEstaSesion.add(clave);
+    set({ [clave]: mostrar });
+    persistir({ ...get(), [clave]: mostrar });
   },
 
   setAppearance: (valor) => {
@@ -450,6 +465,8 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
       // preferencias guardadas no las vio nunca apagadas.
       showWorkouts: guardado('showWorkouts', prefs?.showWorkouts ?? true),
       showBirthdays: guardado('showBirthdays', prefs?.showBirthdays ?? true),
+      holidaysMx: guardado('holidaysMx', prefs?.holidaysMx ?? true),
+      holidaysUs: guardado('holidaysUs', prefs?.holidaysUs ?? false),
       pinnedViews: guardado('pinnedViews', prefs?.pinnedViews ?? DEFAULT_PINNED_VIEWS),
       visto: guardado('visto', prefs?.visto ?? false),
       appearance: guardado('appearance', prefs?.appearance ?? DEFAULT_APPEARANCE),
@@ -481,7 +498,7 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
 
 /** Se guarda el conjunto entero: son dos claves y así no pueden desincronizarse. */
 function persistir(
-  estado: Pick<PreferencesState, 'timeFormat' | 'timeFormatChosen' | 'language' | 'lastWorkoutTitle' | 'showWorkouts' | 'showBirthdays' | 'visto' | 'appearance' | 'colorblind' | 'selfColor' | 'pinnedViews' | 'accesos' | 'overlayRecientes' | 'libraryView' | 'libraryOrder' | 'librarySeriesView' | 'librarySpineHeights' | 'readingModes' | 'readerTheme' | 'readerText' | 'readerLight' | 'pdfViews' | 'readingLanguages' | 'readerPen' | 'readerControlsPinned' | 'recentColors' | 'recentCanvasPieces'>,
+  estado: Pick<PreferencesState, 'timeFormat' | 'timeFormatChosen' | 'language' | 'lastWorkoutTitle' | 'showWorkouts' | 'showBirthdays' | 'holidaysMx' | 'holidaysUs' | 'visto' | 'appearance' | 'colorblind' | 'selfColor' | 'pinnedViews' | 'accesos' | 'overlayRecientes' | 'libraryView' | 'libraryOrder' | 'librarySeriesView' | 'librarySpineHeights' | 'readingModes' | 'readerTheme' | 'readerText' | 'readerLight' | 'pdfViews' | 'readingLanguages' | 'readerPen' | 'readerControlsPinned' | 'recentColors' | 'recentCanvasPieces'>,
 ): void {
   void setJson(PREFS_KEY, {
     timeFormat: estado.timeFormat,
@@ -490,6 +507,8 @@ function persistir(
     lastWorkoutTitle: estado.lastWorkoutTitle,
     showWorkouts: estado.showWorkouts,
     showBirthdays: estado.showBirthdays,
+    holidaysMx: estado.holidaysMx,
+    holidaysUs: estado.holidaysUs,
     pinnedViews: estado.pinnedViews,
     visto: estado.visto,
     appearance: estado.appearance,

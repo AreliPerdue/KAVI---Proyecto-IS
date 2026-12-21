@@ -13,6 +13,7 @@ import { DayItemsStrip } from '@/components/lists/day-items-strip';
 import { DayListsPanel } from '@/components/lists/day-lists-panel';
 import {
   birthdaysToActivities,
+  holidaysToActivities,
   cumpleañerosDe,
   isDerivedActivity,
   isListDerived,
@@ -115,6 +116,8 @@ export default function CalendarScreen() {
   const workouts = useWorkouts();
   const showWorkouts = usePreferencesStore((st) => st.showWorkouts);
   const showBirthdays = usePreferencesStore((st) => st.showBirthdays);
+  const holidaysMx = usePreferencesStore((st) => st.holidaysMx);
+  const holidaysUs = usePreferencesStore((st) => st.holidaysUs);
   const peopleColors = usePeopleColors();
   const sharing = useMemo(
     () => (contacts.data ?? []).filter((c) => c.kind === 'accepted' && c.theirCalendarVisibility),
@@ -259,12 +262,17 @@ export default function CalendarScreen() {
     if (showBirthdays) {
       extras.push(...birthdaysToActivities(cumpleañerosDe(profile.data ?? undefined, contacts.data ?? []), range.from, range.to, lang));
     }
+    // Días festivos (RF-C22; T408): México prendido por omisión, EE. UU. si se pide en Perfil.
+    const paises = [...(holidaysMx ? (['mx'] as const) : []), ...(holidaysUs ? (['us'] as const) : [])];
+    if (paises.length) extras.push(...holidaysToActivities(range.from, range.to, paises, lang));
     return extras;
   }, [
     lang,
     showWorkouts,
     workouts.data,
     showBirthdays,
+    holidaysMx,
+    holidaysUs,
     profile.data,
     contacts.data,
     range.from,

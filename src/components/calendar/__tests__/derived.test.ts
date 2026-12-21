@@ -219,3 +219,27 @@ describe('las capas derivadas obedecen los filtros (RF-C11)', () => {
     expect(applyFilters([...entrenamiento, ...cumpleaños], filtro({ themeIds: ['t1'] }))).toHaveLength(0);
   });
 });
+
+describe('días festivos (RF-C22; T408)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- import tardío para no tocar los de arriba
+  const { holidaysToActivities, HOLIDAY_ICON, isDerivedActivity } = require('@/components/calendar/derived') as typeof import('@/components/calendar/derived');
+  const febrero = [new Date(2027, 1, 1), new Date(2027, 2, 1)] as const;
+
+  it('México: de todo el día, con bandera, sin dimensión y sin poder editarse', () => {
+    const lista = holidaysToActivities(febrero[0], febrero[1], ['mx'], 'es');
+    const constitucion = lista.find((a) => a.title === 'Día de la Constitución');
+    expect(constitucion).toMatchObject({ all_day: true, icon: HOLIDAY_ICON, dimension: null });
+    expect(new Date(constitucion!.start_at).getDate()).toBe(1);
+    expect(isDerivedActivity(constitucion!)).toBe(true);
+    expect(lista.some((a) => a.title.startsWith('Día de los Presidentes'))).toBe(false);
+  });
+
+  it('con los dos países: lo de uno lleva su país y lo compartido sale una vez, sin país', () => {
+    const lista = holidaysToActivities(febrero[0], febrero[1], ['mx', 'us'], 'es');
+    expect(lista.map((a) => a.title)).toEqual(['Día de la Constitución · México', 'Día del Amor y la Amistad', 'Día de los Presidentes · EE. UU.', 'Día de la Bandera · México']);
+  });
+
+  it('en inglés, con los nombres en inglés', () => {
+    expect(holidaysToActivities(new Date(2026, 10, 1), new Date(2026, 11, 1), ['us'], 'en').map((a) => a.title)).toEqual(['Veterans Day', 'Thanksgiving']);
+  });
+});

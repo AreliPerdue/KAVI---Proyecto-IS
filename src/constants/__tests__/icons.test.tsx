@@ -9,13 +9,14 @@
  */
 import { render, screen } from '@testing-library/react-native';
 
-import { BIRTHDAY_ICON, WORKOUT_ICON } from '@/components/calendar/derived';
+import { BIRTHDAY_ICON, HOLIDAY_ICON, WORKOUT_ICON } from '@/components/calendar/derived';
 import { ThemeIcon } from '@/components/ui/icon';
 import { isThemeIconName, THEME_ICONS, THEME_ICON_NAMES } from '@/constants/icons';
 
 describe('los iconos que la app genera sola', () => {
   it('el del cumpleanos esta en el catalogo', () => {
     expect(isThemeIconName(BIRTHDAY_ICON)).toBe(true);
+    expect(isThemeIconName(HOLIDAY_ICON)).toBe(true);
   });
 
   it('y el del entrenamiento tambien', () => {

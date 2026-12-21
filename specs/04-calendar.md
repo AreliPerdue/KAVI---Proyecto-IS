@@ -98,6 +98,27 @@ Pedido de Areli: que en la pantalla principal (el calendario) la persona ponga a
       lista) cada vez que cambian sus datos, y el widget se repinta solo cada 30 min con la hora del momento. Si la
       foto es de otro día, dice "Abre KAVI para ver tu día". Lo palomeado sin red se sube al abrir la app.
     - Siguientes (segunda tanda, sin aprobar todavía): Tu semana en bienestar, Entrenar y Nobi.
+- RF-C22. **Días festivos** (pedido de Areli del 21 dic 2026; T408). En Perfil → "El calendario muestra" hay dos
+  interruptores: **"Días festivos de México"** (prendido por omisión) y **"Días festivos de EE. UU."** (apagado por
+  omisión). Se guardan en el dispositivo, como "Cumpleaños".
+  - Salen como actividades **de todo el día**, una capa calculada como los cumpleaños (no se guardan ni se editan;
+    tocarlas lo dice). Llevan el icono de bandera y color neutro: no son de ninguna dimensión, así que un filtro de
+    dimensión las esconde (RF-C11).
+  - **México:** Año Nuevo, Día de la Constitución (1.er lunes de febrero), Día del Amor y la Amistad (14 feb), Día de la
+    Bandera (24 feb), Natalicio de Benito Juárez (3.er lunes de marzo), Jueves y Viernes Santo, Día del Niño (30 abr),
+    Día del Trabajo (1 may), Día de las Madres (10 may), Día del Padre (3.er domingo de junio), Día de la Independencia
+    (16 sep), Transmisión del Poder Ejecutivo (1 oct, cada seis años desde 2024), Día de Muertos (2 nov), Revolución
+    Mexicana (3.er lunes de noviembre), Día de la Virgen de Guadalupe (12 dic), Nochebuena, Navidad y Fin de Año.
+  - **EE. UU.:** New Year's Day, Martin Luther King Jr. Day (3.er lunes de enero), Valentine's Day, Presidents' Day
+    (3.er lunes de febrero), St. Patrick's Day, Easter, Mother's Day (2.º domingo de mayo), Memorial Day (último lunes
+    de mayo), Father's Day, Juneteenth (19 jun), Independence Day (4 jul), Labor Day (1.er lunes de septiembre),
+    Columbus Day (2.º lunes de octubre), Halloween, Veterans Day (11 nov), Thanksgiving (4.º jueves de noviembre),
+    Christmas Eve, Christmas y New Year's Eve.
+  - Los nombres van en el idioma de la app. Con los dos países, lo que comparten (Año Nuevo, 14 de febrero, Día del
+    Padre, Nochebuena, Navidad, Fin de Año) sale una vez; lo de uno solo lleva "· México" o "· EE. UU.".
+  - Criterio: *Dado* el calendario de febrero de 2027, *cuando* lo abro, *entonces* el lunes 1 dice "Día de la
+    Constitución"; *cuando* prendo los de EE. UU., *entonces* el lunes 15 dice "Presidents' Day · EE. UU." y el 14 de
+    febrero sale una sola vez.
 
 ## Reglas de negocio
 - Actividades pueden traslaparse (sin validación de conflicto en V1; la coordinación se resuelve con disponibilidad en F4).

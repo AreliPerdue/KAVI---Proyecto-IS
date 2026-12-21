@@ -8,6 +8,7 @@ import {
   BookOpen,
   Briefcase,
   Cake,
+  Flag,
   CircleCheck,
   Calculator,
   Camera,
@@ -90,6 +91,7 @@ export const THEME_ICONS = {
   phone: Phone,
   gift: Gift,
   cake: Cake,
+  flag: Flag,
   tag: Tag,
   'circle-check': CircleCheck,
 } as const;

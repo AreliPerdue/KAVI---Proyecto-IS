@@ -2,9 +2,12 @@ import { fromDayKey, fromIso, setTimeOfDay, startOfDay, toIso } from '@/lib/date
 import type { Activity, Contact, KaviList, ListItem, Profile, Workout } from '@/types/domain';
 import type { RutinaDelDia } from '@/lib/list-runs';
 import { getLanguage, type Language, t } from '@/i18n';
+import { festivosEntre, type Pais } from '@/lib/holidays';
 
 export const WORKOUT_PREFIX = 'workout-';
 export const BIRTHDAY_PREFIX = 'birthday-';
+/** Un día festivo (RF-C22). El id es `holiday-<clave>-<año>`. */
+export const HOLIDAY_PREFIX = 'holiday-';
 export const LIST_ITEM_PREFIX = 'listitem-';
 /** Una rutina en uno de sus días (RF-L26). El id es `listrutina-<lista>@<día>`. */
 export const LIST_ROUTINE_PREFIX = 'listrutina-';
@@ -16,6 +19,7 @@ export const LIST_ROUTINE_PREFIX = 'listrutina-';
  */
 export const WORKOUT_ICON = 'dumbbell';
 export const BIRTHDAY_ICON = 'cake';
+export const HOLIDAY_ICON = 'flag';
 export const LIST_ITEM_ICON = 'circle-check';
 
 /** Un bloque derivado no existe como fila: no se puede editar ni compartir. */
@@ -23,6 +27,7 @@ export function isDerivedActivity(activity: Pick<Activity, 'id'>): boolean {
   return (
     activity.id.startsWith(WORKOUT_PREFIX) ||
     activity.id.startsWith(BIRTHDAY_PREFIX) ||
+    activity.id.startsWith(HOLIDAY_PREFIX) ||
     activity.id.startsWith(LIST_ITEM_PREFIX) ||
     activity.id.startsWith(LIST_ROUTINE_PREFIX)
   );
@@ -140,6 +145,31 @@ export function birthdaysToActivities(
     }
   }
   return salida;
+}
+
+/**
+ * Los días festivos de los países prendidos como bloques de todo el día (RF-C22; T408). Sin dimensión, así que un
+ * filtro de dimensión los esconde. Con los dos países, el de uno solo lleva "· México" o "· EE. UU.".
+ */
+export function holidaysToActivities(from: Date, to: Date, paises: readonly Pais[], lang: Language = getLanguage()): Activity[] {
+  const c = t(lang).calendar;
+  const ambos = paises.length > 1;
+  return festivosEntre(from, to, paises).map((f) => {
+    const nombre = c.holidays[f.clave];
+    const año = f.fecha.getFullYear();
+    return {
+      ...base(`${HOLIDAY_PREFIX}${f.clave}-${año}`, 'holidays'),
+      title: ambos && f.paises.length === 1 ? `${nombre} · ${c.holidayCountry[f.paises[0]]}` : nombre,
+      dimension: null,
+      color: null,
+      icon: HOLIDAY_ICON,
+      start_at: toIso(startOfDay(f.fecha)),
+      end_at: toIso(setTimeOfDay(f.fecha, 1440)),
+      all_day: true,
+      created_at: toIso(f.fecha),
+      updated_at: toIso(f.fecha),
+    } as Activity;
+  });
 }
 
 /** Mi perfil y el de mis contactos aceptados, que son quienes tienen cumpleaños visible. */

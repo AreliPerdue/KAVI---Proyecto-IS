@@ -14,6 +14,7 @@ import {
   LogOut,
   Clock,
   Cake,
+  Flag,
   Dumbbell,
   Eye,
   Palette,
@@ -133,6 +134,9 @@ export default function ProfileScreen() {
   const setShowWorkouts = usePreferencesStore((s) => s.setShowWorkouts);
   const showBirthdays = usePreferencesStore((s) => s.showBirthdays);
   const setShowBirthdays = usePreferencesStore((s) => s.setShowBirthdays);
+  const holidaysMx = usePreferencesStore((s) => s.holidaysMx);
+  const holidaysUs = usePreferencesStore((s) => s.holidaysUs);
+  const setHolidays = usePreferencesStore((s) => s.setHolidays);
   const [pickingBirthday, setPickingBirthday] = useState(false);
   const router = useRouter();
   const { abrir: abrirModulo } = useModuleNav();
@@ -369,6 +373,19 @@ export default function ProfileScreen() {
           label={tx.profile.birthdays}
           hint={tx.profile.birthdaysHint}
           right={<Toggle label={tx.profile.birthdaysToggle} value={showBirthdays} onValueChange={setShowBirthdays} />}
+        />
+        {/* Días festivos (spec 04, RF-C22; T408). */}
+        <SettingsRow
+          icon={<Flag size={IconSize.inline} strokeWidth={IconStroke} color={theme.textSecondary} />}
+          label={tx.profile.holidaysMx}
+          hint={tx.profile.holidaysMxHint}
+          right={<Toggle label={tx.profile.holidaysMxToggle} value={holidaysMx} onValueChange={(v) => setHolidays('mx', v)} />}
+        />
+        <SettingsRow
+          icon={<Flag size={IconSize.inline} strokeWidth={IconStroke} color={theme.textSecondary} />}
+          label={tx.profile.holidaysUs}
+          hint={tx.profile.holidaysUsHint}
+          right={<Toggle label={tx.profile.holidaysUsToggle} value={holidaysUs} onValueChange={(v) => setHolidays('us', v)} />}
         />
         <SettingsRow
           icon={<Cake size={IconSize.inline} strokeWidth={IconStroke} color={theme.textSecondary} />}
