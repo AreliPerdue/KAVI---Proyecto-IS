@@ -972,6 +972,15 @@ Plan y decisiones en `docs/gym/AUDITORIA.md`. Cada fase cierra con typecheck, li
   página llena el ancho (teléfono), van enteras por dentro. En el canto, `repartirEnCanto` deja 32 px entre centros y
   reparte hacia abajo (o hacia arriba al final del libro). Visto en el demo con un PDF a 1280 y 390 px en las tres
   formas de leer; prueba en `bookmark-rail.test.tsx`. (RF-BH15) Dep: T396, T326
+- [x] T407 **El zoom del PDF no era fluido y al alejar se trababa** (21 dic 2026, Areli). Tres causas: mientras se
+  pellizcaba solo crecía la página bajo los dedos (al alejar, se encogía sola con huecos); al soltar se borraban todas
+  las páginas y se volvían a pintar desde cero (pantallazo en blanco, y al alejar más páginas de golpe); y acercada, cada
+  página se dibujaba hasta en ~30 millones de pixeles. Arreglo en el motor: la vista previa escala toda la pista con
+  `scale` (un cambio por cuadro, origen bajo los dedos también en páginas de lado); al soltar, las páginas toman su
+  tamaño nuevo con el dibujo anterior estirado y se repintan nítidas por detrás (`repintarAlNuevoZoom`), soltando las
+  que dejan de verse; y un tope de 8 millones de pixeles por página (`MAX_PIXELES_POR_PAGINA`). Visto en el demo con
+  Ctrl + rueda en scroll y páginas de lado y con un pellizco de dos dedos simulado (390 px, pantalla 3×): sin páginas en
+  blanco. En el teléfono llega con el próximo APK. (13c RF-BH1) Dep: T288
 - [x] T398 **Recuperar la contraseña no funcionaba** (20 dic 2026, reporte de Areli desde la web). El correo traía un
   enlace a `/reset-password`, una página que la app no tiene, y Supabase tenía como sitio `http://localhost:3000` sin
   direcciones permitidas: el enlace terminaba en localhost. Arreglo: la recuperación va con código de 6 dígitos como el

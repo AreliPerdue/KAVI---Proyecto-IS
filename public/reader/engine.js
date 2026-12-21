@@ -690,6 +690,13 @@ function irAPaginaPdf(n, animar = true, desde = 'inicio') {
   avisarPosicion();
 }
 
+/**
+ * Lo más que puede medir el dibujo de una página, en pixeles (como el visor de PDF de Firefox). Acercada al 400 % en un
+ * teléfono de pantalla densa, una página pedía ~30 millones: se comía la memoria y todo lo demás se trababa,
+ * sobre todo al volver a alejar (reporte de Areli del 21 dic 2026). Pasado el tope, se ve un poco menos nítida.
+ */
+const MAX_PIXELES_POR_PAGINA = 8 * 1024 * 1024;
+
 async function pintar(n) {
   if (!pdf || pdf.renderizadas.has(n)) return;
   const estado = { cancelado: false, tarea: null, capa: null };
@@ -703,12 +710,17 @@ async function pintar(n) {
   const vista = pagina.getViewport({ scale: acomodarEnMarco(div, base, recorteDe(n)) });
   div.style.setProperty('--total-scale-factor', String(vista.scale));
 
-  const ratio = Math.min(window.devicePixelRatio || 1, 3);
+  const ratio = Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(MAX_PIXELES_POR_PAGINA / Math.max(1, vista.width * vista.height)));
   const canvas = document.createElement('canvas');
   canvas.width = Math.floor(vista.width * ratio);
   canvas.height = Math.floor(vista.height * ratio);
-  div.append(canvas);
-  anotaciones.pintarPaginaPdf(fisica, div);
+  // Al cambiar el zoom, el dibujo anterior se queda estirado mientras se pinta el nuevo (sin pantallazo en blanco):
+  // el nuevo entra cuando está listo. Una página nueva sí lo lleva desde el principio, con lo pegado encima.
+  const anterior = div.querySelector(':scope > canvas');
+  if (!anterior) {
+    div.append(canvas);
+    anotaciones.pintarPaginaPdf(fisica, div);
+  }
   estado.tarea = pagina.render({
     canvasContext: canvas.getContext('2d'),
     canvas,
@@ -721,6 +733,11 @@ async function pintar(n) {
     return; // cancelada al alejarse
   }
   if (estado.cancelado) return;
+  if (anterior) {
+    for (const viejo of div.querySelectorAll(':scope > canvas, :scope > .textLayer')) viejo.remove();
+    div.prepend(canvas);
+    anotaciones.pintarPaginaPdf(fisica, div);
+  }
 
   const capa = document.createElement('div');
   capa.className = 'textLayer';
@@ -736,7 +753,16 @@ async function pintar(n) {
 
 function despintar(n) {
   const estado = pdf?.renderizadas.get(n);
-  if (!estado) return;
+  if (!estado) {
+    // Una página que se quedó con su dibujo anterior al cambiar el zoom (`repintarAlNuevoZoom`) y ya no se ve: se
+    // suelta igual, para no guardar dibujos grandes en memoria.
+    const div = pdf?.paginas[n - 1];
+    if (div?.firstChild) {
+      div.replaceChildren();
+      div.parentElement?.querySelector(':scope > .capa-separadores')?.remove();
+    }
+    return;
+  }
   estado.cancelado = true;
   estado.tarea?.cancel();
   pdf.renderizadas.delete(n);
@@ -1396,24 +1422,59 @@ const limitarZoom = (z) => Math.min(ZOOM_MAX, Math.max(1, Math.round(z * 20) / 2
 /** El acercamiento de un PDF para el tamaño de letra elegido: 100 % o menos es la página entera. */
 const zoomDeLetra = () => limitarZoom(Math.max(100, texto.tamano) / 100);
 
-/** Mientras se pellizca, la página bajo los dedos crece sola (barato); al soltar se pinta a su tamaño. */
+/**
+ * Mientras se pellizca, **todo** el documento crece o se encoge junto bajo los dedos, con `scale` (lo hace la tarjeta
+ * gráfica, sin volver a acomodar nada); al soltar se pinta a su tamaño. Antes solo crecía la página de abajo y, al
+ * alejar, se encogía sola dejando huecos. No pasa del 100 % ni del máximo: lo que se ve es lo que va a quedar.
+ */
+let escalaPendiente = null;
 function mostrarVistaPrevia(escala, centro) {
   if (!pdf) return;
-  const pagina = vistaPrevia ?? document.elementsFromPoint(centro.x, centro.y).find((x) => x.classList?.contains('pagina')) ?? pdf.paginas[(pdf.pagina || 1) - 1];
-  if (!pagina) return;
+  const pista = pdf.pista;
   if (!vistaPrevia) {
-    const r = pagina.getBoundingClientRect();
-    pagina.style.transformOrigin = `${centro.x - r.left}px ${centro.y - r.top}px`;
-    vistaPrevia = pagina;
+    // El origen va en las medidas de la pista sin mover: en páginas de lado ya está corrida a la página actual.
+    const r = pista.getBoundingClientRect();
+    const corrida = new DOMMatrixReadOnly(getComputedStyle(pista).transform);
+    pista.style.transformOrigin = `${centro.x - r.left + corrida.m41}px ${centro.y - r.top + corrida.m42}px`;
+    pista.style.willChange = 'scale';
+    vistaPrevia = pista;
   }
-  pagina.style.scale = String(limitarZoom(zoom * escala) / zoom);
+  // Un cambio por cuadro: el dedo manda más movimientos de los que la pantalla pinta.
+  const pedido = escalaPendiente === null;
+  escalaPendiente = limitarZoom(zoom * escala) / zoom;
+  if (pedido)
+    requestAnimationFrame(() => {
+      if (vistaPrevia && escalaPendiente !== null) vistaPrevia.style.scale = String(escalaPendiente);
+      escalaPendiente = null;
+    });
 }
 
 function quitarVistaPrevia() {
+  escalaPendiente = null;
   if (!vistaPrevia) return;
   vistaPrevia.style.scale = '';
   vistaPrevia.style.transformOrigin = '';
+  vistaPrevia.style.willChange = '';
   vistaPrevia = null;
+}
+
+/**
+ * El zoom cambió: cada página toma su tamaño nuevo al instante (su dibujo anterior se estira mientras tanto) y se
+ * vuelve a pintar nítida por detrás. Así no hay pantallazo en blanco ni se pintan todas de golpe: las que dejan de
+ * verse se sueltan solas (`observar`).
+ */
+function repintarAlNuevoZoom(f) {
+  for (const n of [...pdf.renderizadas.keys()]) {
+    const estado = pdf.renderizadas.get(n);
+    estado.cancelado = true;
+    estado.tarea?.cancel();
+    pdf.renderizadas.delete(n);
+    const div = pdf.paginas[n - 1];
+    const antes = Number(div.style.getPropertyValue('--total-scale-factor'));
+    if (antes) div.style.setProperty('--total-scale-factor', String(antes * f));
+  }
+  medirProvisionales();
+  observar();
 }
 
 /** Acercar o alejar el PDF (o el libro real) a `nuevo`, dejando quieto lo que está bajo `centro`. */
@@ -1428,15 +1489,14 @@ function fijarZoom(nuevo, centro = null) {
   const c = centro ? { x: centro.x - r.left, y: centro.y - r.top } : { x: raiz.clientWidth / 2, y: raiz.clientHeight / 2 };
   zoom = z;
   if (forma === 'paged') {
-    const hoja = () => pdf.paginas[(pdf.pagina || 1) - 1]?.closest('.hoja');
-    const antes = hoja();
-    const x = (antes?.scrollLeft ?? 0) + c.x;
-    const y = (antes?.scrollTop ?? 0) + c.y;
-    reacomodarPdf();
-    const despues = hoja();
-    if (despues) {
-      despues.scrollLeft = x * f - c.x;
-      despues.scrollTop = y * f - c.y;
+    const hoja = pdf.paginas[(pdf.pagina || 1) - 1]?.closest('.hoja');
+    const x = (hoja?.scrollLeft ?? 0) + c.x;
+    const y = (hoja?.scrollTop ?? 0) + c.y;
+    raiz.classList.toggle('acercado', acercado());
+    repintarAlNuevoZoom(f);
+    if (hoja) {
+      hoja.scrollLeft = x * f - c.x;
+      hoja.scrollTop = y * f - c.y;
     }
     pdf.pantalla = null;
     requestAnimationFrame(avisarPantalla);
@@ -1444,9 +1504,7 @@ function fijarZoom(nuevo, centro = null) {
     const x = raiz.scrollLeft + c.x;
     const y = raiz.scrollTop + c.y;
     raiz.classList.toggle('acercado', acercado());
-    for (const n of [...pdf.renderizadas.keys()]) despintar(n);
-    medirProvisionales();
-    observar();
+    repintarAlNuevoZoom(f);
     raiz.scrollLeft = x * f - c.x;
     raiz.scrollTop = y * f - c.y;
   }

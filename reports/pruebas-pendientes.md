@@ -1123,3 +1123,5 @@ Visto en el demo web a 1280 y 390 px.
 - [ ] (manual, Android, con una app nueva) Widgets (T355): agregar Hoy, Seguir leyendo y Una lista desde la pantalla de
   inicio; que se vean en claro y oscuro; tocar una actividad, el libro y la lista abre ese lugar; palomear desde el
   widget (con y sin red) y que al abrir la app quede palomeado; a medianoche Hoy cambia de día sin abrir la app.
+- [ ] (manual, teléfono y tableta) Zoom del PDF (T407): pellizcar para acercar y alejar en scroll y en páginas de lado se
+  siente fluido, crece bajo los dedos y al alejar no se traba ni se pone en blanco. En la app del teléfono, con el APK nuevo.
