@@ -135,6 +135,14 @@ siempre a la vista los **fija**.
   cierra solo, la chincheta se ve rellena y la página se acomoda arriba de él; *cuando* cierro y abro el libro,
   *entonces* sigue fijo. *Dado* el lector en la web de escritorio, *cuando* lo abro, *entonces* se ve como antes.
 
+### RF-BR7d. Esconder la barra del navegador (pedido de Areli del 21 dic 2026; T405)
+
+En la lectura inmersiva en la web (RF-BR7c), el panel trae **"Pantalla completa"** junto a Fijar: un toque esconde la
+barra de la dirección del navegador y otro la regresa (también el gesto o la tecla del navegador). Lo pide el toque
+de la persona, como exige el navegador. Solo aparece donde el navegador lo permite (Chrome de Android, iPad,
+navegadores de computadora con pantalla táctil); el **iPhone no deja** poner una página a pantalla completa, así que
+ahí no se muestra: en el iPhone se logra instalando KAVI en la pantalla de inicio (spec 08, NFR-20).
+
 ## 3. Avance (RF-BR9 – RF-BR10)
 
 - **RF-BR9.** Se guarda la última posición y el porcentaje leído; la librería los muestra (13a, RF-BL3).

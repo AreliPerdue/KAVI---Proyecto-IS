@@ -1676,6 +1676,12 @@ servidor de audio como LiveKit o Daily; spec 13f §6, decisión C3).
   acostado) el panel va en dos filas. El scroll del PDF deja al final el alto del panel fijo (`--reserva-abajo`).
   Visto en el demo emulando un teléfono (390×844), una tableta (820×1180) y un teléfono acostado (844×390); la web de
   escritorio (1280×800) igual que antes. Pruebas en `reader.test.tsx` (lectura inmersiva).
+- [x] T405 "Pantalla completa" en el panel de la lectura inmersiva en la web (`usePantallaCompletaDelNavegador`), solo
+  donde el navegador lo deja. (RF-BR7d) Dep: T402
+  **Hecho (21 dic 2026):** botón junto a Fijar (Maximize/Minimize), sigue `fullscreenchange`; en el panel el título
+  pasó a su propia línea porque ya no cabía junto a los botones. Visto en Chrome emulando un teléfono táctil.
+- [ ] T406 KAVI instalable desde la web: manifest, iconos 192/512 y 180 para iPhone, etiquetas en `+html.tsx`, sin
+  romper la CSP. (spec 08, NFR-20)
 
 ## Backlog futuro (NO implementar — P8)
 Módulos de otras dimensiones (nutrición; KAVI Library ya tiene spec: Fase L) · push remoto · export/import calendarios · offline completo · plantillas de rutina.

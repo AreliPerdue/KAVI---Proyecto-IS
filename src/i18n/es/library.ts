@@ -270,6 +270,8 @@ export const library = {
     failed: 'No se pudo con todos. Revisa tu conexión e inténtalo otra vez.',
   },
   reader: {
+    fullscreenOn: 'Pantalla completa',
+    fullscreenOff: 'Salir de pantalla completa',
     controlsShow: 'Mostrar los controles del lector',
     controlsHide: 'Ocultar los controles del lector',
     controlsPin: 'Fijar los controles',

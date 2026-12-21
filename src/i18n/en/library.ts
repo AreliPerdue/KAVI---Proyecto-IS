@@ -266,6 +266,8 @@ export const library: Dictionary['library'] = {
     failed: 'Couldn’t do it for all of them. Check your connection and try again.',
   },
   reader: {
+    fullscreenOn: 'Full screen',
+    fullscreenOff: 'Exit full screen',
     controlsShow: 'Show reader controls',
     controlsHide: 'Hide reader controls',
     controlsPin: 'Pin the controls',

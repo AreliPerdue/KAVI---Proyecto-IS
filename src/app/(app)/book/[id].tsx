@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { BookOpen, ChevronDown, ChevronLeft, ChevronUp, GalleryHorizontal, LayoutGrid, NotebookText, Pencil, Pin, Radio, Rows3, Search, Shrink, TableOfContents, X } from 'lucide-react-native';
+import { BookOpen, ChevronDown, ChevronLeft, ChevronUp, GalleryHorizontal, LayoutGrid, Maximize, Minimize, NotebookText, Pencil, Pin, Radio, Rows3, Search, Shrink, TableOfContents, X } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { SlideInDown, SlideOutDown } from 'react-native-reanimated';
@@ -42,6 +42,7 @@ import { useStickerPacks, useStickerSources } from '@/hooks/use-sticker-packs';
 import { idPropio, useCreateUserSticker, useRemoveUserSticker, useStickersDeOtros, useUserStickerImages, useUserStickers, useUserStickerSources } from '@/hooks/use-user-stickers';
 import { usePantallaCompleta } from '@/hooks/use-full-screen';
 import { useLecturaInmersiva } from '@/hooks/use-immersive-reading';
+import { usePantallaCompletaDelNavegador } from '@/hooks/use-browser-fullscreen';
 import { useLibrarySync } from '@/hooks/use-library-sync';
 import { useAbrirCopiaLocal } from '@/hooks/use-local-book';
 import { useCreateClip } from '@/hooks/use-clips';
@@ -221,6 +222,8 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
   const inmersiva = useLecturaInmersiva();
   const fijos = usePreferencesStore((s) => s.readerControlsPinned);
   const setFijos = usePreferencesStore((s) => s.setReaderControlsPinned);
+  // En la web táctil, esconder la barra del navegador (RF-BR7d): donde el navegador lo deja.
+  const navegador = usePantallaCompletaDelNavegador();
   const [ocultos, setOcultos] = useState(forma === 'book' || inmersiva);
 
   // Tiempo de lectura (RF-BR11): una sesión desde que abre el libro; el total suma las guardadas.
@@ -1222,9 +1225,14 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
           <IconButton label={tx.common.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/(app)/library'))}>
             <ChevronLeft size={IconSize.action} strokeWidth={IconStroke} color={theme.text} />
           </IconButton>
-          <AppText variant="bodyStrong" numberOfLines={1} style={styles.titulo}>
-            {item.data?.title ?? ''}
-          </AppText>
+          {inmersiva ? (
+            // En el panel de la lectura inmersiva el título va en su propia línea: aquí no cabe junto a los botones.
+            <View style={styles.titulo} />
+          ) : (
+            <AppText variant="bodyStrong" numberOfLines={1} style={styles.titulo}>
+              {item.data?.title ?? ''}
+            </AppText>
+          )}
           {esJournal ? (
             // Editar el Journal (T364): sus tapas, su material y sus páginas, aparte de leerlo.
             <IconButton label={tx.library.journal.edit} onPress={() => router.push({ pathname: '/(app)/journal/[id]', params: { id } })}>
@@ -1502,9 +1510,23 @@ function Lector({ id, irA, unirseEnVivo = false }: { id: string; irA?: LugarDeAp
               }}
               style={[styles.panel, panelCompacto ? styles.panelAncho : null, { backgroundColor: theme.surface, borderColor: theme.border }]}>
               {panelCompacto ? null : <View style={[styles.asa, { backgroundColor: theme.border }]} />}
+              {panelCompacto || buscando ? null : (
+                <AppText variant="bodyStrong" numberOfLines={1} style={styles.panelTitulo}>
+                  {item.data?.title ?? ''}
+                </AppText>
+              )}
               <View style={styles.panelArriba}>
                 <View style={styles.panelBarra}>{barraArriba}</View>
                 {panelCompacto && abierto && !verPaginas && !buscando ? herramientasAbajo : null}
+                {!buscando && navegador.disponible ? (
+                  <IconButton label={navegador.activa ? r.fullscreenOff : r.fullscreenOn} selected={navegador.activa} onPress={navegador.alternar}>
+                    {navegador.activa ? (
+                      <Minimize size={IconSize.action} strokeWidth={IconStroke} color={theme.text} />
+                    ) : (
+                      <Maximize size={IconSize.action} strokeWidth={IconStroke} color={theme.textSecondary} />
+                    )}
+                  </IconButton>
+                ) : null}
                 {!buscando ? (
                   <IconButton label={fijos ? r.controlsUnpin : r.controlsPin} selected={fijos} onPress={() => setFijos(!fijos)}>
                     <Pin size={IconSize.action} strokeWidth={IconStroke} color={fijos ? theme.text : theme.textSecondary} fill={fijos ? theme.text : 'none'} />
@@ -1707,6 +1729,7 @@ const styles = StyleSheet.create({
   asa: { alignSelf: 'center', width: 36, height: 4, borderRadius: Radius.full },
   panelArriba: { flexDirection: 'row', alignItems: 'center', paddingRight: Spacing.sm },
   panelBarra: { flex: 1, minWidth: 0 },
+  panelTitulo: { textAlign: 'center', paddingHorizontal: Spacing.lg },
   // El velo del brillo (T322): negro, más o menos opaco.
   velo: { backgroundColor: '#000000' },
   capa: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: Spacing.md, padding: Spacing.xl },
