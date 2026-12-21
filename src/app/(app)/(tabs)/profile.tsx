@@ -50,7 +50,7 @@ import {
 } from '@/components/ui';
 import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
 import { useActivitiesRange } from '@/hooks/use-activities-range';
-import { useChangePassword, useSignIn, useSignOut } from '@/hooks/use-auth-actions';
+import { useChangePassword, useHasPassword, useSignIn, useSignOut } from '@/hooks/use-auth-actions';
 import { useColorVision, useSaveColorVision } from '@/hooks/use-color-vision';
 import { useContacts } from '@/hooks/use-connections';
 import { useMyProfile, useUpdateMyProfile } from '@/hooks/use-profile';
@@ -152,6 +152,8 @@ export default function ProfileScreen() {
   const [editing, setEditing] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
   const changePassword = useChangePassword();
+  // Quien solo entra con Google no tiene contraseña que cambiar (RF-A14): se le dice cómo crear una.
+  const tieneContrasena = useHasPassword();
 
   const monthRange = useMemo(() => rangeForView('month', new Date()), []);
   const monthActivities = useActivitiesRange(monthRange);
@@ -603,57 +605,62 @@ export default function ProfileScreen() {
       </Sheet>
 
       <Sheet visible={changingPassword} onClose={() => setChangingPassword(false)} title={tx.profile.changePassword}>
+        {tieneContrasena === false ? <Banner tone="info" message={tx.profile.noPasswordYet} /> : null}
         {changePassword.error ? <Banner tone="error" message={changePassword.error.message} /> : null}
-        <Controller
-          control={passwordForm.control}
-          name="currentPassword"
-          render={({ field: { onChange, onBlur, value }, fieldState: { error } }) => (
-            <TextField
-              label={tx.profile.currentPassword}
-              value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              error={error?.message}
-              secure
-              autoComplete="current-password"
-              textContentType="password"
-            />
-          )}
-        />
-        <Controller
-          control={passwordForm.control}
-          name="password"
-          render={({ field: { onChange, onBlur, value }, fieldState: { error } }) => (
-            <TextField
-              label={tx.profile.newPassword}
-              value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              error={error?.message}
-              hint={tx.profile.newPasswordHint}
-              secure
-              autoComplete="new-password"
-              textContentType="newPassword"
-            />
-          )}
-        />
-        <Controller
-          control={passwordForm.control}
-          name="confirmPassword"
-          render={({ field: { onChange, onBlur, value }, fieldState: { error } }) => (
-            <TextField
-              label={tx.profile.confirmNewPassword}
-              value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              error={error?.message}
-              secure
-              autoComplete="new-password"
-              textContentType="newPassword"
-            />
-          )}
-        />
-        <Button title={tx.profile.updatePassword} onPress={submitPassword} loading={changePassword.isPending} />
+        {tieneContrasena === false ? null : (
+          <>
+          <Controller
+            control={passwordForm.control}
+            name="currentPassword"
+            render={({ field: { onChange, onBlur, value }, fieldState: { error } }) => (
+              <TextField
+                label={tx.profile.currentPassword}
+                value={value}
+                onChangeText={onChange}
+                onBlur={onBlur}
+                error={error?.message}
+                secure
+                autoComplete="current-password"
+                textContentType="password"
+              />
+            )}
+          />
+          <Controller
+            control={passwordForm.control}
+            name="password"
+            render={({ field: { onChange, onBlur, value }, fieldState: { error } }) => (
+              <TextField
+                label={tx.profile.newPassword}
+                value={value}
+                onChangeText={onChange}
+                onBlur={onBlur}
+                error={error?.message}
+                hint={tx.profile.newPasswordHint}
+                secure
+                autoComplete="new-password"
+                textContentType="newPassword"
+              />
+            )}
+          />
+          <Controller
+            control={passwordForm.control}
+            name="confirmPassword"
+            render={({ field: { onChange, onBlur, value }, fieldState: { error } }) => (
+              <TextField
+                label={tx.profile.confirmNewPassword}
+                value={value}
+                onChangeText={onChange}
+                onBlur={onBlur}
+                error={error?.message}
+                secure
+                autoComplete="new-password"
+                textContentType="newPassword"
+              />
+            )}
+          />
+          <Button title={tx.profile.updatePassword} onPress={submitPassword} loading={changePassword.isPending} />
+          </>
+        )}
       </Sheet>
     </Screen>
   );

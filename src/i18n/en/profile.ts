@@ -11,6 +11,7 @@ export const profile: Dictionary['profile'] = {
   readingLanguageAppOne: (idioma: string) => `${idioma}, the app language`,
   title: 'Profile',
   updated: 'Profile updated.',
+  noPasswordYet: 'You sign in with Google and your account has no password yet. To create one, log out and use “I forgot my password” with your email.',
   passwordUpdated: 'Password updated.',
   signOut: 'Log out',
   signOutMessage: 'You’ll need to log in again with your email and password.',

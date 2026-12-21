@@ -1116,3 +1116,7 @@ Visto en el demo web a 1280 y 390 px.
 - [ ] (manual) KAVI instalable (T406): en Chrome de Android, menú → "Instalar app"; en el iPhone, Safari → Compartir →
   "Agregar a inicio". Al abrirla desde el icono no hay barra del navegador y la sesión sigue abierta.
 - [ ] (manual) Pantalla completa en el lector (T405): en Chrome de Android esconde la barra; en el iPhone el botón no sale.
+- [ ] (manual, cuando Google esté activado en Supabase) Continuar con Google (T399 – T401): en la web, una cuenta nueva
+  de Gmail se crea con su nombre y un usuario libre y pasa a "Antes de empezar"; con el correo de una cuenta que ya
+  existe entra a esa misma; eliminar una cuenta solo de Google con el código del correo. En el teléfono, con una app
+  nueva: la pestaña de Google vuelve a KAVI ya con sesión.

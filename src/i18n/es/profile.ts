@@ -10,6 +10,7 @@ export const profile = {
   readingLanguageAppOne: (idioma: string) => `${idioma}, el idioma de la app`,
   title: 'Perfil',
   updated: 'Perfil actualizado.',
+  noPasswordYet: 'Entras con Google y tu cuenta aún no tiene contraseña. Para crear una, cierra sesión y usa «Olvidé mi contraseña» con tu correo.',
   passwordUpdated: 'Contraseña actualizada.',
   signOut: 'Cerrar sesión',
   signOutMessage: 'Tendrás que volver a entrar con tu correo y contraseña.',

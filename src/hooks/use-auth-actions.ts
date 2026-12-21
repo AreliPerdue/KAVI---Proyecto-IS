@@ -1,4 +1,4 @@
-import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { clearOutbox } from '@/lib/gym/outbox';
 import { borrarTodas } from '@/lib/library/offline/copies';
@@ -13,6 +13,9 @@ import { useOutboxStore } from '@/store/outbox-store';
 import {
   changePassword,
   deleteAccount,
+  deleteAccountWithCode,
+  hasPassword,
+  sendDeleteCode,
   resetPassword,
   setPassword,
   signIn,
@@ -95,6 +98,23 @@ export async function olvidarDatosDelDispositivo(queryClient: QueryClient): Prom
   borrarStickersPropios();
   await Promise.allSettled([clearOutbox(), syncNotifications([]), vaciarCola(), olvidarLista(), borrarPacks()]);
   queryClient.clear();
+}
+
+/** Si la cuenta tiene contraseña (RF-A14): quien solo entra con Google, no. Mientras no se sabe, `undefined`. */
+export function useHasPassword() {
+  return useQuery({ queryKey: ['auth', 'has-password'], queryFn: hasPassword, staleTime: 5 * 60_000 }).data;
+}
+
+/** Eliminar la cuenta sin contraseña (RF-A14): el código al correo y, con él, el borrado de siempre (RF-A12). */
+export function useDeleteAccountWithCode() {
+  const queryClient = useQueryClient();
+  return {
+    send: useMutation({ mutationFn: (email: string) => sendDeleteCode(email) }),
+    remove: useMutation({
+      mutationFn: ({ email, code }: { email: string; code: string }) => deleteAccountWithCode(email, code),
+      onSuccess: () => olvidarDatosDelDispositivo(queryClient),
+    }),
+  };
 }
 
 /** Eliminar cuenta (RF-A12). Además del servidor, se limpia lo que guardaba este dispositivo. */

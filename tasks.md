@@ -37,9 +37,12 @@ Fuente de verdad del avance. Reglas: trabajar en orden, respetar dependencias, m
   `constants/brands.ts`), ruta `auth/callback` que regresa al inicio. En el demo, Google entra con
   `demo.google@gmail.com` y pasa a "Antes de empezar". Pruebas del botón, del servicio (web, teléfono, cancelar) y del
   demo. Falta que Areli cree el cliente OAuth en Google Cloud y lo active en Supabase: hasta entonces el botón no sale.
-- [ ] T401 Cuentas sin contraseña: eliminar la cuenta con código al correo (`sendDeleteCode`,
+- [x] T401 Cuentas sin contraseña: eliminar la cuenta con código al correo (`sendDeleteCode`,
   `deleteAccountWithCode`), aviso en "Cambiar contraseña" y la página `/eliminar-cuenta` lo menciona. (RF-A14, RF-A12)
   Dep: T400
+  **Hecho (21 dic 2026):** la hoja de eliminar elige sola la forma (`useHasPassword`: identidad `email` en
+  `app_metadata.providers`) y deja cambiar entre contraseña y código (`CodeInput`); "Cambiar contraseña" en Perfil
+  explica cómo crear una con "Olvidé mi contraseña"; el paso 3 de `/eliminar-cuenta` menciona el código.
 
 ## Fase 2 — Calendario núcleo (UI, modo demo) — spec 04
 - [x] T039 Base del calendario: `lib/dates.ts` (rangos mes/semana/día, formatos es-MX, próxima media hora), `lib/storage.ts` (persistencia clave-valor multiplataforma), store Zustand (vista, fecha, filtros) y set de iconos curado `constants/icons.ts` + componente `Icon`. Dep: T018

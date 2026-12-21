@@ -40,6 +40,7 @@ jest.mock('@/hooks/use-auth-actions', () => ({
   useSignOut: () => mockSignOut,
   useSignIn: () => mockSignIn,
   useChangePassword: () => mockChangePassword,
+  useHasPassword: () => mockTieneContrasena,
 }));
 jest.mock('@/hooks/use-themes', () => ({ useThemes: () => ({ data: [{ id: 't1', is_system: false }] }) }));
 jest.mock('@/hooks/use-connections', () => ({ useContacts: () => ({ data: [{ kind: 'accepted' }, { kind: 'incoming' }] }) }));
@@ -56,6 +57,7 @@ jest.mock('@/lib/env', () => ({ env: { get isDemoMode() { return mockDemo; } } }
 /* eslint-disable-next-line @typescript-eslint/no-require-imports -- tras los mocks */
 const Pantalla = require('@/app/(app)/(tabs)/profile').default as () => React.ReactElement;
 
+let mockTieneContrasena: boolean | undefined = true;
 const PERFIL = { id: 'u1', username: 'areli', display_name: 'Areli Perdue', role: 'user' };
 
 beforeEach(() => {
@@ -66,6 +68,7 @@ beforeEach(() => {
   mockEsAdmin = false;
   mockDemo = false;
   mockNotificaciones = null;
+  mockTieneContrasena = true;
 });
 
 describe('identidad', () => {
@@ -90,6 +93,15 @@ describe('identidad', () => {
     await fireEvent.press(screen.getByLabelText(/editar perfil de areli perdue/i));
 
     await waitFor(() => expect(screen.getByText('Editar perfil')).toBeTruthy());
+  });
+
+  it('quien solo entra con Google no ve el formulario de contraseña: se le dice cómo crear una (RF-A14)', async () => {
+    mockTieneContrasena = false;
+    await render(<Pantalla />);
+    await fireEvent.press(screen.getByLabelText(/editar perfil de areli perdue/i));
+    await fireEvent.press(await screen.findByRole('button', { name: es.profile.changePassword }));
+    expect(await screen.findByText(es.profile.noPasswordYet)).toBeTruthy();
+    expect(screen.queryByLabelText(es.profile.currentPassword)).toBeNull();
   });
 
   it('mientras carga lo dice', async () => {
