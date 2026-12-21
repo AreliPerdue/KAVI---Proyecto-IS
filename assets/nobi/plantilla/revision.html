@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paletas de Nobis · revisión</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; font: 14px/1.4 -apple-system, system-ui, sans-serif; background: #0b0b0b; color: #ABABAB; }
+  h1 { color: #F2F2F2; font-size: 20px; margin: 0 0 4px; }
+  p { margin: 0 0 20px; max-width: 720px; }
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+  .tarjeta { background: #1A1A1A; border: 1px solid #303030; border-radius: 16px; padding: 12px; }
+  .num { color: #8C8C8C; font-size: 12px; }
+  .nombre { color: #F2F2F2; font-weight: 600; font-size: 15px; }
+  .par { display: flex; gap: 8px; margin: 8px 0; }
+  .par div { flex: 1; aspect-ratio: 1; border-radius: 50%; overflow: hidden; }
+  .par svg { width: 100%; height: 100%; display: block; }
+  .hex { display: flex; flex-wrap: wrap; gap: 4px; font: 11px ui-monospace, monospace; }
+  .hex span { display: inline-flex; align-items: center; gap: 3px; }
+  .hex i { width: 10px; height: 10px; border-radius: 3px; border: 1px solid #555; display: inline-block; }
+  .control { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #0b0b0b; padding: 6px 0; }
+  .control label, .control b { color: #F2F2F2; font-size: 15px; }
+  .control input { width: 260px; }
+  .control span { font-size: 12px; }
+</style>
+<script src="paletas-generador.js"></script>
+</head>
+<body>
+<h1>Paletas de Nobis · revisión</h1>
+<p>Para ti, no para la app: cada Nobi en fondo oscuro (#303030) y claro (#FFFFFF), con sus hex. Cuerpo: el que me pasaste. Ojos y boca: derivados de Wave con el tono de cada cuerpo; con el control decides cuánto se oscurecen los ojos en los cuerpos más oscuros que Wave. Dime el número o nombre de los que quieras cambiar.</p>
+<div class="control"><label for="osc">Ojos más oscuros</label><input id="osc" type="range" min="0" max="100" step="5"><b id="osc-v"></b><span>0 % = la luz exacta de Wave · 100 % = bajan tanto como su cuerpo.</span></div>
+<div class="control"><label for="boca">Luz de la boca</label><input id="boca" type="range" min="20" max="80" step="2"><b id="boca-v"></b><span>Qué tan clara es la boca comparada con su cuerpo · 72 % = la boca original de Wave · menos = más oscura. El hub usa estos valores al recargarlo.</span></div>
+<div class="rejilla" id="rejilla"></div>
+<script>
+let plantilla;
+function nobi(p, fondo) {
+  const s = plantilla.cloneNode(true);
+  s.removeAttribute('width'); s.removeAttribute('height');
+  for (const g of s.querySelectorAll(':scope > g[id]')) {
+    const color = g.id.startsWith('body-') ? p.cuerpo : g.id.startsWith('eyes-') ? p.ojos[Number(g.id.split('-')[1]) - 1] : p.boca;
+    for (const f of g.querySelectorAll('[fill]')) f.setAttribute('fill', color);
+  }
+  const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); r.setAttribute('width', '1024'); r.setAttribute('height', '1024'); r.setAttribute('fill', fondo); s.prepend(r);
+  return s;
+}
+const chip = (etq, h) => `<span><i style="background:${h}"></i>${etq}${h.slice(1)}</span>`;
+function pintar() {
+  const pal = paletas(OSCURECER, BOCA_LUZ);
+  document.getElementById('boca-v').textContent = Math.round(BOCA_LUZ * 100) + ' %';
+  document.getElementById('osc-v').textContent = Math.round(OSCURECER * 100) + ' %';
+  document.getElementById('rejilla').replaceChildren(...pal.map((p, i) => {
+    const d = document.createElement('div'); d.className = 'tarjeta';
+    d.innerHTML = `<div class="num">${i + 1}</div><div class="nombre">${p.nombre}</div><div class="par"><div></div><div></div></div>
+      <div class="hex">${chip('C ', p.cuerpo)}${p.ojos.slice(0, 5).map((h, k) => chip('O' + (k + 1) + ' ', h)).join('')}${chip('B ', p.boca)}</div>`;
+    const [a, b] = d.querySelectorAll('.par div'); a.append(nobi(p, '#303030')); b.append(nobi(p, '#FFFFFF'));
+    return d;
+  }));
+}
+const control = document.getElementById('osc');
+control.value = Math.round(OSCURECER * 100);
+control.addEventListener('input', () => { OSCURECER = control.value / 100; try { localStorage.setItem('nobi-oscurecer', String(OSCURECER)); } catch {} pintar(); });
+const boca = document.getElementById('boca');
+boca.value = Math.round(BOCA_LUZ * 100);
+boca.addEventListener('input', () => { BOCA_LUZ = boca.value / 100; try { localStorage.setItem('nobi-boca', String(BOCA_LUZ)); } catch {} pintar(); });
+fetch('Nobi.svg').then((r) => r.text()).then((t) => { plantilla = new DOMParser().parseFromString(t, 'image/svg+xml').documentElement; pintar(); });
+</script>
+</body>
+</html>

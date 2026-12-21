@@ -22,4 +22,5 @@ export { SwitchRow, Toggle } from './switch-row';
 export { ActionRow } from './action-row';
 export { Chip } from './chip';
 export { Avatar } from './avatar';
+export { NobiCapas, NobiFormas, type ParteNobi } from './nobi-capas';
 export { SettingsGroup, SettingsRow, type SettingsRowProps } from './settings-row';

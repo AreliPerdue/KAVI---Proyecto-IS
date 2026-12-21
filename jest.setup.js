@@ -116,6 +116,8 @@ jest.mock('react-native-reanimated', () => {
     Easing: { out: (f) => f, in: (f) => f, inOut: (f) => f, cubic: (t) => t, quad: (t) => t, linear: (t) => t, ease: (t) => t },
     withTiming: (destino) => destino,
     withSpring: (destino) => destino,
+    // Las animaciones que se repiten (las gelatinas y el Nobi del hub): en pruebas, el valor al que van.
+    withRepeat: (animacion) => animacion,
     /** Sin fotogramas: se devuelve el extremo al que corresponde el progreso. */
     interpolateColor: (progreso, _entrada, salida) => salida[progreso >= 1 ? salida.length - 1 : 0],
     interpolate: (progreso, _entrada, salida) => salida[progreso >= 1 ? salida.length - 1 : 0],

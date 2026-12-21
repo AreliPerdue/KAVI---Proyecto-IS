@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import Constants from 'expo-constants';
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import {
   Bell,
@@ -23,6 +22,8 @@ import {
   SunMoon,
   Users,
   ShieldCheck,
+  Smile,
+  UserRound,
   UserX,
 } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
@@ -56,10 +57,9 @@ import { useColorVision, useSaveColorVision } from '@/hooks/use-color-vision';
 import { useContacts } from '@/hooks/use-connections';
 import { useMyProfile, useUpdateMyProfile } from '@/hooks/use-profile';
 import { useIsAdmin } from '@/hooks/use-admin';
-import { useResolvedScheme, useTheme } from '@/hooks/use-theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useThemes } from '@/hooks/use-themes';
 import { useWorkouts } from '@/hooks/use-workouts';
-import { NOBIS, nobiIdDesde, nobiUrl } from '@/constants/nobi';
 import { formatDayAndMonth, fromDayKey, rangeForView, toDayKey } from '@/lib/dates';
 import { env } from '@/lib/env';
 import { notificationPermissionGranted } from '@/lib/notifications';
@@ -114,7 +114,6 @@ function StatTile({ value, label }: { value: number; label: string }) {
 export default function ProfileScreen() {
   const theme = useTheme();
   // Los Nobis traen el fondo pintado: la versión que se pinta depende del esquema.
-  const scheme = useResolvedScheme();
   const timeFormat = usePreferencesStore((s) => s.timeFormat);
   const setTimeFormat = usePreferencesStore((s) => s.setTimeFormat);
   const appearance = usePreferencesStore((s) => s.appearance);
@@ -331,34 +330,22 @@ export default function ProfileScreen() {
         />
       </SettingsGroup>
 
+      {/* Nobi por capas: se arma en "Personalizar a Nobi" (spec 03 RF-A11, RF-A15; T410). */}
       <SettingsGroup title={tx.profile.nobiSection} footer={tx.profile.nobiFooter}>
-        <View style={styles.nobis}>
-          {NOBIS.map((nobi) => {
-            const elegido = nobiIdDesde(profile.data?.avatar_url) === nobi.id;
-            return (
-              <Pressable
-                key={nobi.id}
-                accessibilityRole="button"
-                accessibilityLabel={tx.profile.nobiA11y(tx.colors[nobi.id] ?? nobi.label)}
-                accessibilityState={{ selected: elegido }}
-                disabled={update.isPending}
-                onPress={() => {
-                  // Volver a tocar el elegido lo quita y devuelve las iniciales.
-                  update.mutate(
-                    { avatar_url: elegido ? null : nobiUrl(nobi.id) },
-                    { onSuccess: () => showSnackbar({ message: elegido ? tx.profile.nobiRemoved : tx.profile.nobiChosen((tx.colors[nobi.id] ?? nobi.label).toLowerCase()) }) },
-                  );
-                }}
-                style={({ pressed }) => [
-                  styles.nobi,
-                  { borderColor: elegido ? theme.ink : 'transparent', backgroundColor: theme.surfaceAlt },
-                  pressed ? { opacity: 0.75 } : null,
-                ]}>
-                <Image source={nobi.sources[scheme]} style={styles.nobiImagen} contentFit="cover" />
-              </Pressable>
-            );
-          })}
-        </View>
+        <SettingsRow
+          icon={profile.data ? <Avatar profile={profile.data} size={32} /> : <Smile size={IconSize.inline} strokeWidth={IconStroke} color={theme.textSecondary} />}
+          label={tx.profile.nobiCustomize}
+          hint={tx.profile.nobiCustomizeHint}
+          onPress={() => router.push('/(app)/nobi')}
+        />
+        {profile.data?.avatar_url ? (
+          <SettingsRow
+            icon={<UserRound size={IconSize.inline} strokeWidth={IconStroke} color={theme.textSecondary} />}
+            label={tx.profile.nobiUseInitials}
+            disabled={update.isPending}
+            onPress={() => update.mutate({ avatar_url: null }, { onSuccess: () => showSnackbar({ message: tx.profile.nobiRemoved }) })}
+          />
+        ) : null}
       </SettingsGroup>
 
       <SettingsGroup title={tx.profile.calendarShows}>
@@ -684,10 +671,7 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  nobis: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, padding: Spacing.md },
   idiomas: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
-  nobi: { width: 60, height: 60, borderRadius: Radius.full, borderWidth: 2, overflow: 'hidden' },
-  nobiImagen: { width: '100%', height: '100%' },
   content: { gap: Spacing.xl },
   hero: {
     flexDirection: 'row',

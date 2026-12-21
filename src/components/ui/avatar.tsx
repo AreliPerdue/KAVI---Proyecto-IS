@@ -2,8 +2,11 @@ import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from './app-text';
+import { NobiCapas } from './nobi-capas';
 
 import { nobiSource } from '@/constants/nobi';
+import { nobiCapasDesde } from '@/constants/nobi-paletas';
+import { FONDO_NOBI } from '@/constants/nobi-plantilla';
 import { Radius } from '@/constants/theme';
 import { useResolvedScheme, useTheme } from '@/hooks/use-theme';
 import type { Profile } from '@/types/domain';
@@ -19,8 +22,19 @@ type PerfilMinimo = Pick<Profile, 'username' | 'display_name'> & { avatar_url?: 
  */
 export function Avatar({ profile, size = 40 }: { profile: PerfilMinimo; size?: number }) {
   const theme = useTheme();
-  // El fondo va pintado en la imagen, así que la versión depende del esquema (NFR-18).
-  const nobi = nobiSource(profile.avatar_url, useResolvedScheme());
+  const scheme = useResolvedScheme();
+  // El Nobi por capas se guarda sin fondo: el del esquema de quien mira se pinta aquí (RF-A11, NFR-18).
+  const armado = nobiCapasDesde(profile.avatar_url);
+  // Los 25 Nobis de antes traen el fondo pintado en la imagen, así que la versión depende del esquema.
+  const nobi = armado ? null : nobiSource(profile.avatar_url, scheme);
+
+  if (armado) {
+    return (
+      <View accessible={false} style={[styles.circle, { width: size, height: size, backgroundColor: FONDO_NOBI[scheme], borderColor: theme.border }]}>
+        <NobiCapas armado={armado} size={size} />
+      </View>
+    );
+  }
 
   if (nobi) {
     return (

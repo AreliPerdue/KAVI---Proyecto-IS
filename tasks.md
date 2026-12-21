@@ -1407,9 +1407,17 @@ Decisiones B1–B9 aprobadas el 12 oct 2026 (T274); ver la tabla de la spec 13 �
 - [ ] T356 Widget de la pantalla de inicio en iOS con `expo-widgets`. Bloqueado por la cuenta de Apple Developer.
   (RF-C21) Dep: T353
 
+### Personalizar a Nobi (spec 03 RF-A11 y RF-A15, pedido de Areli del 21 dic 2026)
+- [x] T410 Nobi por capas y su hub: la plantilla de Areli (4 capas de cuerpo al 50 %, 6 de ojos y boca) pintada con
+  55 paletas con nombre (ojos y boca derivados de Wave en OKLCH: ojos 45 %, boca 80 % con piso 0.40), guardada como
+  `nobi2:<cuerpo>.<ojos>.<boca>` sin fondo (#303030 / blanco según quien mira). Pantalla "Personalizar a Nobi" en
+  `/(app)/nobi`: boutique con gelatinas que flotan, columnas, nichos con bolsas y pedestal; Cuerpo, Ojos y Boca por
+  nombre, Sombreros y Fondo en "Pronto", Aleatorio, Volver a como estaba y Guardar. Perfil → Tu Nobi abre el hub y
+  ofrece "Usar mis iniciales"; los 25 Nobis de antes se siguen viendo y el hub abre con su paleta más parecida.
+  Sin migración (`avatar_url` es texto libre). Diseños y generador en `assets/nobi/plantilla/`. (RF-A11, RF-A15)
+
 ### Disfraces de Nobi (spec 03 RF-A12, propuesta del 22 oct 2026; falta aprobarla)
-- [ ] T361 Nobi por capas: versión sin fondo de los 25 colores y fondo del esquema pintado aparte, en un solo
-  componente de avatar, sin cambiar cómo se ve hoy. (RF-A11, RF-A12) Dep: —
+- [x] T361 Nobi por capas: lo cubre T410 (plantilla SVG con capas y fondo del esquema pintado aparte). (RF-A11, RF-A12)
 - [ ] T362 Disfraces: capas delante/detrás incluidas, `profiles.avatar_costume` con RLS (migración), Supabase y
   demo, fila de disfraces en Perfil con vista en vivo, y el avatar disfrazado en contactos, compartidos y club.
   Primer disfraz: arbolito de Navidad, dibujado por Areli. (RF-A12) Dep: T361

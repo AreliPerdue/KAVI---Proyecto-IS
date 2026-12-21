@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Personalizar a Nobi · prototipo</title>
+<link rel="icon" href="data:,">
+<script src="paletas-generador.js"></script>
+<script src="escena.js"></script>
+<style>
+  /* Boutique de día (blanca, luces durazno) y de noche (gris oscuro, casi negro): sigue el tema de quien la ve. */
+  :root {
+    --cielo-1: #FAF8F7; --pared-1: #FAF8F7; --pared-2: #EAE5E3; --techo: #F4F0EE;
+    --blob: #E8CFC4; --blob-o: .32; --col-luz: #FFFFFF; --col-borde: #DCD4D1;
+    --nicho-1: #E3DBD8; --nicho-2: #F2EEEC; --repisa: #FFFFFF;
+    --piso-1: #F4F0EE; --piso-2: #E2DBD8; --ped-1: #FFFFFF; --ped-2: #EFEAE8; --ped-lado: #E3DCD9;
+    --luz: rgba(255, 248, 242, .98); --halo-neon: rgba(255, 168, 132, .9); --halo: rgba(255, 196, 168, .45);
+    --bolsa-1: #FFFFFF; --bolsa-2: #F1E6E1; --bolsa-lado: #E4D6CF; --bolsa-pliegue: rgba(150, 110, 95, .22);
+    --asa: #D8BFB3; --papel: #FFFDFB; --liston: #F3C9B8; --nicho-brillo: rgba(255, 220, 196, .9);
+    --tinta: #131313; --tinta-2: #565656; --contorno: rgba(19, 19, 19, .85);
+    --vidrio: rgba(255, 255, 255, .55); --vidrio-borde: rgba(255, 255, 255, .9); --vidrio-2: rgba(255, 255, 255, .55);
+    --panel: rgba(255, 255, 255, .28); --muestra: rgba(255, 255, 255, .6);
+    --sel: #131313; --sobre-sel: #F2F2F2; --sombra: 0 8px 32px rgba(40, 30, 25, .1);
+  }
+  .noche {
+    --cielo-1: #141414; --pared-1: #1A1A1A; --pared-2: #0E0E0E; --techo: #151515;
+    --blob: #EDE7E2; --blob-o: .06; --col-luz: #353535; --col-borde: #151515;
+    --nicho-1: #0B0B0B; --nicho-2: #161616; --repisa: #2C2C2C;
+    --piso-1: #171717; --piso-2: #090909; --ped-1: #323232; --ped-2: #161616; --ped-lado: #0F0F0F;
+    --luz: rgba(255, 244, 232, .92); --halo-neon: rgba(255, 186, 140, .7); --halo: rgba(255, 186, 136, .18);
+    --bolsa-1: #4A4A4E; --bolsa-2: #333336; --bolsa-lado: #27272A; --bolsa-pliegue: rgba(255, 255, 255, .1);
+    --asa: #8E8E94; --papel: #5A5A5F; --liston: #6E6A68; --nicho-brillo: rgba(255, 200, 160, .28);
+    --tinta: #F2F2F2; --tinta-2: #ABABAB; --contorno: rgba(242, 242, 242, .9);
+    --vidrio: rgba(40, 40, 40, .5); --vidrio-borde: rgba(255, 255, 255, .14); --vidrio-2: rgba(255, 255, 255, .08);
+    --panel: rgba(20, 20, 20, .38); --muestra: rgba(255, 255, 255, .08);
+    --sel: #F2F2F2; --sobre-sel: #131313; --sombra: 0 8px 32px rgba(0, 0, 0, .5);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif; color: var(--tinta); background: var(--pared-2); overflow: hidden; }
+  button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* ---------- La escena (escena.js) ---------- */
+  .escena { position: fixed; inset: 0; overflow: hidden; background: var(--pared-2); }
+  .escena svg { width: 100%; height: 100%; display: block; }
+  .techo { fill: var(--techo); } .ped-lado { fill: var(--ped-lado); }
+  .s-pared-1 { stop-color: var(--pared-1); } .s-pared-2 { stop-color: var(--pared-2); }
+  .s-piso-1 { stop-color: var(--piso-1); } .s-piso-2 { stop-color: var(--piso-2); }
+  .s-col-luz { stop-color: var(--col-luz); } .s-col-borde { stop-color: var(--col-borde); }
+  .s-nicho-1 { stop-color: var(--nicho-1); } .s-nicho-2 { stop-color: var(--nicho-2); }
+  .s-ped-1 { stop-color: var(--ped-1); } .s-ped-2 { stop-color: var(--ped-2); }
+  .s-halo { stop-color: var(--halo); }
+  .f-halo { flood-color: var(--halo-neon); }
+  /* Las gelatinas del techo y del piso: las cuatro capas del Nobi, cada una a la deriva a su ritmo. */
+  .blob { fill: var(--blob); opacity: var(--blob-o); }
+  .blob.tenue { opacity: calc(var(--blob-o) * .6); }
+  .deriva { transform-box: fill-box; transform-origin: center; animation: deriva 16s ease-in-out infinite alternate; }
+  .deriva.d2 { animation-duration: 21s; animation-delay: -6s; }
+  .deriva.d3 { animation-duration: 25s; animation-delay: -12s; animation-name: deriva2; }
+  .deriva.d4 { animation-duration: 19s; animation-delay: -3s; animation-name: deriva2; }
+  @keyframes deriva { to { transform: translate(34px, -22px) rotate(5deg) scale(1.04); } }
+  @keyframes deriva2 { to { transform: translate(-30px, 18px) rotate(-6deg) scale(.97); } }
+  .nicho { fill: url(#g-nicho); }
+  .repisa { fill: var(--repisa); }
+  .col-sombra { fill: rgba(0, 0, 0, .12); }
+  /* Bolsas de repisa: un solo tono suave con luz de arriba, sin contornos oscuros. */
+  .s-bolsa-1 { stop-color: var(--bolsa-1); } .s-bolsa-2 { stop-color: var(--bolsa-2); }
+  .s-nicho-brillo { stop-color: var(--nicho-brillo); }
+  .bolsa-lado { fill: var(--bolsa-lado); }
+  .pliegue-r { fill: none; stroke: var(--bolsa-pliegue); stroke-width: 1; }
+  .brillo-borde { stroke: rgba(255, 255, 255, .7); stroke-width: 1.2; }
+  .sonrisa-r { fill: none; stroke: var(--bolsa-pliegue); stroke-width: 1.2; stroke-linecap: round; }
+  .asa-r { fill: none; stroke: var(--asa); stroke-width: 2.2; stroke-linecap: round; }
+  .asa-r.atras { opacity: .55; }
+  .ojal-r { fill: var(--asa); }
+  .papel { fill: var(--papel); }
+  .tapa { fill: var(--bolsa-1); stroke: var(--bolsa-pliegue); stroke-width: .8; }
+  .liston { stroke: var(--liston); stroke-width: 3; }
+  .nicho-luz { fill: url(#g-nicho-luz); }
+  .charco-repisa { fill: var(--halo); filter: url(#difuso); }
+  .neon { fill: none; stroke: var(--luz); stroke-width: 3; filter: url(#neon); animation: zumbido 5s ease-in-out infinite; }
+  .neon.fuerte { stroke-width: 5; }
+  .neon.tenue { stroke-width: 2; opacity: .6; animation: none; }
+  .neon.repisa-luz { stroke-width: 2.5; }
+  .neon.arco { stroke-width: 2; opacity: .75; }
+  .reflejo-nobi { opacity: .45; }
+  .sombra-nobi { fill: rgba(40, 30, 25, .25); }
+  .destello { fill: var(--luz); opacity: 0; animation: titila 4s ease-in-out infinite; }
+  .flota { animation: flota 4s ease-in-out infinite; }
+  @keyframes flota { 50% { transform: translateY(-14px); } }
+  @keyframes zumbido { 50% { opacity: .78; } }
+  @keyframes titila { 50% { opacity: .9; } }
+  @media (prefers-reduced-motion: reduce) { .flota, .neon, .destello, .deriva { animation: none; } .destello { opacity: .5; } }
+
+  /* ---------- Interfaz ---------- */
+  .ui { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 560px) 1fr; grid-template-rows: auto 1fr auto; gap: 24px; padding: max(24px, env(safe-area-inset-top)) 32px max(24px, env(safe-area-inset-bottom)); pointer-events: none; }
+  .ui > * { pointer-events: auto; }
+  .redondo { width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--vidrio-borde); background: var(--vidrio); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); display: grid; place-items: center; box-shadow: var(--sombra); transition: transform .12s, background .2s; }
+  .redondo:active, .pastilla:active { transform: scale(.96); }
+  .cabeza { grid-column: 1 / -1; display: flex; align-items: flex-start; gap: 16px; }
+  .titulo { flex: 1; display: flex; gap: 14px; align-items: center; margin-top: 64px; margin-left: 40px; position: relative; }
+  .titulo svg.i { width: 44px; height: 44px; stroke-width: 1.8; }
+  .titulo h1 { margin: 0; font-size: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; }
+  .titulo p { margin: 2px 0 0; color: var(--tinta-2); font-size: 16px; }
+  /* Un velo suave detrás del título para que el techo no le quite lectura. */
+  .titulo::before { content: ""; position: absolute; inset: -36px -80px; background: radial-gradient(closest-side, var(--cielo-1) 50%, transparent); z-index: -1; opacity: .85; }
+  .acciones { display: flex; gap: 12px; margin-top: 64px; }
+  .pastilla { height: 52px; padding: 0 22px 0 18px; border-radius: 999px; border: 1px solid var(--vidrio-borde); background: var(--vidrio); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; box-shadow: var(--sombra); transition: transform .12s; }
+
+  .panel { align-self: center; display: grid; grid-template-columns: 172px 1fr; border-radius: 32px; border: 1px solid var(--vidrio-borde); background: var(--panel); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); box-shadow: var(--sombra); overflow: hidden; max-height: 100%; min-height: 0; }
+  .pestanas { display: flex; flex-direction: column; gap: 6px; padding: 16px 12px; border-right: 1px solid var(--vidrio-borde); }
+  .pestana { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border: 2px solid transparent; border-radius: 999px; background: none; font-size: 16px; font-weight: 500; text-align: left; transition: background .2s, border-color .2s; }
+  .pestana:hover { background: var(--vidrio-2); }
+  .pestana[aria-selected="true"] { border-color: var(--contorno); background: var(--vidrio-2); font-weight: 600; }
+  .opciones { display: flex; flex-direction: column; min-height: 0; padding: 20px 8px 16px 20px; }
+  .opciones h2 { margin: 0 0 14px; font-size: 20px; font-weight: 600; }
+  .rejilla { display: grid; grid-template-columns: repeat(3, 96px); gap: 14px 16px; overflow-y: auto; padding: 4px 12px 8px 4px; max-height: 420px; scrollbar-width: thin; }
+  .opcion { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: none; padding: 0; font-size: 14px; font-weight: 500; }
+  .muestra { width: 84px; height: 84px; border-radius: 50%; background: var(--muestra); border: 3px solid transparent; display: grid; place-items: center; transition: border-color .2s, box-shadow .2s; }
+  .muestra svg { width: 66px; height: 66px; }
+  .opcion:hover .muestra { border-color: var(--vidrio-borde); }
+  .opcion[aria-pressed="true"] .muestra { border-color: var(--contorno); box-shadow: 0 0 18px var(--halo); }
+  .opcion .nom { max-width: 96px; text-align: center; line-height: 1.2; }
+  .pronto { opacity: .45; cursor: default; }
+
+  .pie { grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
+  .tema { margin-right: auto; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--vidrio); border: 1px solid var(--vidrio-borde); backdrop-filter: blur(16px); font-size: 14px; }
+  .tema button { border: 0; background: none; padding: 7px 14px; border-radius: 999px; color: var(--tinta-2); }
+  .tema button.si { background: var(--sel); color: var(--sobre-sel); }
+  .guardar { height: 60px; padding: 0 34px 0 28px; border-radius: 999px; border: 2px solid var(--contorno); background: var(--vidrio); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); color: var(--tinta); display: flex; align-items: center; gap: 12px; font-size: 19px; font-weight: 700; box-shadow: var(--sombra); transition: transform .12s, opacity .2s; }
+  .guardar:active { transform: scale(.97); }
+  .guardar:disabled { opacity: .5; cursor: default; }
+  .aviso { position: fixed; left: 50%; bottom: 100px; transform: translate(-50%, 20px); opacity: 0; padding: 10px 18px; border-radius: 999px; background: var(--sel); color: var(--sobre-sel); font-weight: 600; transition: opacity .2s, transform .2s; pointer-events: none; }
+  .aviso.ver { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Teléfono: el Nobi arriba, el panel como hoja abajo ---------- */
+  @media (max-width: 760px) {
+    .ui { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto auto; gap: 12px; padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom)); }
+    .cabeza { flex-wrap: wrap; gap: 10px; }
+    .titulo { order: 3; flex-basis: 100%; margin: 0; }
+    .titulo svg.i { width: 32px; height: 32px; }
+    .titulo h1 { font-size: 24px; }
+    .titulo p { font-size: 14px; }
+    .acciones { margin: 0 0 0 auto; }
+    .pastilla { height: 44px; padding: 0 14px; font-size: 15px; }
+    .redondo { width: 44px; height: 44px; }
+    .panel { grid-row: 3; grid-template-columns: 1fr; align-self: end; border-radius: 28px; }
+    .pestanas { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--vidrio-borde); padding: 10px; scrollbar-width: none; }
+    .pestana { flex: none; min-height: 44px; padding: 0 12px; font-size: 15px; }
+    .opciones { padding: 12px 4px 8px 12px; }
+    .opciones h2 { display: none; }
+    .rejilla { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); max-height: 34vh; }
+    .muestra { width: 70px; height: 70px; }
+    .muestra svg { width: 54px; height: 54px; }
+    .pie { grid-row: 4; }
+    .guardar { height: 52px; font-size: 17px; flex: 1; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<div class="escena" aria-hidden="true" id="escena"></div>
+
+<div class="ui">
+  <div class="cabeza">
+    <button class="redondo" aria-label="Volver"><svg class="i" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+    <div class="titulo">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true" id="icono-titulo"></svg>
+      <div><h1>Personalizar a Nobi</h1><p>Cambia su apariencia y crea tu versión única.</p></div>
+    </div>
+    <div class="acciones">
+      <button class="pastilla" id="aleatorio"><svg class="i" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M16 8h.01"/><path d="M8 8h.01"/><path d="M8 16h.01"/><path d="M16 16h.01"/><path d="M12 12h.01"/></svg>Aleatorio</button>
+      <button class="redondo" id="deshacer" aria-label="Volver a como estaba"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="pestanas" role="tablist" id="pestanas"></div>
+    <div class="opciones"><h2 id="seccion-titulo"></h2><div class="rejilla" id="rejilla"></div></div>
+  </div>
+
+  <div class="pie">
+    <div class="tema" aria-label="Solo para la prueba"><button id="t-dia" class="si">Claro</button><button id="t-noche">Oscuro</button></div>
+    <button class="guardar" id="guardar"><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Guardar</button>
+  </div>
+</div>
+<div class="aviso" id="aviso" role="status"></div>
+
+<script>
+const ICONOS = {
+  cuerpo: '<path d="M12 3.5c2.4 0 3.6 1.6 5.3 2.3 2.2.9 3.7 2.6 3.7 5.4 0 2.2-.8 3.4-.8 5.2 0 2.6-2.3 4.1-4.6 4.1-1.4 0-2.3-.6-3.6-.6s-2.3.6-3.9.6C5.6 20.5 3 18.6 3 15.6c0-1.7.9-2.6.9-4.4C3.9 6.4 7.7 3.5 12 3.5Z"/>',
+  ojos: '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
+  boca: '<path d="M6 10c2 5.5 10 5.5 12 0"/>',
+  sombreros: '<path d="M3 18h18"/><path d="M6 18v-6a6 6 0 0 1 12 0v6"/><path d="M6 14h12"/>',
+  fondo: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
+};
+const SECCIONES = [
+  { id: 'cuerpo', nombre: 'Cuerpo' }, { id: 'ojos', nombre: 'Ojos' }, { id: 'boca', nombre: 'Boca' },
+  { id: 'sombreros', nombre: 'Sombreros' }, { id: 'fondo', nombre: 'Fondo' },
+];
+document.getElementById('icono-titulo').innerHTML = ICONOS.cuerpo;
+
+const porId = Object.fromEntries(PALETAS.map((p) => [p.id, p]));
+let guardado = { cuerpo: 'wave', ojos: 'wave', boca: 'wave' };
+let elegido = { ...guardado };
+let seccion = 'cuerpo';
+let plantilla;
+
+function nobi(cuerpo, ojos, boca, partes) {
+  const s = plantilla.cloneNode(true);
+  s.removeAttribute('width'); s.removeAttribute('height');
+  for (const g of [...s.querySelectorAll(':scope > g[id]')]) {
+    const parte = g.id.startsWith('body-') ? 'cuerpo' : g.id.startsWith('eyes-') ? 'ojos' : 'boca';
+    if (partes && !partes.includes(parte)) { g.remove(); continue; }
+    const color = parte === 'cuerpo' ? cuerpo : parte === 'ojos' ? ojos[Number(g.id.split('-')[1]) - 1] : boca;
+    for (const f of g.querySelectorAll('[fill]')) f.setAttribute('fill', color);
+  }
+  return s;
+}
+function muestra(p) {
+  if (seccion === 'cuerpo') return nobi(p.cuerpo, p.ojos, p.boca, ['cuerpo']);
+  if (seccion === 'ojos') { const s = nobi(p.cuerpo, p.ojos, p.boca, ['ojos']); s.setAttribute('viewBox', '250 400 230 230'); return s; }
+  const s = nobi(p.cuerpo, p.ojos, p.boca, ['boca']); s.setAttribute('viewBox', '474 525 80 80'); return s;
+}
+function opcion(nombre, contenido, si, alTocar, pronto) {
+  const b = document.createElement('button');
+  b.className = 'opcion' + (pronto ? ' pronto' : '');
+  b.setAttribute('aria-pressed', String(!!si));
+  if (pronto) b.disabled = true;
+  const m = document.createElement('span'); m.className = 'muestra'; if (contenido) m.append(contenido);
+  const n = document.createElement('span'); n.className = 'nom'; n.textContent = nombre;
+  b.append(m, n);
+  if (alTocar) b.addEventListener('click', alTocar);
+  return b;
+}
+function pintarNobi() {
+  const c = porId[elegido.cuerpo], o = porId[elegido.ojos], b = porId[elegido.boca];
+  ponerNobi(nobi(c.cuerpo, o.ojos, b.boca), c.cuerpo);
+  document.getElementById('guardar').disabled = JSON.stringify(elegido) === JSON.stringify(guardado);
+}
+function pintarPestanas() {
+  document.getElementById('pestanas').replaceChildren(...SECCIONES.map((s) => {
+    const b = document.createElement('button');
+    b.className = 'pestana'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(s.id === seccion));
+    b.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONOS[s.id]}</svg>${s.nombre}`;
+    b.addEventListener('click', () => { seccion = s.id; pintarPestanas(); pintarOpciones(true); });
+    return b;
+  }));
+}
+function pintarOpciones(arriba) {
+  const rejilla = document.getElementById('rejilla');
+  const y = rejilla.scrollTop;
+  document.getElementById('seccion-titulo').textContent = SECCIONES.find((s) => s.id === seccion).nombre;
+  if (seccion === 'sombreros') return rejilla.replaceChildren(opcion('Ninguno', null, true), opcion('Pronto', null, false, null, true));
+  if (seccion === 'fondo') return rejilla.replaceChildren(opcion('Boutique', null, true), opcion('Pronto', null, false, null, true));
+  rejilla.replaceChildren(...PALETAS.map((p) => opcion(p.nombre, muestra(p), p.id === elegido[seccion], () => {
+    // Al cambiar el cuerpo, ojos y boca lo siguen; luego se pueden mezclar por separado.
+    if (seccion === 'cuerpo') elegido = { cuerpo: p.id, ojos: p.id, boca: p.id };
+    else elegido[seccion] = p.id;
+    pintarNobi(); pintarOpciones();
+  })));
+  rejilla.scrollTop = y;
+  if (arriba) {
+    const si = rejilla.querySelector('[aria-pressed="true"]');
+    rejilla.scrollTop = si ? si.offsetTop - rejilla.offsetTop - (rejilla.clientHeight - si.offsetHeight) / 2 : 0;
+  }
+}
+function avisar(texto) {
+  const a = document.getElementById('aviso'); a.textContent = texto; a.classList.add('ver');
+  clearTimeout(avisar.t); avisar.t = setTimeout(() => a.classList.remove('ver'), 1600);
+}
+const azar = () => PALETAS[Math.floor(Math.random() * PALETAS.length)].id;
+document.getElementById('aleatorio').addEventListener('click', () => { elegido = { cuerpo: azar(), ojos: azar(), boca: azar() }; pintarNobi(); pintarOpciones(true); });
+document.getElementById('deshacer').addEventListener('click', () => { elegido = { ...guardado }; pintarNobi(); pintarOpciones(true); });
+document.getElementById('guardar').addEventListener('click', () => { guardado = { ...elegido }; pintarNobi(); avisar('Nobi guardado'); });
+const tema = (noche) => { document.body.classList.toggle('noche', noche); document.getElementById('t-noche').classList.toggle('si', noche); document.getElementById('t-dia').classList.toggle('si', !noche); };
+document.getElementById('t-dia').addEventListener('click', () => tema(false));
+document.getElementById('t-noche').addEventListener('click', () => tema(true));
+montarEscena(document.getElementById('escena'));
+fetch('Nobi.svg').then((r) => r.text()).then((t) => {
+  plantilla = new DOMParser().parseFromString(t, 'image/svg+xml').documentElement;
+  pintarPestanas(); pintarNobi(); pintarOpciones(true);
+});
+</script>
+</body>
+</html>

@@ -44,3 +44,16 @@ describe('Avatar', () => {
     expect(screen.getByText('AP')).toBeTruthy();
   });
 });
+
+describe('Avatar con Nobi por capas (RF-A11; T410)', () => {
+  it('pinta el Nobi armado en vez de las iniciales', async () => {
+    await render(<Avatar profile={{ display_name: 'Areli Perdue', username: 'areli', avatar_url: 'nobi2:wave.wave.wave' }} />);
+    expect(screen.getByTestId('nobi-capas')).toBeTruthy();
+    expect(screen.queryByText('AP')).toBeNull();
+  });
+
+  it('si una parte ya no existe, vuelve a las iniciales sin errores', async () => {
+    await render(<Avatar profile={{ display_name: 'Areli Perdue', username: 'areli', avatar_url: 'nobi2:wave.no_existe.wave' }} />);
+    expect(screen.getByText('AP')).toBeTruthy();
+  });
+});

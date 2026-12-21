@@ -114,22 +114,45 @@ Otros proveedores sociales (Apple, Facebook…), verificación en dos pasos.
   ese día; y *cuando* desactivo "Cumpleaños" en Perfil, *entonces* deja de aparecer.
 
 
-- RF-A11. **Nobi, la mascota, como avatar.** Desde Perfil se elige uno de los veinte
-  colores de Nobi; volver a tocar el elegido lo quita y devuelve las iniciales, que
-  es el avatar por omisión (RF-A6). Lo elegido se guarda en el **perfil** y no en el
-  dispositivo, porque es identidad: los contactos tienen que ver el mismo avatar que
-  tú. En `profiles.avatar_url` se guarda el identificador del color con el prefijo
-  `nobi:`, no una imagen ni una URL; un color que dejara de existir se lee como "sin
-  Nobi" y esa persona vuelve a sus iniciales, sin errores.
+- RF-A11. **Nobi, la mascota, como avatar.** El Nobi se **arma por capas** (21 dic 2026, T410) en
+  "Personalizar a Nobi" (RF-A15): la plantilla de Areli —cuatro capas de cuerpo al 50 %, seis de ojos y la
+  boca, `assets/nobi/plantilla/Nobi.svg`— se pinta con los colores de una de las **55 paletas** con nombre
+  (`constants/nobi-paletas.ts`). El cuerpo de cada paleta lo eligió Areli; ojos y boca se derivan de Wave
+  (su paleta hecha a mano) en OKLCH: ojos 45 % más oscuros en cuerpos más oscuros que Wave y boca al 80 % de
+  la luz del cuerpo, con piso de 0.40 para que se vea en los cuerpos muy oscuros. Ojos y boca pueden venir de
+  otra paleta que el cuerpo. Quitar el Nobi ("Usar mis iniciales") devuelve las iniciales, el avatar por
+  omisión (RF-A6). Lo elegido se guarda en el **perfil** y no en el dispositivo, porque es identidad: los
+  contactos tienen que ver el mismo avatar que tú.
 
-  Cada color existe en **dos imágenes**, una para cada esquema (NFR-18), porque el
-  fondo va pintado dentro del PNG y no es transparente. La versión que se pinta la
-  decide el esquema de **quien mira**, no el de quien eligió el color: por eso lo que
-  se guarda es el identificador y no la imagen.
+  En `profiles.avatar_url` se guarda `nobi2:<cuerpo>.<ojos>.<boca>` (ids de paleta), no una imagen. Una parte
+  que dejara de existir se lee como "sin Nobi" y esa persona vuelve a sus iniciales, sin errores. El prefijo es
+  distinto del anterior a propósito: una versión vieja de la app no lo reconoce y muestra las iniciales en vez de
+  un Nobi equivocado. Los **25 Nobis de antes** (`nobi:<id>`, PNG con el fondo pintado en sus dos versiones) se
+  siguen viendo igual hasta que su dueño guarde uno nuevo; el hub abre con la paleta más parecida.
 
-  **Criterio.** *Dado* que elijo el Nobi turquesa, *cuando* un contacto abre mi
-  perfil, *entonces* ve el mismo Nobi turquesa; y *cuando* cambio la apariencia a
-  clara, *entonces* el mismo Nobi se ve sobre fondo claro, sin recuadro oscuro.
+  El Nobi por capas se guarda **sin fondo** y se pinta sobre el del esquema de **quien mira** (NFR-18):
+  #303030 en oscuro y blanco en claro, sin capa blanca debajo del cuerpo.
+
+  **Criterio.** *Dado* que armo un Nobi Coquette con ojos Woodland, *cuando* un contacto abre mi perfil,
+  *entonces* ve el mismo Nobi; y *cuando* cambia su apariencia a clara, *entonces* lo ve sobre fondo blanco.
+
+- RF-A15. **Personalizar a Nobi** (pedido de Areli del 21 dic 2026; T410). Se entra desde Perfil → Tu Nobi.
+  Es una boutique: el Nobi flota sobre un pedestal iluminado, con techo y piso de "gelatinas" (las cuatro capas
+  del cuerpo del Nobi en grande, flotando despacio), columnas y nichos en arco con bolsas en sus repisas. De día
+  es blanca con luces durazno; de noche, gris oscuro casi negro con luces cálidas; nunca lila. Sigue el esquema
+  de la app. El color del Nobi se refleja en el pedestal; el Nobi no lleva brillo, para que se distingan sus
+  capas. Con "reducir movimiento" todo se queda quieto.
+  - Un panel con **Cuerpo, Ojos y Boca**: muestras redondas (la silueta, un ojo, la sonrisa) con su **nombre**;
+    nunca se ve un hex. Elegir un cuerpo pone también sus ojos y su boca; después se mezclan por separado.
+    **Sombreros** y **Fondo** se ven apagados ("Pronto") hasta que existan.
+  - **Aleatorio** arma un Nobi al azar; **Volver a como estaba** regresa a lo guardado; **Guardar** se apaga si
+    no hay cambios y confirma con "Nobi guardado".
+  - En pantalla ancha el panel va a la izquierda y el pedestal a la derecha; en teléfono, el Nobi arriba y el
+    panel como hoja abajo.
+
+  **Criterio.** *Dado* que estoy en Personalizar a Nobi, *cuando* toco el cuerpo Coquette, *entonces* el Nobi
+  cambia al momento con ojos y boca Coquette; *cuando* en Ojos toco Woodland y Guardar, *entonces* mi avatar
+  queda Coquette con ojos Woodland en Perfil y para mis contactos.
 
 - RF-A12. **Disfraces de Nobi** *(propuesta del 22 oct 2026; falta aprobarla).* El Nobi del
   avatar se puede "vestir": un disfraz (p. ej. arbolito de Navidad) se pinta **por capas
@@ -140,9 +163,8 @@ Otros proveedores sociales (Apple, Facebook…), verificación en dos pasos.
     del árbol). Las dos son PNG transparentes del mismo tamaño y encuadre que el Nobi
     (512 × 512), así que se alinean solas y sirven para los veinticinco colores.
   - **Orden de pintado:** fondo del esquema → capa detrás → Nobi → capa delante. Hoy el
-    fondo va pintado dentro del PNG del Nobi (RF-A11); para la capa detrás, el Nobi
-    necesita una versión sin fondo y el fondo pasa a pintarse aparte. Un disfraz que solo
-    tiene capa delante funciona con las imágenes actuales.
+    fondo ya se pinta aparte del Nobi por capas (RF-A11; T410), así que la capa detrás cabe
+    entre los dos. En el hub serán la sección Sombreros (RF-A15).
   - **Se guarda en el perfil**, junto al color y no en el dispositivo (los contactos ven el
     mismo Nobi disfrazado): una columna `profiles.avatar_costume` con el id del disfraz o
     nula. Un id que deje de existir se lee como "sin disfraz", sin errores; las versiones

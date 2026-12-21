@@ -150,6 +150,26 @@ describe('accesos del calendario', () => {
   });
 });
 
+describe('tu Nobi (RF-A11, RF-A15; T410)', () => {
+  it('abre "Personalizar a Nobi"', async () => {
+    await render(<Pantalla />);
+    await fireEvent.press(screen.getByLabelText(/personalizar a nobi/i));
+    expect((globalThis as unknown as { mockRouter: { push: jest.Mock } }).mockRouter.push).toHaveBeenCalledWith('/(app)/nobi');
+  });
+
+  it('con un Nobi elegido ofrece volver a las iniciales', async () => {
+    await render(<Pantalla />);
+    expect(screen.queryByLabelText(/usar mis iniciales/i)).toBeNull();
+
+    mockPerfil = { ...mockPerfil, data: { ...PERFIL, avatar_url: 'nobi2:wave.wave.wave' } };
+    await render(<Pantalla />);
+    await fireEvent.press(screen.getByLabelText(/usar mis iniciales/i));
+    expect(mockUpdate.mutate).toHaveBeenCalledWith({ avatar_url: null }, expect.anything());
+    mockUpdate.mutate.mock.calls[0][1].onSuccess();
+    expect(mockSnackbar).toHaveBeenCalledWith({ message: es.profile.nobiRemoved });
+  });
+});
+
 describe('administracion (spec 09)', () => {
   it('una cuenta normal no ve el panel', async () => {
     await render(<Pantalla />);
