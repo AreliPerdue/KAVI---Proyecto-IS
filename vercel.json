@@ -7,12 +7,56 @@
       "destination": "/activity/[id]"
     },
     {
-      "source": "/workout/:id",
-      "destination": "/workout/[id]"
+      "source": "/book-cards/:id",
+      "destination": "/book-cards/[id]"
     },
     {
       "source": "/book/:id",
       "destination": "/book/[id]"
+    },
+    {
+      "source": "/canvas/:id",
+      "destination": "/canvas/[id]"
+    },
+    {
+      "source": "/card-template/:id",
+      "destination": "/card-template/[id]"
+    },
+    {
+      "source": "/card/:itemId",
+      "destination": "/card/[itemId]"
+    },
+    {
+      "source": "/challenge/:id",
+      "destination": "/challenge/[id]"
+    },
+    {
+      "source": "/club/:id",
+      "destination": "/club/[id]"
+    },
+    {
+      "source": "/exercise/:id",
+      "destination": "/exercise/[id]"
+    },
+    {
+      "source": "/journal/:id",
+      "destination": "/journal/[id]"
+    },
+    {
+      "source": "/list/:id",
+      "destination": "/list/[id]"
+    },
+    {
+      "source": "/modulo/:id",
+      "destination": "/modulo/[id]"
+    },
+    {
+      "source": "/notebook/:id",
+      "destination": "/notebook/[id]"
+    },
+    {
+      "source": "/workout/:id",
+      "destination": "/workout/[id]"
     }
   ],
   "headers": [
