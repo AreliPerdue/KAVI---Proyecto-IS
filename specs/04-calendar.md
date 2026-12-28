@@ -150,6 +150,12 @@ Ruta principal: `/(app)/calendar` (tab inicial). Header: mes/rango actual, selec
   En los tres casos el hueco **sigue apareciendo ocupado**: se protege el contenido,
   no la disponibilidad.
 
+  En una serie, **cada fecha se ve igual que la serie**: la base copia la visibilidad
+  (y, con «Algunos», la lista) a cada fecha que se genera, aunque la genere un APK
+  viejo. Editar la actividad sustituye la lista por la que se marcó en el formulario;
+  con otra opción queda vacía (`set_activity_viewers`, porque la dueña no puede leer
+  las filas de la lista: solo la persona nombrada).
+
   La regla que las gobierna es que **solo restringen, nunca amplían**: el nivel dado a
   cada persona sobre el calendario es el techo. Marcar a alguien a quien compartes en
   modo «solo ocupación» no le enseña el título — lo contrario convertiría este ajuste

@@ -56,7 +56,19 @@ function materialize(parent: Activity, rule: RecurrenceRule, after: Date) {
       start_at: startIso,
       end_at: toIso(new Date(start.getTime() + duration * 60_000)),
     });
+    const id = demoState.activities[demoState.activities.length - 1]?.id;
+    // Como en Supabase: con "algunas personas", la fecha nueva la ven las mismas que la madre.
+    if (id && parent.visibility === 'selected') {
+      const visores = demoState.activityViewers.filter((v) => v.activity_id === parent.id);
+      demoState.activityViewers.push(...visores.map((v) => ({ activity_id: id, user_id: v.user_id })));
+    }
   }
+}
+
+/** Como en Supabase: al editar, la lista de quién ve el detalle se sustituye; sin `selected` queda vacía. */
+function reemplazarVisores(activityId: string, visibility: Activity['visibility'], viewerIds: string[]) {
+  demoState.activityViewers = demoState.activityViewers.filter((v) => v.activity_id !== activityId);
+  if (visibility === 'selected') demoState.activityViewers.push(...viewerIds.map((user_id) => ({ activity_id: activityId, user_id })));
 }
 
 /** Como el trigger de la base (T302): el libro de una actividad tiene que ser de su dueño. */
@@ -65,7 +77,7 @@ function revisarLibro(itemId: string | null | undefined, ownerId: string) {
 }
 
 function applyPatch(activity: Activity, patch: Partial<CreateActivityInput>): Activity {
-  const { recurrence: _recurrence, ...fields } = patch;
+  const { recurrence: _recurrence, viewerIds: _viewerIds, ...fields } = patch;
   return {
     ...activity,
     ...fields,
@@ -140,6 +152,7 @@ export const demoActivities: ActivitiesApi = {
       if (current.recurrence_parent_id && patch.start_at && toDayKey(fromIso(patch.start_at)) !== toDayKey(fromIso(current.start_at))) excluirDia(current);
       const updated = applyPatch(current, patch);
       demoState.activities = demoState.activities.map((a) => (a.id === id ? updated : a));
+      if (patch.viewerIds !== undefined) reemplazarVisores(id, updated.visibility, patch.viewerIds);
       syncRecipients(id);
       emitDataChange();
       return { ...updated };
@@ -161,6 +174,7 @@ export const demoActivities: ActivitiesApi = {
     demoState.activities = demoState.activities
       .filter((a) => !(a.recurrence_parent_id === root.id && fromIso(a.start_at) >= fromDate))
       .map((a) => (a.id === root.id ? updatedRoot : a));
+    if (patch.viewerIds !== undefined) reemplazarVisores(root.id, updatedRoot.visibility, patch.viewerIds);
     if (rule) materialize(updatedRoot, rule, new Date(Math.max(fromDate.getTime() - 1, rootStart.getTime())));
     emitDataChange();
     return { ...(demoState.activities.find((a) => a.id === id) ?? updatedRoot) };

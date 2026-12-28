@@ -57,6 +57,8 @@ async function materialize(parent: Activity, rule: RecurrenceRule, after: Date):
       all_day: parent.all_day,
       is_gym: parent.is_gym,
       library_item_id: parent.library_item_id ?? null,
+      // Cada fecha de la serie se ve igual que la madre: una serie privada no deja ver sus fechas (RF-C14).
+      visibility: parent.visibility,
       recurrence_rule: null,
       recurrence_parent_id: parent.id,
       start_at: startIso,
@@ -64,6 +66,7 @@ async function materialize(parent: Activity, rule: RecurrenceRule, after: Date):
     });
   }
   if (rows.length === 0) return;
+  // Con "algunas personas", la base copia a cada fecha la lista de la madre (trigger activities_copy_viewers).
   const { error } = await getSupabase().from('activities').insert(rows);
   if (error) throw toError(error);
 }
@@ -111,6 +114,15 @@ async function guardarVisores(
   const { error } = await getSupabase()
     .from('activity_viewers')
     .insert(viewerIds.map((user_id) => ({ activity_id: activityId, user_id })));
+  if (error) throw toError(error);
+}
+
+/**
+ * Sustituye quién ve el detalle al editar (RF-C14): con `selected` queda la lista nueva; con otra opción, vacía,
+ * para no dejar permisos olvidados. Va por RPC porque la dueña no puede leer ni borrar las filas de otras personas.
+ */
+async function reemplazarVisores(activityId: string, viewerIds: string[]): Promise<void> {
+  const { error } = await getSupabase().rpc('set_activity_viewers', { p_activity: activityId, p_viewers: viewerIds });
   if (error) throw toError(error);
 }
 
@@ -186,7 +198,8 @@ export const supabaseActivities: ActivitiesApi = {
 
   async update(id, patch, scope = 'this') {
     const current = await fetchOne(id);
-    const { recurrence, ...fields } = patch;
+    // `viewerIds` no es una columna (mandarla hace que la base rechace todo el cambio): va a su propia tabla.
+    const { recurrence, viewerIds, ...fields } = patch;
 
     if (scope === 'this' || (!current.recurrence_rule && !current.recurrence_parent_id)) {
       // Una instancia que se va a otro día deja libre el suyo: se excluye para que no se recree.
@@ -196,6 +209,7 @@ export const supabaseActivities: ActivitiesApi = {
       const updated = unwrap(
         await getSupabase().from('activities').update(fields).eq('id', id).select('*').single(),
       ) as Activity;
+      if (viewerIds !== undefined) await reemplazarVisores(id, viewerIds);
       // Cambiar la actividad puede cambiar quién debe recibir sus recordatorios.
       await getSupabase().rpc('add_reminder_recipients', { p_activity: id });
       return updated;
@@ -224,6 +238,8 @@ export const supabaseActivities: ActivitiesApi = {
         .select('*')
         .single(),
     ) as Activity;
+    // Antes de regenerar: las fechas nuevas copian la lista de la madre.
+    if (viewerIds !== undefined) await reemplazarVisores(root.id, viewerIds);
 
     const { error } = await getSupabase()
       .from('activities')

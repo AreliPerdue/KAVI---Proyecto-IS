@@ -155,6 +155,23 @@ describe('create', () => {
     expect((mockSb.argsDe('insert')?.[0] as { recurrence_rule: string }).recurrence_rule).toContain('FREQ=DAILY');
   });
 
+  it('las fechas de una serie privada también son privadas (RF-C14)', async () => {
+    mockSb.encolar(
+      { data: fila({ recurrence_rule: 'FREQ=DAILY', visibility: 'private' }), error: null },
+      { data: [], error: null },
+      { data: null, error: null },
+    );
+
+    await supabaseActivities.create('u1', {
+      title: 'Terapia', start_at: BASE.toISOString(), end_at: fin(1).toISOString(), visibility: 'private',
+      recurrence: { freq: 'DAILY', byDay: [], until: '2026-09-11' },
+    });
+
+    const instancias = mockSb.llamadas.filter((l) => l[0] === 'insert').at(-1)?.[1] as { visibility: string }[];
+    expect(instancias.length).toBeGreaterThan(0);
+    expect(instancias.every((r) => r.visibility === 'private')).toBe(true);
+  });
+
   it('materializa las instancias en el cliente (plan §4)', async () => {
     mockSb.encolar(
       { data: fila({ recurrence_rule: 'FREQ=DAILY' }), error: null },
@@ -236,6 +253,31 @@ describe('update con alcance "this"', () => {
     mockSb.responder({ data: null, error: null });
     await expect(supabaseActivities.update('a9', { title: 'X' })).rejects.toThrow(/ya no existe/i);
   });
+  /**
+   * El formulario siempre manda `viewerIds`. No es una columna: mandarla en el update hacía que la base rechazara
+   * todo el cambio ("Could not find the 'viewerIds' column"), así que no se podía editar ninguna actividad.
+   */
+  it('lo que manda el formulario no lleva viewerIds al update, y la lista se sustituye con la RPC', async () => {
+    mockSb.encolar(
+      { data: fila(), error: null },                               // fetchOne
+      { data: fila({ visibility: 'selected' }), error: null },     // update
+      { data: null, error: null },                                 // set_activity_viewers
+      { data: null, error: null },                                 // add_reminder_recipients
+    );
+
+    await supabaseActivities.update('a1', { title: 'Otro', visibility: 'selected', viewerIds: ['ana', 'leo'] }, 'this');
+
+    expect(mockSb.argsDe('update')).toEqual([{ title: 'Otro', visibility: 'selected' }]);
+    expect(mockSb.llamadas).toContainEqual(['rpc', 'set_activity_viewers', { p_activity: 'a1', p_viewers: ['ana', 'leo'] }]);
+  });
+
+  it('sin viewerIds en el cambio no toca la lista', async () => {
+    mockSb.encolar({ data: fila(), error: null }, { data: fila(), error: null }, { data: null, error: null });
+
+    await supabaseActivities.update('a1', { title: 'Otro' }, 'this');
+
+    expect(mockSb.llamadas.filter((l) => l[0] === 'rpc').map((l) => l[1])).toEqual(['add_reminder_recipients']);
+  });
 });
 
 describe('remove', () => {
@@ -307,6 +349,24 @@ describe('update con alcance "series"', () => {
 
     const patch = mockSb.llamadas.find((l) => l[0] === 'update')?.[1] as { recurrence_rule: string | null };
     expect(patch.recurrence_rule).toContain('FREQ=DAILY');
+  });
+
+  it('editar la serie desde el formulario tampoco manda viewerIds a la base', async () => {
+    mockSb.encolar(
+      { data: fila({ recurrence_rule: 'FREQ=DAILY' }), error: null },   // fetchOne
+      { data: fila({ recurrence_rule: 'FREQ=DAILY' }), error: null },   // update de la madre
+      { data: null, error: null },                                       // set_activity_viewers
+      { data: null, error: null },                                       // delete de futuras
+      { data: [], error: null },                                         // instancias existentes
+      { data: null, error: null },                                       // insert de nuevas
+      { data: fila(), error: null },                                     // relectura
+    );
+
+    await supabaseActivities.update('a1', { title: 'Nuevo', visibility: 'default', viewerIds: [] }, 'series');
+
+    const patch = mockSb.llamadas.find((l) => l[0] === 'update')?.[1] as Record<string, unknown>;
+    expect(patch).not.toHaveProperty('viewerIds');
+    expect(patch.title).toBe('Nuevo');
   });
 
   it('quitar la recurrencia deja la regla en null', async () => {
