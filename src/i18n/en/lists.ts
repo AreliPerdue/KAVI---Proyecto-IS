@@ -12,6 +12,7 @@ export const lists: Dictionary['lists'] = {
   searchLists: 'Lists',
   searchItems: 'Items',
   createFailed: 'The list couldn’t be created.',
+  shareFailed: 'Couldn’t change who this is shared with. Check your connection and try again.',
   archived: 'List archived.',
   restored: 'List restored.',
   duplicated: 'List duplicated.',

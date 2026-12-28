@@ -7,6 +7,7 @@ import { Fonts, IconSize, IconStroke, Radius, Spacing, Typography } from '@/cons
 import { useContacts } from '@/hooks/use-connections';
 import { useListMutations, useListShares } from '@/hooks/use-lists';
 import { useTheme } from '@/hooks/use-theme';
+import { useSnackbar } from '@/providers';
 import type { ListPermission } from '@/services/lists';
 import type { Contact } from '@/types/domain';
 import { useT } from '@/i18n';
@@ -44,6 +45,9 @@ export function ListShareSheet({ visible, onClose, listId, listName }: ListShare
   const contactos = useContacts();
   const compartida = useListShares(visible ? listId : undefined);
   const { share, unshare } = useListMutations();
+  const showSnackbar = useSnackbar();
+  // Si no se guarda, se dice: antes la fila se quedaba igual y parecía que compartir no hacía nada.
+  const avisarFallo = { onError: (e: unknown) => showSnackbar({ message: e instanceof Error && e.message ? e.message : tx.lists.shareFailed }) };
 
   const permisoDe = useMemo(
     () => new Map((compartida.data ?? []).map((sh) => [sh.shared_with_id, sh.permission])),
@@ -90,7 +94,7 @@ export function ListShareSheet({ visible, onClose, listId, listName }: ListShare
                 accessibilityRole="button"
                 accessibilityState={{ selected: activo }}
                 accessibilityLabel={tx.lists.permissionA11y(o.label, c.profile.display_name ?? c.profile.username)}
-                onPress={() => share.mutate({ listId, userId: c.profile.id, permission: o.value })}
+                onPress={() => share.mutate({ listId, userId: c.profile.id, permission: o.value }, avisarFallo)}
                 style={({ pressed }) => [
                   styles.opcion,
                   activo ? { backgroundColor: theme.ink } : null,
@@ -110,7 +114,7 @@ export function ListShareSheet({ visible, onClose, listId, listName }: ListShare
             accessibilityRole="button"
             accessibilityLabel={tx.lists.removeAccess(c.profile.display_name ?? c.profile.username)}
             hitSlop={8}
-            onPress={() => unshare.mutate({ listId, userId: c.profile.id })}
+            onPress={() => unshare.mutate({ listId, userId: c.profile.id }, avisarFallo)}
             style={({ pressed }) => [styles.quitar, pressed ? styles.pressed : null]}>
             <X size={IconSize.inline} strokeWidth={IconStroke} color={theme.textTertiary} />
           </Pressable>

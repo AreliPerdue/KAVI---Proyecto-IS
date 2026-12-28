@@ -11,6 +11,7 @@ export const lists = {
   searchLists: 'Listas',
   searchItems: 'Elementos',
   createFailed: 'No se pudo crear la lista.',
+  shareFailed: 'No se pudo cambiar con quién se comparte. Revisa tu conexión e inténtalo otra vez.',
   archived: 'Lista archivada.',
   restored: 'Lista restaurada.',
   duplicated: 'Lista duplicada.',

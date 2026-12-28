@@ -224,6 +224,18 @@ export default function ListsScreen() {
     return { fijadas: todas.filter((l) => l.is_pinned), propias: todas.filter((l) => !l.is_pinned) };
   }, [lists.data, etiquetaActiva]);
 
+  // Las compartidas conmigo también se filtran por etiqueta: etiquetar es de quien mira (RF-L22).
+  const conmigo = useMemo(
+    () => (compartidas.data ?? []).filter((l) => !etiquetaActiva || l.tag_ids.includes(etiquetaActiva)),
+    [compartidas.data, etiquetaActiva],
+  );
+  /*
+   * "Todavía no tienes listas" solo si de verdad no hay nada: quien no ha creado ninguna pero recibió una compartida
+   * tiene que verla. Antes el vacío miraba solo las propias y escondía las compartidas.
+   */
+  const esperandoCompartidas = !verArchivadas && (lists.data?.length ?? 0) === 0 && compartidas.isPending;
+  const sinNada = verArchivadas ? (archivadas.data?.length ?? 0) === 0 : (lists.data?.length ?? 0) === 0 && (compartidas.data?.length ?? 0) === 0;
+
   const cerrarMenu = () => setMenuDe(null);
 
   /** Se ordena dentro del propio grupo: subir no despega una lista de "Fijadas". */
@@ -613,11 +625,11 @@ export default function ListsScreen() {
 
       {buscando ? <Resultados datos={resultados.data} abrir={abrir} /> : null}
 
-      {!buscando && consulta.isPending ? <LoadingState /> : null}
+      {!buscando && (consulta.isPending || (consulta.isSuccess && esperandoCompartidas)) ? <LoadingState /> : null}
       {!buscando && consulta.isError ? <ErrorState message={consulta.error.message} onRetry={() => consulta.refetch()} /> : null}
 
-      {!buscando && consulta.isSuccess ? (
-        consulta.data.length === 0 ? (
+      {!buscando && consulta.isSuccess && !esperandoCompartidas ? (
+        sinNada ? (
           <EmptyState
             icon={<CircleCheck size={32} strokeWidth={IconStroke} color={theme.textTertiary} />}
             title={verArchivadas ? tx.lists.noArchivedTitle : tx.lists.noListsTitle}
@@ -640,7 +652,7 @@ export default function ListsScreen() {
                 {grupo(tx.lists.pinned, fijadas)}
                 {grupo(fijadas.length > 0 ? tx.lists.myLists : '', propias)}
                 {/* Lo compartido contigo va aparte: no es tuyo y conviene que se note. */}
-                {grupo(tx.lists.sharedWithMe, compartidas.data ?? [], false)}
+                {grupo(tx.lists.sharedWithMe, conmigo, false)}
               </>
             )}
           </ScrollView>

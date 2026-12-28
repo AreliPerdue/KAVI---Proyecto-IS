@@ -156,6 +156,29 @@ describe('grupos (RF-L1, T211)', () => {
     expect(screen.queryByText('Fijada sin')).toBeNull();
   });
 
+  it('quien no tiene listas propias ve las que le compartieron (no "Todavía no tienes listas")', async () => {
+    mockDatos.compartidas = [lista('c1', 'Súper de Ana')];
+    await render(<Pantalla />);
+    expect(screen.getByText(L.sharedWithMe)).toBeTruthy();
+    expect(tarjeta('Súper de Ana')).toBeTruthy();
+    expect(screen.queryByText(L.noListsTitle)).toBeNull();
+  });
+
+  it('sin propias ni compartidas sí sale el vacío', async () => {
+    await render(<Pantalla />);
+    expect(screen.getByText(L.noListsTitle)).toBeTruthy();
+  });
+
+  it('la etiqueta activa también filtra las compartidas conmigo', async () => {
+    mockDatos.tags = [{ id: 't1', name: 'Casa', list_count: 2 }];
+    mockDatos.lists = [lista('m1', 'Mía con', { tag_ids: ['t1'] })];
+    mockDatos.compartidas = [lista('c1', 'De Ana con', { tag_ids: ['t1'] }), lista('c2', 'De Ana sin')];
+    await render(<Pantalla />);
+    await fireEvent.press(screen.getByRole('button', { name: L.tagCount('Casa', 2) }));
+    expect(tarjeta('De Ana con')).toBeTruthy();
+    expect(screen.queryByText('De Ana sin')).toBeNull();
+  });
+
   it('las compartidas conmigo no se pueden arrastrar y una fila impar no estira la tarjeta', async () => {
     mockDatos.lists = [lista('m', 'Mía')];
     mockDatos.compartidas = [lista('c1', 'De Ana'), lista('c2', 'De Luis'), lista('c3', 'De Mara')];
