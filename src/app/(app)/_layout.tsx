@@ -7,6 +7,7 @@ import { Platform } from 'react-native';
 
 import { useConsentGate } from '@/hooks/use-consent';
 import { useHealthAccountSync } from '@/hooks/use-health';
+import { useHealthCheckinSync } from '@/hooks/use-together';
 import { useRealtimeInvalidation } from '@/hooks/use-realtime';
 import { useClubLiveNotices } from '@/hooks/use-club-live-notices';
 import { useReminderSync } from '@/hooks/use-reminders';
@@ -33,6 +34,8 @@ function ReminderSync() {
   usePushRegistration();
   // Totales de Health Connect en la cuenta, para verlos en la web (spec 11, RF-H10; T430a).
   useHealthAccountSync();
+  // Entrenos de otras apps que cuentan solos en Together (spec 14, RF-TG9a; T430b).
+  useHealthCheckinSync();
   return null;
 }
 

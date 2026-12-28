@@ -59,7 +59,10 @@ nada aparece todo junto en la misma pantalla (P2).
 - **RF-TG9a. Entrenos de otras apps (decisión P-3).** Con Health Connect conectado (spec 11, RF-H11), una sesión de
   ejercicio de otra app (una caminata o yoga de Samsung Health) cuenta sola como check-in, igual que un entreno de
   KAVI: tipo y minutos, sin título ni calorías. Si se traslapa al menos la mitad con un entreno de KAVI (RF-H6),
-  cuenta solo el de KAVI. Como el de KAVI, solo admite nota; los minutos salen de la otra app.
+  cuenta solo el de KAVI. Como el de KAVI, solo admite nota; los minutos salen de la otra app. Se pone al día
+  (hoy y ayer) al abrir KAVI, al volver a la app, al abrir Together y al terminar un entreno; si la sesión
+  desaparece de la otra app o resulta ser un entreno de KAVI, su check-in se quita. Sin permiso de entrenamientos,
+  o si Health Connect no responde, no se toca nada de lo que ya contó.
 - **RF-TG10. "Me moví".** Para lo que no pasó por el Gym Tracker (una caminata, yoga, bailar), un botón en
   Together registra un movimiento a mano: tipo (de una lista corta con iconos), minutos y nota opcional. Es un
   registro válido, pero **nunca se presenta como verificado**.

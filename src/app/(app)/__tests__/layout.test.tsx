@@ -23,6 +23,7 @@ jest.mock('@/hooks/use-realtime', () => ({ useRealtimeInvalidation: () => mockRe
 jest.mock('@/hooks/use-social-notifications', () => ({ useSocialNotifications: () => mockSociales() }));
 jest.mock('@/hooks/use-push', () => ({ usePushRegistration: () => undefined }));
 jest.mock('@/hooks/use-health', () => ({ useHealthAccountSync: () => undefined }));
+jest.mock('@/hooks/use-together', () => ({ useHealthCheckinSync: () => undefined }));
 
 /** "Antes de empezar" (RF-A13): por omisión la cuenta ya aceptó; cada prueba puede cambiarlo. */
 let mockGate: { isPending: boolean; isError: boolean; data?: { kind: string }; error?: Error; refetch: () => void } = {

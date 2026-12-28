@@ -149,7 +149,7 @@ export function TodayCard({
               <AppText variant="label">{que}</AppText>
               {c.source !== 'manual' ? (
                 <AppText variant="caption" color="textTertiary">
-                  {p.fromKavi}
+                  {c.source === 'health' ? p.fromHealth : p.fromKavi}
                 </AppText>
               ) : null}
             </View>

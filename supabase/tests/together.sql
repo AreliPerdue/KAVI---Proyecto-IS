@@ -147,6 +147,22 @@ do $$ begin
     raise exception 'FALLO 5c: registró un día ya cerrado';
   exception when insufficient_privilege then null;
   end;
+  -- T430b: los entrenos de otras apps entran con su propia fuente (se deshace para no mover las cuentas de abajo).
+  begin
+    insert into public.challenge_checkins (challenge_id, user_id, day, activity_type, minutes, source, source_id)
+    values ('d0000000-0000-4000-8000-000000000001','bbbbbbbb-0000-4000-8000-0000000000b2',(now() at time zone 'utc')::date,
+            'yoga',35,'health','e0000000-0000-4000-8000-0000000000e1');
+    raise exception 'health_ok';
+  exception when raise_exception then
+    if sqlerrm <> 'health_ok' then raise; end if;
+  end;
+  begin
+    insert into public.challenge_checkins (challenge_id, user_id, day, activity_type, minutes, source, source_id)
+    values ('d0000000-0000-4000-8000-000000000001','bbbbbbbb-0000-4000-8000-0000000000b2',(now() at time zone 'utc')::date,
+            'walk',20,'strava','e0000000-0000-4000-8000-0000000000e2');
+    raise exception 'FALLO 5d: aceptó una fuente que no existe';
+  exception when check_violation then null;
+  end;
   raise notice 'OK 5 · check-ins';
 end $$;
 

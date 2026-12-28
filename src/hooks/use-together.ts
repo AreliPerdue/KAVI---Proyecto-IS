@@ -1,12 +1,14 @@
-import { addDays } from 'date-fns';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo } from 'react';
+import { addDays, startOfDay } from 'date-fns';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo } from 'react';
+import { AppState } from 'react-native';
 
 import { useContacts } from '@/hooks/use-connections';
+import { healthKeys, useHealthAvailability, useHealthPermissions } from '@/hooks/use-health';
 import { useMyProfile } from '@/hooks/use-profile';
 import { toDayKey } from '@/lib/dates';
 import { uuidv4 } from '@/lib/gym/ids';
-import { checkinsDeMovimiento, diaAbierto, planDeEntrenos, retosDondeCuenta, type Movimiento } from '@/lib/together/checkins';
+import { checkinsDeMovimiento, diaAbierto, planDeEntrenos, planDeSesiones, retosDondeCuenta, type Movimiento } from '@/lib/together/checkins';
 import { useAuth } from '@/providers';
 import {
   cancelChallenge,
@@ -35,6 +37,7 @@ import {
   setMyChallengeTarget,
   swapMission,
 } from '@/services/together';
+import { healthApi, type ExternalSession } from '@/services/health';
 import { getWorkout, listWorkouts } from '@/services/workouts';
 import { noLeidos } from '@/lib/together/notifications';
 import type {
@@ -297,34 +300,76 @@ function retosAbiertos(retos: readonly ChallengeWithPeople[], userId: string, ho
 }
 
 /**
- * Los entrenos de KAVI cuentan solos (RF-TG9): pone al día los check-ins de hoy y ayer con lo que dice el Gym
- * Tracker. Se llama al terminar una sesión y al abrir Together; como compara antes de escribir, llamarla de más no
- * cuesta nada, y si falla (sin conexión) la siguiente vez lo arregla.
+ * Sesiones de otras apps de ayer y hoy (RF-TG9a), o `null` si no hay Health Connect, falta el permiso de
+ * entrenamientos o no se pudieron leer: con `null` no se toca ningún check-in de Health Connect.
+ */
+async function sesionesDeOtrasApps(qc: QueryClient, ayer: Date): Promise<ExternalSession[] | null> {
+  try {
+    const disponible = await qc.fetchQuery({ queryKey: healthKeys.availability, queryFn: () => healthApi.availability(), staleTime: Infinity });
+    if (disponible.status !== 'available') return null;
+    const permisos = await qc.fetchQuery({ queryKey: healthKeys.permissions, queryFn: () => healthApi.permissions() });
+    if (!permisos.exercise_sessions) return null;
+    return await healthApi.exerciseSessions(startOfDay(ayer).toISOString(), startOfDay(addDays(ayer, 2)).toISOString());
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Lo automático cuenta solo: los entrenos de KAVI (RF-TG9) y, con Health Connect conectado, los de otras apps
+ * (RF-TG9a, P-3). Pone al día los check-ins de hoy y ayer. Se llama al terminar una sesión, al abrir Together y al
+ * abrir o volver a KAVI; como compara antes de escribir, llamarla de más no cuesta nada, y si falla (sin conexión)
+ * la siguiente vez lo arregla.
  */
 export function useSyncWorkoutCheckins() {
   const { userId } = useAuth();
   const queryClient = useQueryClient();
   return useCallback(async () => {
     if (!userId) return;
-    const hoy = toDayKey(new Date());
-    const ayer = toDayKey(addDays(new Date(), -1));
+    const ahora = new Date();
+    const hoy = toDayKey(ahora);
+    const ayer = toDayKey(addDays(ahora, -1));
     const retos = await queryClient.fetchQuery({ queryKey: togetherKeys.challenges(userId), queryFn: () => listChallenges(userId) });
     const abiertos = retosAbiertos(retos, userId, hoy, ayer);
     if (abiertos.length === 0) return;
-    const [existentes, sesiones] = await Promise.all([
+    const [existentes, sesiones, deOtrasApps] = await Promise.all([
       listCheckins(userId, abiertos.map((r) => r.id)),
       listWorkouts(userId),
+      sesionesDeOtrasApps(queryClient, addDays(ahora, -1)),
     ]);
     const cerca = sesiones.filter((w) => w.status === 'completed' && diaAbierto(toDayKey(new Date(w.performed_at)), hoy));
     // Las series solo hacen falta si algún reto suma repeticiones; si no, basta la lista.
     const conReps = abiertos.some((r) => r.unit === 'reps');
     const entrenos = conReps ? await Promise.all(cerca.map((w) => getWorkout(w.id))) : cerca.map((w) => ({ ...w, exercises: [], groups: [] }));
-    const plan = planDeEntrenos(entrenos, abiertos, existentes, userId, hoy);
-    if (plan.guardar.length === 0 && plan.borrar.length === 0) return;
-    await saveCheckins(userId, plan.guardar);
-    await Promise.all(plan.borrar.map((id) => deleteCheckin(userId, id)));
+    const deKavi = planDeEntrenos(entrenos, abiertos, existentes, userId, hoy);
+    const deSalud = deOtrasApps ? planDeSesiones(deOtrasApps, cerca, abiertos, existentes, userId, hoy) : { guardar: [], borrar: [] };
+    const guardar = [...deKavi.guardar, ...deSalud.guardar];
+    const borrar = [...deKavi.borrar, ...deSalud.borrar];
+    if (guardar.length === 0 && borrar.length === 0) return;
+    if (guardar.length > 0) await saveCheckins(userId, guardar);
+    await Promise.all(borrar.map((id) => deleteCheckin(userId, id)));
     await queryClient.invalidateQueries({ queryKey: togetherKeys.all });
   }, [userId, queryClient]);
+}
+
+/**
+ * Con Health Connect conectado, los entrenos de otras apps cuentan sin abrir Together (RF-TG9a): pone al día los
+ * retos al abrir KAVI y al volver a la app. Se monta una vez en el layout; sin Health Connect no hace nada.
+ */
+export function useHealthCheckinSync() {
+  const sincronizar = useSyncWorkoutCheckins();
+  const disponible = useHealthAvailability();
+  const conectado = disponible.data?.status === 'available';
+  const permisos = useHealthPermissions(conectado);
+  const leerEntrenos = conectado && !!permisos.data?.exercise_sessions;
+  useEffect(() => {
+    if (!leerEntrenos) return;
+    sincronizar().catch(() => undefined);
+    const sub = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') sincronizar().catch(() => undefined);
+    });
+    return () => sub.remove();
+  }, [leerEntrenos, sincronizar]);
 }
 
 export type CambiosDeMovimiento = { tipo: string; minutos: number; reps?: number | null; nota?: string | null };

@@ -352,6 +352,15 @@ describe('Me moví y registros (RF-TG9 – RF-TG13)', () => {
     expect(screen.queryByText(mv.type)).toBeNull();
     expect(screen.queryByText(mv.delete)).toBeNull();
   });
+
+  it('de un entreno de otra app (Health Connect) también solo se cambia la nota', async () => {
+    mockCheckins = [chk({ activity_type: 'yoga', minutes: 35, source: 'health', source_id: 'h1' })];
+    await render(<Detalle />);
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(lg.edit(es.together.moves.yoga)) }));
+    expect(screen.getByText(mv.fromHealthHint)).toBeTruthy();
+    expect(screen.queryByText(mv.type)).toBeNull();
+    expect(screen.queryByText(mv.delete)).toBeNull();
+  });
 });
 
 describe('Misión del día (RF-TG21)', () => {
@@ -576,6 +585,14 @@ describe('Cómo se ve el avance (RF-TG32 – RF-TG37)', () => {
     expect(screen.getByText(p.day(5))).toBeTruthy();
     expect(screen.getByLabelText(`${p.yourDays}: 0`)).toBeTruthy();
     expect(screen.queryByText(p.daysTogether)).toBeNull();
+  });
+
+  it('"Hoy ya te moviste": lo que llegó de otra app dice de dónde viene y no se deshace aquí', async () => {
+    mockCheckins = [chk({ id: 'h', activity_type: 'walk', minutes: 30, source: 'health', source_id: 'h1' })];
+    await render(<Detalle />);
+    expect(screen.getByText(p.fromHealth)).toBeTruthy();
+    expect(screen.queryByText(p.fromKavi)).toBeNull();
+    expect(screen.queryAllByRole('button', { name: new RegExp(`^${p.undoA11y('')}`) })).toHaveLength(0);
   });
 
   it('"Hoy ya te moviste": lo hecho a mano se deshace con confirmación; lo del Gym Tracker no', async () => {

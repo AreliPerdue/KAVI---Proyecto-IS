@@ -1064,7 +1064,7 @@ export type NewChallengeInput = {
 };
 
 /** De dónde viene lo que cuenta: un entreno de KAVI, un "Me moví" o una ruta con GPS. */
-export type CheckinSource = 'kavi' | 'manual' | 'route';
+export type CheckinSource = 'kavi' | 'manual' | 'route' | 'health';
 
 /** Lo que ve el pal (RF-TG11): un resumen, nunca el entreno. */
 export type ChallengeCheckin = {

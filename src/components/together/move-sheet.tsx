@@ -51,7 +51,8 @@ function Formulario({ onClose, retos, editando }: { onClose: () => void; retos: 
 
   const hoy = toDayKey(new Date());
   const ayer = toDayKey(addDays(new Date(), -1));
-  const deEntreno = editando?.source === 'kavi';
+  // Lo que llegó solo (KAVI o Health Connect) solo admite nota: los minutos salen del entreno (RF-TG9a).
+  const deEntreno = editando?.source === 'kavi' || editando?.source === 'health';
   const [tipo, setTipo] = useState<Movimiento>(editando && esTipoDeCheckin(editando.activity_type) && editando.activity_type !== 'gym' ? editando.activity_type : 'walk');
   const [minutos, setMinutos] = useState(editando?.minutes ?? 30);
   const [reps, setReps] = useState(editando?.reps ?? 50);
@@ -93,7 +94,7 @@ function Formulario({ onClose, retos, editando }: { onClose: () => void; retos: 
   return (
     <Sheet visible onClose={onClose} title={editando ? mv.editTitle : mv.title}>
       <View style={styles.contenido}>
-        <AppText color="textSecondary">{deEntreno ? mv.fromKaviHint : mv.hint}</AppText>
+        <AppText color="textSecondary">{editando?.source === 'health' ? mv.fromHealthHint : deEntreno ? mv.fromKaviHint : mv.hint}</AppText>
 
         {deEntreno ? null : (
           <>

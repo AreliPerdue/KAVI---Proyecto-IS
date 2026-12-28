@@ -3,7 +3,7 @@
  * Los servicios se simulan; las reglas de la base se prueban en `supabase/tests/together.sql` y en el demo.
  */
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { addDays } from 'date-fns';
+import { addDays, startOfDay } from 'date-fns';
 
 import { crearWrapper } from '@/hooks/__tests__/query-wrapper';
 import {
@@ -21,6 +21,7 @@ import type { ChallengeCheckin, ChallengeWithPeople, Workout } from '@/types/dom
 const mockFns = {
   retos: jest.fn(), checkins: jest.fn(), guardar: jest.fn(), borrar: jest.fn(), entrenos: jest.fn(), entreno: jest.fn(),
   avisos: jest.fn(), leidos: jest.fn(), reacciones: jest.fn(), reaccionar: jest.fn(),
+  saludDisponible: jest.fn(), saludPermisos: jest.fn(), saludSesiones: jest.fn(),
 };
 
 jest.mock('@/providers', () => ({ useAuth: () => ({ userId: 'yo' }) }));
@@ -35,6 +36,13 @@ jest.mock('@/services/together', () => ({
   markNotificationsRead: (...a: unknown[]) => mockFns.leidos(...a),
   listCheckinReactions: (...a: unknown[]) => mockFns.reacciones(...a),
   setCheckinReaction: (...a: unknown[]) => mockFns.reaccionar(...a),
+}));
+jest.mock('@/services/health', () => ({
+  healthApi: {
+    availability: () => mockFns.saludDisponible(),
+    permissions: () => mockFns.saludPermisos(),
+    exerciseSessions: (...a: unknown[]) => mockFns.saludSesiones(...a),
+  },
 }));
 jest.mock('@/services/workouts', () => ({
   listWorkouts: (...a: unknown[]) => mockFns.entrenos(...a),
@@ -70,6 +78,20 @@ beforeEach(() => {
   for (const fn of Object.values(mockFns)) fn.mockReset();
   mockFns.guardar.mockResolvedValue([]);
   mockFns.borrar.mockResolvedValue(undefined);
+  // Sin Health Connect, salvo en las pruebas que lo conectan.
+  mockFns.saludDisponible.mockResolvedValue({ status: 'unsupported', source: null, reason: 'no_health_connect' });
+});
+
+/** Health Connect conectado con permiso de entrenamientos y estas sesiones de otras apps. */
+function conHealthConnect(sesiones: unknown[], entrenamientos = true) {
+  mockFns.saludDisponible.mockResolvedValue({ status: 'available', source: 'health_connect' });
+  mockFns.saludPermisos.mockResolvedValue({ steps: true, distance: true, active_calories: true, exercise_sessions: entrenamientos });
+  mockFns.saludSesiones.mockResolvedValue(sesiones);
+}
+
+const deOtraApp = (id: string, inicio: Date, minutos: number, kind = 'walking') => ({
+  id, title: 'Caminata', kind, startAt: inicio.toISOString(), endAt: new Date(inicio.getTime() + minutos * 60_000).toISOString(),
+  activeKcal: 120, app: 'Samsung Health', source: 'health_connect',
 });
 
 describe('useSyncWorkoutCheckins (RF-TG9)', () => {
@@ -111,6 +133,74 @@ describe('useSyncWorkoutCheckins (RF-TG9)', () => {
     await act(() => result.current());
     expect(mockFns.entrenos).not.toHaveBeenCalled();
     expect(mockFns.guardar).not.toHaveBeenCalled();
+  });
+});
+
+describe('useSyncWorkoutCheckins con Health Connect (RF-TG9a, P-3)', () => {
+  /** Hoy a una hora fija, sin pasar de ahora para que siempre sea "hoy". */
+  const hoyA = (h: number) => {
+    const d = new Date();
+    d.setHours(Math.min(h, d.getHours()), 0, 0, 0);
+    return d;
+  };
+
+  it('los entrenos de otras apps cuentan solos, sin título ni calorías', async () => {
+    mockFns.retos.mockResolvedValue([reto('r1')]);
+    mockFns.checkins.mockResolvedValue([]);
+    mockFns.entrenos.mockResolvedValue([]);
+    conHealthConnect([deOtraApp('hc1', hoyA(0), 35, 'yoga')]);
+    const { Wrapper } = crearWrapper();
+    const { result } = await renderHook(() => useSyncWorkoutCheckins(), { wrapper: Wrapper });
+    await act(() => result.current());
+    expect(mockFns.guardar).toHaveBeenCalledWith('yo', [
+      { challenge_id: 'r1', day: HOY, activity_type: 'yoga', minutes: 35, reps: null, note: null, source: 'health', source_id: expect.any(String) },
+    ]);
+    // Lee de ayer a hoy.
+    const [desde, hasta] = mockFns.saludSesiones.mock.calls[0] as [string, string];
+    expect(desde).toBe(startOfDay(addDays(new Date(), -1)).toISOString());
+    expect(hasta).toBe(startOfDay(addDays(new Date(), 1)).toISOString());
+  });
+
+  it('la que es el mismo entreno de KAVI cuenta una sola vez, como de KAVI', async () => {
+    const inicio = hoyA(0);
+    mockFns.retos.mockResolvedValue([reto('r1')]);
+    mockFns.checkins.mockResolvedValue([]);
+    mockFns.entrenos.mockResolvedValue([sesion('w1', inicio, { ended_at: new Date(inicio.getTime() + 40 * 60_000).toISOString() })]);
+    conHealthConnect([deOtraApp('hc1', inicio, 45, 'strength')]);
+    const { Wrapper } = crearWrapper();
+    const { result } = await renderHook(() => useSyncWorkoutCheckins(), { wrapper: Wrapper });
+    await act(() => result.current());
+    expect(mockFns.guardar).toHaveBeenCalledWith('yo', [expect.objectContaining({ source: 'kavi', source_id: 'w1' })]);
+  });
+
+  it('sin permiso de entrenamientos, o si no se pudo leer, no toca lo que ya contó', async () => {
+    mockFns.retos.mockResolvedValue([reto('r1')]);
+    mockFns.checkins.mockResolvedValue([chk({ id: 'hc', source: 'health', source_id: '00000000-0000-4000-8000-000000000001' })]);
+    mockFns.entrenos.mockResolvedValue([]);
+    conHealthConnect([], false);
+    const { Wrapper } = crearWrapper();
+    const { result } = await renderHook(() => useSyncWorkoutCheckins(), { wrapper: Wrapper });
+    await act(() => result.current());
+    expect(mockFns.saludSesiones).not.toHaveBeenCalled();
+    expect(mockFns.borrar).not.toHaveBeenCalled();
+
+    conHealthConnect([]);
+    mockFns.saludSesiones.mockRejectedValue(new Error('Health Connect no respondió'));
+    const otro = crearWrapper();
+    const segundo = await renderHook(() => useSyncWorkoutCheckins(), { wrapper: otro.Wrapper });
+    await act(() => segundo.result.current());
+    expect(mockFns.borrar).not.toHaveBeenCalled();
+  });
+
+  it('si la sesión desaparece de Health Connect, su check-in se quita', async () => {
+    mockFns.retos.mockResolvedValue([reto('r1')]);
+    mockFns.checkins.mockResolvedValue([chk({ id: 'hc', source: 'health', source_id: '00000000-0000-4000-8000-000000000001' })]);
+    mockFns.entrenos.mockResolvedValue([]);
+    conHealthConnect([]);
+    const { Wrapper } = crearWrapper();
+    const { result } = await renderHook(() => useSyncWorkoutCheckins(), { wrapper: Wrapper });
+    await act(() => result.current());
+    expect(mockFns.borrar).toHaveBeenCalledWith('yo', 'hc');
   });
 });
 

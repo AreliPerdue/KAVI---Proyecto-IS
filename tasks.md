@@ -1830,7 +1830,7 @@ diario visual, el álbum de stickers, los demás juegos y los grupos van en spec
 - [x] T430a Tus totales de Health Connect en tu cuenta y en la web: el teléfono guarda el total diario de pasos,
   distancia y calorías activas (7 días) al abrir, al volver y al ver Actividad; la web los muestra; la tarjeta de
   conexión dice lo que se guarda; desconectar los borra. (spec 11 RF-H10, S8) Dep: T261c
-- [ ] T430b Entrenos de otras apps cuentan solos en Together como check-in (tipo y minutos), sin contar doble con
+- [x] T430b Entrenos de otras apps cuentan solos en Together como check-in (tipo y minutos), sin contar doble con
   un entreno de KAVI. (spec 14 RF-TG9a, P-3; spec 11 RF-H11) Dep: T430a, T416
 - [ ] T430 Retos de pasos y distancia: cuenta solo el total del día de Health Connect, sin pregunta aparte.
   (spec 14 RF-TG7, P-3) Dep: T430b
