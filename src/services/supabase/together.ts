@@ -1,0 +1,182 @@
+/**
+ * Fitness Together contra Supabase (spec 14, T413). Las reglas viven en la base (RLS y triggers de
+ * `20261227100000_together_challenges.sql`); aquí solo se arman las consultas y se traducen los errores.
+ */
+import { getSupabase } from '@/lib/supabase';
+import type { TogetherApi } from '@/services/contracts';
+import { toError, unwrap } from '@/services/supabase/errors';
+import type { ChallengeCheckin, ChallengeWithPeople, CheckinReaction } from '@/types/domain';
+
+const COLUMNAS_RETO =
+  'id, created_by, name, description, kind, unit, cadence, mode, vs, game, shared_target, exercise_ids, starts_on, ends_on, status, ended_at, created_at';
+const COLUMNAS_PARTICIPANTE = 'challenge_id, user_id, role, status, target, joined_at, created_at';
+const COLUMNAS_PAUSA = 'id, challenge_id, user_id, from_at, to_at';
+const SELECT_RETO = `${COLUMNAS_RETO}, participants:challenge_participants(${COLUMNAS_PARTICIPANTE}), pauses:challenge_pauses(${COLUMNAS_PAUSA})`;
+const COLUMNAS_CHECKIN =
+  'id, challenge_id, user_id, day, activity_type, minutes, reps, note, source, source_id, created_at, updated_at';
+const COLUMNAS_REACCION = 'checkin_id, user_id, reaction, created_at';
+
+/** `numeric` llega como número o como texto según el driver; se normaliza. */
+function aNumero(v: unknown): number | null {
+  if (v === null || v === undefined) return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+function normalizar(fila: ChallengeWithPeople): ChallengeWithPeople {
+  return {
+    ...fila,
+    shared_target: aNumero(fila.shared_target),
+    exercise_ids: fila.exercise_ids ?? [],
+    participants: (fila.participants ?? []).map((p) => ({ ...p, target: aNumero(p.target) })),
+    pauses: fila.pauses ?? [],
+  };
+}
+
+async function retoPorId(id: string): Promise<ChallengeWithPeople> {
+  const fila = unwrap(await getSupabase().from('challenges').select(SELECT_RETO).eq('id', id).single());
+  return normalizar(fila as unknown as ChallengeWithPeople);
+}
+
+async function miFila(userId: string, challengeId: string, cambios: Record<string, unknown>): Promise<void> {
+  const { error } = await getSupabase()
+    .from('challenge_participants')
+    .update(cambios)
+    .eq('challenge_id', challengeId)
+    .eq('user_id', userId);
+  if (error) throw toError(error);
+}
+
+export const supabaseTogether: TogetherApi = {
+  async listChallenges(userId) {
+    const filas = unwrap(
+      await getSupabase().from('challenges').select(SELECT_RETO).order('created_at', { ascending: false }),
+    ) as unknown as ChallengeWithPeople[];
+    // Un reto sin mi fila (la invitación falló a medias) o que rechacé no se muestra.
+    return filas
+      .map(normalizar)
+      .filter((r) => r.participants.some((p) => p.user_id === userId && p.status !== 'declined'));
+  },
+
+  async createChallenge(userId, input) {
+    const juntos = input.mode === 'together';
+    const reto = unwrap(
+      await getSupabase()
+        .from('challenges')
+        .insert({
+          created_by: userId,
+          name: input.name.trim(),
+          description: input.description?.trim() || null,
+          kind: input.kind,
+          unit: input.unit,
+          cadence: input.cadence,
+          mode: input.mode,
+          vs: input.vs,
+          game: input.game,
+          shared_target: juntos ? (input.shared_target ?? null) : null,
+          exercise_ids: input.exercise_ids ?? [],
+          starts_on: input.starts_on,
+          ends_on: input.ends_on ?? null,
+        })
+        .select('id')
+        .single(),
+    ) as { id: string };
+    // Las dos filas van en una sola instrucción: si la del pal no pasa la RLS, no entra ninguna.
+    const { error } = await getSupabase()
+      .from('challenge_participants')
+      .insert([
+        { challenge_id: reto.id, user_id: userId, role: 'owner', status: 'active', target: juntos ? null : (input.my_target ?? null) },
+        { challenge_id: reto.id, user_id: input.pal_id, role: 'member', status: 'invited', target: juntos ? null : (input.pal_target ?? null) },
+      ]);
+    if (error) {
+      // Sin participantes, el reto quedó huérfano: se borra (la RLS deja porque nadie entró).
+      await getSupabase().from('challenges').delete().eq('id', reto.id);
+      throw toError(error);
+    }
+    return retoPorId(reto.id);
+  },
+
+  async respondToInvitation(userId, challengeId, accept) {
+    await miFila(userId, challengeId, { status: accept ? 'active' : 'declined' });
+  },
+
+  async setMyStatus(userId, challengeId, status) {
+    await miFila(userId, challengeId, { status });
+  },
+
+  async setMyTarget(userId, challengeId, target) {
+    await miFila(userId, challengeId, { target });
+  },
+
+  async endChallenge(userId, challengeId) {
+    const { error } = await getSupabase()
+      .from('challenges')
+      .update({ status: 'ended' })
+      .eq('id', challengeId)
+      .eq('created_by', userId);
+    if (error) throw toError(error);
+  },
+
+  async cancelChallenge(userId, challengeId) {
+    const { error } = await getSupabase().from('challenges').delete().eq('id', challengeId).eq('created_by', userId);
+    if (error) throw toError(error);
+  },
+
+  async listCheckins(_userId, challengeIds) {
+    if (challengeIds.length === 0) return [];
+    const filas = unwrap(
+      await getSupabase()
+        .from('challenge_checkins')
+        .select(COLUMNAS_CHECKIN)
+        .in('challenge_id', [...challengeIds])
+        .order('day', { ascending: true }),
+    );
+    return filas as unknown as ChallengeCheckin[];
+  },
+
+  async saveCheckins(userId, inputs) {
+    if (inputs.length === 0) return [];
+    const filas = unwrap(
+      await getSupabase()
+        .from('challenge_checkins')
+        .upsert(
+          inputs.map((i) => ({
+            challenge_id: i.challenge_id,
+            user_id: userId,
+            day: i.day,
+            activity_type: i.activity_type,
+            minutes: i.minutes ?? null,
+            reps: i.reps ?? null,
+            note: i.note?.trim() || null,
+            source: i.source,
+            source_id: i.source_id,
+          })),
+          { onConflict: 'challenge_id,source_id' },
+        )
+        .select(COLUMNAS_CHECKIN),
+    );
+    return filas as unknown as ChallengeCheckin[];
+  },
+
+  async deleteCheckin(userId, checkinId) {
+    const { error } = await getSupabase().from('challenge_checkins').delete().eq('id', checkinId).eq('user_id', userId);
+    if (error) throw toError(error);
+  },
+
+  async listReactions(_userId, checkinIds) {
+    if (checkinIds.length === 0) return [];
+    const filas = unwrap(
+      await getSupabase().from('checkin_reactions').select(COLUMNAS_REACCION).in('checkin_id', [...checkinIds]),
+    );
+    return filas as unknown as CheckinReaction[];
+  },
+
+  async setReaction(userId, checkinId, reaction) {
+    const db = getSupabase().from('checkin_reactions');
+    const { error } =
+      reaction === null
+        ? await db.delete().eq('checkin_id', checkinId).eq('user_id', userId)
+        : await db.upsert({ checkin_id: checkinId, user_id: userId, reaction }, { onConflict: 'checkin_id,user_id' });
+    if (error) throw toError(error);
+  },
+};

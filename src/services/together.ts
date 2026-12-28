@@ -1,0 +1,15 @@
+/** Fitness Together (spec 14): retos de dos, check-ins y reacciones. Fachada sobre el backend activo. */
+import { togetherApi } from '@/services/backend';
+
+export const listChallenges = togetherApi.listChallenges;
+export const createChallenge = togetherApi.createChallenge;
+export const respondToInvitation = togetherApi.respondToInvitation;
+export const setMyChallengeStatus = togetherApi.setMyStatus;
+export const setMyChallengeTarget = togetherApi.setMyTarget;
+export const endChallenge = togetherApi.endChallenge;
+export const cancelChallenge = togetherApi.cancelChallenge;
+export const listCheckins = togetherApi.listCheckins;
+export const saveCheckins = togetherApi.saveCheckins;
+export const deleteCheckin = togetherApi.deleteCheckin;
+export const listCheckinReactions = togetherApi.listReactions;
+export const setCheckinReaction = togetherApi.setReaction;

@@ -1,0 +1,137 @@
+/**
+ * Fitness Together contra Supabase (spec 14, T413). La RLS y los triggers se prueban en Postgres con
+ * `supabase/tests/together.sql`; aquí, que las consultas sean las correctas y que los errores lleguen traducidos.
+ */
+import { fakeSupabase } from '@/services/supabase/__tests__/fake-supabase';
+
+const mockSb = fakeSupabase();
+jest.mock('@/lib/supabase', () => ({ getSupabase: () => mockSb.client }));
+
+/* eslint-disable-next-line @typescript-eslint/no-require-imports -- tras el mock */
+const { supabaseTogether } = require('@/services/supabase/together') as typeof import('@/services/supabase/together');
+
+beforeEach(() => {
+  mockSb.llamadas.length = 0;
+  mockSb.responder({ data: null, error: null });
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+const fila = (extra: Record<string, unknown> = {}) => ({
+  id: 'r1',
+  created_by: 'u1',
+  shared_target: '300',
+  exercise_ids: null,
+  participants: [
+    { user_id: 'u1', status: 'active', target: '3' },
+    { user_id: 'u2', status: 'invited', target: null },
+  ],
+  pauses: null,
+  ...extra,
+});
+
+describe('listChallenges', () => {
+  it('trae participantes y pausas con columnas explícitas y normaliza los números', async () => {
+    mockSb.responder({ data: [fila()], error: null });
+    const [r] = await supabaseTogether.listChallenges('u1');
+    const columnas = String(mockSb.argsDe('select')?.[0]);
+    expect(columnas).not.toContain('*');
+    expect(columnas).toContain('participants:challenge_participants(');
+    expect(columnas).toContain('pauses:challenge_pauses(');
+    expect(r.shared_target).toBe(300);
+    expect(r.participants[0].target).toBe(3);
+    expect(r.exercise_ids).toEqual([]);
+    expect(r.pauses).toEqual([]);
+  });
+
+  it('esconde los retos que rechacé o donde no tengo fila', async () => {
+    mockSb.responder({
+      data: [fila({ id: 'a' }), fila({ id: 'b', participants: [{ user_id: 'u1', status: 'declined', target: null }] }), fila({ id: 'c', participants: [] })],
+      error: null,
+    });
+    expect((await supabaseTogether.listChallenges('u1')).map((r) => r.id)).toEqual(['a']);
+  });
+});
+
+describe('createChallenge', () => {
+  const input = {
+    name: '  Moverse  ',
+    kind: 'active_days' as const,
+    unit: 'days' as const,
+    cadence: 'week' as const,
+    mode: 'personal' as const,
+    vs: false,
+    game: 'none' as const,
+    starts_on: '2027-01-04',
+    my_target: 3,
+    pal_id: 'u2',
+    pal_target: 2,
+  };
+
+  it('inserta el reto y las dos filas de participantes en una sola instrucción', async () => {
+    mockSb.encolar({ data: { id: 'r1' }, error: null }, { data: null, error: null }, { data: fila(), error: null });
+    await supabaseTogether.createChallenge('u1', input);
+    const inserts = mockSb.llamadas.filter((l) => l[0] === 'insert');
+    expect(inserts[0][1]).toEqual(expect.objectContaining({ created_by: 'u1', name: 'Moverse', shared_target: null }));
+    expect(inserts[1][1]).toEqual([
+      expect.objectContaining({ user_id: 'u1', role: 'owner', status: 'active', target: 3 }),
+      expect.objectContaining({ user_id: 'u2', role: 'member', status: 'invited', target: 2 }),
+    ]);
+  });
+
+  it('si el pal no es contacto, borra el reto huérfano y lo dice', async () => {
+    mockSb.encolar(
+      { data: { id: 'r1' }, error: null },
+      { data: null, error: { code: '42501', message: 'new row violates row-level security policy for table "challenge_participants"' } },
+      { data: null, error: null },
+    );
+    await expect(supabaseTogether.createChallenge('u1', input)).rejects.toThrow('Solo puedes invitar a tus contactos.');
+    expect(mockSb.llamadas.some((l) => l[0] === 'delete')).toBe(true);
+  });
+});
+
+describe('estados y reglas', () => {
+  it('aceptar cambia solo mi fila', async () => {
+    await supabaseTogether.respondToInvitation('u2', 'r1', true);
+    expect(mockSb.argsDe('update')).toEqual([{ status: 'active' }]);
+    const eqs = mockSb.llamadas.filter((l) => l[0] === 'eq').map((l) => l.slice(1));
+    expect(eqs).toEqual([['challenge_id', 'r1'], ['user_id', 'u2']]);
+  });
+
+  it('el tope de dos llega con su aviso', async () => {
+    mockSb.responder({ data: null, error: { code: 'P0001', message: 'together_two_people', hint: 'together_two_people' } as never });
+    await expect(supabaseTogether.setMyStatus('u1', 'r1', 'paused')).rejects.toThrow('Por ahora los retos son de dos personas.');
+  });
+});
+
+describe('check-ins y reacciones', () => {
+  it('guarda con upsert por reto y fuente', async () => {
+    mockSb.responder({ data: [], error: null });
+    await supabaseTogether.saveCheckins('u1', [
+      { challenge_id: 'r1', day: '2027-01-04', activity_type: 'gym', minutes: 50, source: 'kavi', source_id: 'w1' },
+    ]);
+    const args = mockSb.argsDe('upsert');
+    expect(args?.[0]).toEqual([expect.objectContaining({ user_id: 'u1', source_id: 'w1', reps: null, note: null })]);
+    expect(args?.[1]).toEqual({ onConflict: 'challenge_id,source_id' });
+  });
+
+  it('un día cerrado se explica', async () => {
+    mockSb.responder({ data: null, error: { code: '42501', message: 'new row violates row-level security policy for table "challenge_checkins"' } });
+    await expect(
+      supabaseTogether.saveCheckins('u1', [{ challenge_id: 'r1', day: '2020-01-01', activity_type: 'walk', source: 'manual', source_id: 'm1' }]),
+    ).rejects.toThrow('Ese día ya cerró');
+  });
+
+  it('sin ids no consulta', async () => {
+    expect(await supabaseTogether.listCheckins('u1', [])).toEqual([]);
+    expect(await supabaseTogether.listReactions('u1', [])).toEqual([]);
+    expect(mockSb.llamadas).toEqual([]);
+  });
+
+  it('quitar una reacción la borra; ponerla hace upsert', async () => {
+    await supabaseTogether.setReaction('u1', 'c1', null);
+    expect(mockSb.llamadas.some((l) => l[0] === 'delete')).toBe(true);
+    mockSb.llamadas.length = 0;
+    await supabaseTogether.setReaction('u1', 'c1', 'orgullo');
+    expect(mockSb.argsDe('upsert')).toEqual([{ checkin_id: 'c1', user_id: 'u1', reaction: 'orgullo' }, { onConflict: 'checkin_id,user_id' }]);
+  });
+});

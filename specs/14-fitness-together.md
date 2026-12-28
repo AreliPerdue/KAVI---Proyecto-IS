@@ -143,19 +143,24 @@ Tablas nuevas, todas con RLS en la misma migración (P4) y con su versión en el
 
 | Tabla | Qué guarda | Quién la ve |
 |---|---|---|
-| `challenges` | nombre, tipo, modo, VS, unidad, fechas, juego (`bingo`, `meter`, `mission` o ninguno), creador, estado | los participantes |
+| `challenges` | nombre, tipo, unidad, cadencia (por semana o total), modo, VS, meta compartida, ejercicios del Rep bank, fechas, juego (`bingo`, `mission` o ninguno; el Medidor es el modo Juntos), creador, estado | los participantes; lo edita y termina quien lo creó, y solo lo borra para cancelar una invitación que nadie aceptó |
 | `challenge_participants` | reto, persona, meta propia, estado (invitada, activa, pausada, salió), fecha de unión | los participantes |
-| `challenge_checkins` | reto, persona, día local, tipo, minutos, reps, nota, `workout_id` opcional, origen (`kavi` o `manual`) | los participantes; solo el dueño escribe |
-| `challenge_streak_events` | semana, gracia usada, pausa | los participantes |
+| `challenge_checkins` | reto, persona, día local, tipo, minutos, reps, nota, origen (`kavi`, `manual` o `route`) y `source_id` (el entreno, movimiento o ruta) | los participantes; solo el dueño escribe, y solo mientras está activo en un reto activo y el día sigue abierto |
+| `challenge_pauses` | tramos en que alguien pausó (los escribe un trigger al pausar y seguir) | los participantes; nadie los escribe desde el cliente |
 | `bingo_boards` / `bingo_squares` | tamaño, condición, compartido o no; casilla, actividad, posición, check-in que la marcó | los participantes |
 | `checkin_reactions` | check-in, persona, reacción | los participantes |
 | `notifications` | destinatario, quien envía, tipo, objeto relacionado, leído, fecha | solo el destinatario; nadie la inserta desde el cliente |
 | `push_tokens` | persona, token, plataforma, última vez visto | solo el dueño |
 | `together_settings` | silencios, horas de silencio, empujoncitos sí/no | solo el dueño |
 
-- `workout_id` en el check-in es solo para no contar doble; **la política del check-in no da acceso al
-  workout**: el pal sigue sin poder leerlo.
-- La regla "una vez por reto" (RF-TG12) es un índice único `(challenge_id, workout_id)`.
+- `source_id` en el check-in es solo para no contar doble; **no es llave hacia `workouts`**: el pal sigue sin poder
+  leer el entreno.
+- La regla "una vez por reto" (RF-TG12) es un índice único `(challenge_id, source_id)`.
+- La gracia mensual (RF-TG15) no se guarda: se calcula igual en cada teléfono (la primera semana fallida de cada mes
+  la usa). Solo las pausas se guardan, porque no se pueden deducir de los check-ins.
+- Reglas en la base: tope de dos (trigger después de insertar, para que la RLS rechace primero a quien no está),
+  cambios de estado válidos (invitada → activa o rechazó; activa ⇄ pausada; activa o pausada → salió), reglas del reto
+  fijas después de crearlo y un reto terminado no vuelve a empezar. Pruebas en `supabase/tests/together.sql`.
 - Los envíos (avisos y push) viven en `api/` de Vercel, como la función del correo al adulto, con la llave de
   servicio solo en el servidor. La tarea programada es un cron de Vercel.
 

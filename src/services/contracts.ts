@@ -70,6 +70,12 @@ import type {
   LibraryShelf,
   LibraryShelfItem,
   LibraryPage,
+  ChallengeCheckin,
+  ChallengeWithPeople,
+  CheckinInput,
+  CheckinReaction,
+  CheckinReactionKind,
+  NewChallengeInput,
 } from '@/types/domain';
 
 export type SignUpInput = {
@@ -697,4 +703,28 @@ export interface ClubLiveApi {
   /** "Ana está leyendo Rayuela en vivo" a los demás miembros. */
   avisar(clubId: string, aviso: { quien: string; libro: string }): void;
   escucharAvisos(clubIds: readonly string[], onAviso: (clubId: string, aviso: { quien: string; libro: string }) => void): () => void;
+}
+
+/** Fitness Together (spec 14): retos de dos, sus check-ins y reacciones. `userId` es quien tiene la sesión. */
+export interface TogetherApi {
+  /** Mis retos en cualquier estado salvo los que rechacé, con sus participantes y pausas. */
+  listChallenges(userId: string): Promise<ChallengeWithPeople[]>;
+  /** Crea el reto, me agrega como dueña y le manda la invitación al pal (RF-TG4, RF-TG5). */
+  createChallenge(userId: string, input: NewChallengeInput): Promise<ChallengeWithPeople>;
+  /** Aceptar o rechazar una invitación (RF-TG5). */
+  respondToInvitation(userId: string, challengeId: string, accept: boolean): Promise<void>;
+  /** Pausar, seguir o salir (RF-TG8). */
+  setMyStatus(userId: string, challengeId: string, status: 'active' | 'paused' | 'left'): Promise<void>;
+  setMyTarget(userId: string, challengeId: string, target: number): Promise<void>;
+  /** Solo quien lo creó; no borra nada (RF-TG8). */
+  endChallenge(userId: string, challengeId: string): Promise<void>;
+  /** Quien lo creó lo borra mientras el pal no haya aceptado (cancelar la invitación). */
+  cancelChallenge(userId: string, challengeId: string): Promise<void>;
+  listCheckins(userId: string, challengeIds: readonly string[]): Promise<ChallengeCheckin[]>;
+  /** Registra o corrige; un mismo `source_id` cuenta una vez por reto (RF-TG12). */
+  saveCheckins(userId: string, inputs: readonly CheckinInput[]): Promise<ChallengeCheckin[]>;
+  deleteCheckin(userId: string, checkinId: string): Promise<void>;
+  listReactions(userId: string, checkinIds: readonly string[]): Promise<CheckinReaction[]>;
+  /** Una reacción por persona y check-in; `null` la quita (RF-TG23). */
+  setReaction(userId: string, checkinId: string, reaction: CheckinReactionKind | null): Promise<void>;
 }

@@ -984,3 +984,105 @@ export type PresenteEnVivo = {
   cede?: string;
   pos?: PosicionEnVivo;
 };
+
+// ── Fitness Together (spec 14) ──
+
+/** Qué cuenta un reto (RF-TG7). `custom` lleva nombre propio y cualquiera de las unidades. */
+export type ChallengeKind = 'active_days' | 'workouts' | 'minutes' | 'reps' | 'custom';
+export type ChallengeUnit = 'days' | 'workouts' | 'minutes' | 'reps';
+/** La meta es por semana (lunes a domingo, en la zona de cada quien) o un total en todo el reto. */
+export type ChallengeCadence = 'week' | 'total';
+/** Metas personales o una meta compartida que se ve como Medidor (RF-TG6, RF-TG20). */
+export type ChallengeMode = 'personal' | 'together';
+export type ChallengeGame = 'none' | 'mission' | 'bingo';
+export type ChallengeStatus = 'active' | 'ended';
+export type ParticipantStatus = 'invited' | 'active' | 'paused' | 'left' | 'declined';
+
+export type Challenge = {
+  id: string;
+  created_by: string;
+  name: string;
+  description: string | null;
+  kind: ChallengeKind;
+  unit: ChallengeUnit;
+  cadence: ChallengeCadence;
+  mode: ChallengeMode;
+  vs: boolean;
+  game: ChallengeGame;
+  shared_target: number | null;
+  /** Ejercicios del catálogo que suman en un Rep bank. */
+  exercise_ids: string[];
+  /** Días locales `yyyy-MM-dd`. */
+  starts_on: string;
+  ends_on: string | null;
+  status: ChallengeStatus;
+  ended_at: string | null;
+  created_at: string;
+};
+
+export type ChallengeParticipant = {
+  challenge_id: string;
+  user_id: string;
+  role: 'owner' | 'member';
+  status: ParticipantStatus;
+  target: number | null;
+  joined_at: string | null;
+  created_at: string;
+};
+
+/** Tramo en que alguien pausó el reto: esas semanas no suman ni rompen la racha juntos. */
+export type ChallengePause = { id: string; challenge_id: string; user_id: string; from_at: string; to_at: string | null };
+
+export type ChallengeWithPeople = Challenge & { participants: ChallengeParticipant[]; pauses: ChallengePause[] };
+
+export type NewChallengeInput = {
+  name: string;
+  description?: string | null;
+  kind: ChallengeKind;
+  unit: ChallengeUnit;
+  cadence: ChallengeCadence;
+  mode: ChallengeMode;
+  vs: boolean;
+  game: ChallengeGame;
+  shared_target?: number | null;
+  exercise_ids?: string[];
+  starts_on: string;
+  ends_on?: string | null;
+  my_target?: number | null;
+  pal_id: string;
+  pal_target?: number | null;
+};
+
+/** De dónde viene lo que cuenta: un entreno de KAVI, un "Me moví" o una ruta con GPS. */
+export type CheckinSource = 'kavi' | 'manual' | 'route';
+
+/** Lo que ve el pal (RF-TG11): un resumen, nunca el entreno. */
+export type ChallengeCheckin = {
+  id: string;
+  challenge_id: string;
+  user_id: string;
+  day: string;
+  activity_type: string;
+  minutes: number | null;
+  reps: number | null;
+  note: string | null;
+  source: CheckinSource;
+  /** Id del entreno, del movimiento o de la ruta; solo sirve para no contar doble. */
+  source_id: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CheckinInput = {
+  challenge_id: string;
+  day: string;
+  activity_type: string;
+  minutes?: number | null;
+  reps?: number | null;
+  note?: string | null;
+  source: CheckinSource;
+  source_id: string;
+};
+
+export type CheckinReactionKind = 'bien' | 'orgullo' | 'vamos' | 'choca';
+export type CheckinReaction = { checkin_id: string; user_id: string; reaction: CheckinReactionKind; created_at: string };

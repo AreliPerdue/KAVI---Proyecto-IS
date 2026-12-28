@@ -1761,8 +1761,8 @@ diario visual, el álbum de stickers, los demás juegos y los grupos van en spec
   Together), spec 11 (excepción acotada de pasos) y backlog.
 
 ### T1 · Retos de dos
-- [ ] T413 Datos de retos: migración con `challenges`, `challenge_participants`, `challenge_checkins`,
-  `challenge_streak_events` y `checkin_reactions`, todas con RLS (solo participantes; el check-in lo escribe su
+- [x] T413 Datos de retos: migración con `challenges`, `challenge_participants`, `challenge_pauses`,
+  `challenge_checkins` y `checkin_reactions`, todas con RLS (solo participantes; el check-in lo escribe su
   dueño; índice único reto + entreno), pruebas en PGlite; contratos en `services/together`, Supabase y demo.
   (spec 14 §8) Dep: T412
 - [ ] T414 Cálculos puros en `lib/together/`: avance por semana en la zona de cada quien, porcentaje de la meta,

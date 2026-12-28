@@ -1,0 +1,176 @@
+/**
+ * Fitness Together en el demo (spec 14, T413). Tiene que portarse como la base: las mismas reglas que prueba
+ * `supabase/tests/together.sql` en Postgres (solo contactos, de dos, estados, días cerrados, una vez por entreno).
+ */
+import { addDays } from 'date-fns';
+
+import { toDayKey } from '@/lib/dates';
+import type { TogetherApi } from '@/services/contracts';
+import type { NewChallengeInput } from '@/types/domain';
+
+const YO = 'demo-user';
+const ANA = 'demo-ana';
+const LUIS = 'demo-luis';
+const PEDRO = 'demo-pedro';
+
+function fresh(): TogetherApi {
+  jest.resetModules();
+  /* eslint-disable-next-line @typescript-eslint/no-require-imports -- recarga deliberada del estado demo */
+  return (require('@/services/demo/together') as typeof import('@/services/demo/together')).demoTogether;
+}
+
+const hoy = () => toDayKey(new Date());
+
+function reto(extra: Partial<NewChallengeInput> = {}): NewChallengeInput {
+  return {
+    name: 'Entrenos de la semana',
+    kind: 'workouts',
+    unit: 'workouts',
+    cadence: 'week',
+    mode: 'personal',
+    vs: false,
+    game: 'none',
+    starts_on: toDayKey(addDays(new Date(), -3)),
+    my_target: 3,
+    pal_id: ANA,
+    pal_target: 2,
+    ...extra,
+  };
+}
+
+beforeEach(() => {
+  jest.useFakeTimers({ advanceTimers: true });
+});
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+describe('el escenario de ejemplo', () => {
+  it('trae el reto con Ana andando y la invitación de Pedro', async () => {
+    const api = fresh();
+    const retos = await api.listChallenges(YO);
+    expect(retos.map((r) => r.id).sort()).toEqual(['reto-ana', 'reto-pedro']);
+    const pedro = retos.find((r) => r.id === 'reto-pedro');
+    expect(pedro?.participants.find((p) => p.user_id === YO)?.status).toBe('invited');
+    const checkins = await api.listCheckins(YO, ['reto-ana']);
+    expect(checkins.some((c) => c.user_id === ANA)).toBe(true);
+  });
+});
+
+describe('crear un reto (RF-TG4, RF-TG5)', () => {
+  it('me deja como dueña activa e invita al pal', async () => {
+    const api = fresh();
+    const r = await api.createChallenge(YO, reto());
+    expect(r.participants).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ user_id: YO, role: 'owner', status: 'active', target: 3 }),
+        expect.objectContaining({ user_id: ANA, role: 'member', status: 'invited', target: 2 }),
+      ]),
+    );
+    expect((await api.listChallenges(ANA)).some((x) => x.id === r.id)).toBe(true);
+  });
+
+  it('solo con contactos aceptados', async () => {
+    const api = fresh();
+    // Luis solo mandó solicitud: todavía no es contacto.
+    await expect(api.createChallenge(YO, reto({ pal_id: LUIS }))).rejects.toThrow('Solo puedes invitar a tus contactos.');
+  });
+
+  it('Juntos pide meta compartida y no lleva VS ni metas personales', async () => {
+    const api = fresh();
+    await expect(api.createChallenge(YO, reto({ mode: 'together', vs: true, shared_target: 100 }))).rejects.toThrow();
+    const r = await api.createChallenge(YO, reto({ mode: 'together', shared_target: 300 }));
+    expect(r.shared_target).toBe(300);
+    expect(r.participants.every((p) => p.target === null)).toBe(true);
+  });
+});
+
+describe('invitación y estados (RF-TG5, RF-TG8)', () => {
+  it('aceptar fija la fecha de unión; rechazar lo esconde', async () => {
+    const api = fresh();
+    await api.respondToInvitation(YO, 'reto-pedro', true);
+    const r = (await api.listChallenges(YO)).find((x) => x.id === 'reto-pedro');
+    expect(r?.participants.find((p) => p.user_id === YO)?.joined_at).not.toBeNull();
+
+    const otro = await api.createChallenge(YO, reto());
+    await api.respondToInvitation(ANA, otro.id, false);
+    expect((await api.listChallenges(ANA)).some((x) => x.id === otro.id)).toBe(false);
+  });
+
+  it('pausar abre un tramo y seguir lo cierra; salir no tiene vuelta', async () => {
+    const api = fresh();
+    await api.setMyStatus(YO, 'reto-ana', 'paused');
+    await api.setMyStatus(YO, 'reto-ana', 'active');
+    const r = (await api.listChallenges(YO)).find((x) => x.id === 'reto-ana');
+    expect(r?.pauses).toHaveLength(1);
+    expect(r?.pauses[0].to_at).not.toBeNull();
+    await api.setMyStatus(YO, 'reto-ana', 'left');
+    await expect(api.setMyStatus(YO, 'reto-ana', 'active')).rejects.toThrow('Ese cambio ya no se puede hacer');
+  });
+
+  it('terminar no borra los check-ins; solo quien lo creó termina', async () => {
+    const api = fresh();
+    const antes = (await api.listCheckins(YO, ['reto-ana'])).length;
+    await expect(api.endChallenge(ANA, 'reto-ana')).rejects.toThrow();
+    await api.endChallenge(YO, 'reto-ana');
+    const r = (await api.listChallenges(YO)).find((x) => x.id === 'reto-ana');
+    expect(r?.status).toBe('ended');
+    expect(r?.ended_at).not.toBeNull();
+    expect(await api.listCheckins(YO, ['reto-ana'])).toHaveLength(antes);
+  });
+
+  it('se cancela una invitación que nadie aceptó, pero no un reto andando', async () => {
+    const api = fresh();
+    const r = await api.createChallenge(YO, reto());
+    await api.cancelChallenge(YO, r.id);
+    expect((await api.listChallenges(YO)).some((x) => x.id === r.id)).toBe(false);
+    await expect(api.cancelChallenge(YO, 'reto-ana')).rejects.toThrow();
+  });
+});
+
+describe('check-ins (RF-TG9 – RF-TG13)', () => {
+  it('un mismo entreno cuenta una vez por reto: guardarlo otra vez lo corrige', async () => {
+    const api = fresh();
+    const base = { challenge_id: 'reto-ana', day: hoy(), activity_type: 'gym', source: 'kavi' as const, source_id: 'w-1' };
+    await api.saveCheckins(YO, [{ ...base, minutes: 40 }]);
+    await api.saveCheckins(YO, [{ ...base, minutes: 55 }]);
+    const mios = (await api.listCheckins(YO, ['reto-ana'])).filter((c) => c.source_id === 'w-1');
+    expect(mios).toHaveLength(1);
+    expect(mios[0].minutes).toBe(55);
+  });
+
+  it('no se registra en un día cerrado, en pausa ni como invitada', async () => {
+    const api = fresh();
+    const viejo = toDayKey(addDays(new Date(), -5));
+    await expect(
+      api.saveCheckins(YO, [{ challenge_id: 'reto-ana', day: viejo, activity_type: 'walk', source: 'manual', source_id: 'm-1' }]),
+    ).rejects.toThrow('Ese día ya cerró');
+    await expect(
+      api.saveCheckins(YO, [{ challenge_id: 'reto-pedro', day: hoy(), activity_type: 'walk', source: 'manual', source_id: 'm-2' }]),
+    ).rejects.toThrow('Ese día ya cerró');
+    await api.setMyStatus(YO, 'reto-ana', 'paused');
+    await expect(
+      api.saveCheckins(YO, [{ challenge_id: 'reto-ana', day: hoy(), activity_type: 'walk', source: 'manual', source_id: 'm-3' }]),
+    ).rejects.toThrow('Ese día ya cerró');
+  });
+
+  it('quien no está en el reto no ve sus check-ins', async () => {
+    const api = fresh();
+    expect(await api.listCheckins(PEDRO, ['reto-ana'])).toEqual([]);
+  });
+});
+
+describe('reacciones (RF-TG23)', () => {
+  it('una por persona y check-in, se cambia y se quita; nunca a lo propio', async () => {
+    const api = fresh();
+    const [mio] = await api.saveCheckins(YO, [
+      { challenge_id: 'reto-ana', day: hoy(), activity_type: 'walk', source: 'manual', source_id: 'm-9', minutes: 20 },
+    ]);
+    await expect(api.setReaction(YO, mio.id, 'bien')).rejects.toThrow();
+    await api.setReaction(ANA, mio.id, 'bien');
+    await api.setReaction(ANA, mio.id, 'choca');
+    expect(await api.listReactions(YO, [mio.id])).toEqual([expect.objectContaining({ user_id: ANA, reaction: 'choca' })]);
+    await api.setReaction(ANA, mio.id, null);
+    expect(await api.listReactions(YO, [mio.id])).toEqual([]);
+  });
+});

@@ -21,6 +21,12 @@ const AVISOS_DE_CLUB: Record<string, 'clubFull' | 'clubSource' | 'clubAlready' |
   library_club_annotation: 'clubAnnotation',
 };
 
+const AVISOS_DE_RETO: Record<string, 'togetherTwoPeople' | 'togetherStatus' | 'togetherRules'> = {
+  together_two_people: 'togetherTwoPeople',
+  together_status: 'togetherStatus',
+  together_rules: 'togetherRules',
+};
+
 export function toError(error: { message: string; code?: string; details?: string; hint?: string }): AuthUiError {
    
   console.error('[supabase]', error.code ?? 'sin código', error.message, error.details ?? '', error.hint ?? '');
@@ -41,6 +47,9 @@ export function toError(error: { message: string; code?: string; details?: strin
     void cerrarSiNoHaySesion();
     // Invitar a un club a quien no es contacto lo rechaza la RLS de sus miembros (13f, T305).
     if (/library_club_members/.test(error.message)) return new AuthUiError(t().errors.clubOnlyContacts, error);
+    // Invitar a un reto a quien no es contacto, o registrar en un día cerrado (spec 14, T413).
+    if (/challenge_participants/.test(error.message)) return new AuthUiError(t().errors.togetherOnlyContacts, error);
+    if (/challenge_checkins/.test(error.message)) return new AuthUiError(t().errors.togetherClosedDay, error);
     return new AuthUiError(t().errors.noPermission, error);
   }
   // 22023 lo usan las funciones de la base que ya traen el mensaje en español para la persona
@@ -58,6 +67,9 @@ export function toError(error: { message: string; code?: string; details?: strin
   // Club de lectura (13f, T305): las reglas de la base llegan con su aviso.
   const club = AVISOS_DE_CLUB[error.hint ?? ''] ?? AVISOS_DE_CLUB[error.message];
   if (club) return new AuthUiError(t().errors[club], error);
+  // Fitness Together (spec 14, T413): las reglas de los retos llegan con su aviso.
+  const reto = AVISOS_DE_RETO[error.hint ?? ''] ?? AVISOS_DE_RETO[error.message];
+  if (reto) return new AuthUiError(t().errors[reto], error);
   return new AuthUiError(AUTH_MESSAGES.generic, error);
 }
 
