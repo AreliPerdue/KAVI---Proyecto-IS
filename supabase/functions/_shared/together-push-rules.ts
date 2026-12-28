@@ -66,6 +66,10 @@ type Textos = {
   bingoShared: (reto: string) => string;
   reactionWith: (quien: string, reaccion: string, reto: string) => string;
   nudgeWith: (quien: string, frase: string, reto: string) => string;
+  streakWeeks: (quien: string, n: number, reto: string) => string;
+  streakMilestone: (quien: string, n: number, reto: string) => string;
+  streakDays: (quien: string, n: number, reto: string) => string;
+  endedAuto: (reto: string) => string;
   titulo: string;
   tuPal: string;
   unReto: string;
@@ -88,6 +92,11 @@ const TEXTOS: Record<Idioma, Textos> = {
     bingoShared: (reto) => `¡Bingo! Completaron juntos el tablero de “${reto}”`,
     reactionWith: (quien, reaccion, reto) => `${quien} reaccionó “${reaccion}” a tu registro en “${reto}”`,
     nudgeWith: (quien, frase, reto) => `${quien} te mandó ánimo en “${reto}”: ${frase}`,
+    streakWeeks: (quien, n, reto) =>
+      n === 1 ? `Primera semana en racha con ${quien} en “${reto}”` : `${n} semanas en racha con ${quien} en “${reto}”`,
+    streakMilestone: (quien, n, reto) => `¡Hito! ${n} semanas seguidas con ${quien} en “${reto}”`,
+    streakDays: (quien, n, reto) => `¡${n} días juntos con ${quien} en “${reto}”!`,
+    endedAuto: (reto) => `“${reto}” llegó a su fecha final. Mira cómo les fue`,
     titulo: 'KAVI Together',
     tuPal: 'Tu pal',
     unReto: 'un reto',
@@ -108,11 +117,21 @@ const TEXTOS: Record<Idioma, Textos> = {
     bingoShared: (reto) => `Bingo! You completed the board of “${reto}” together`,
     reactionWith: (quien, reaccion, reto) => `${quien} reacted “${reaccion}” to your check-in in “${reto}”`,
     nudgeWith: (quien, frase, reto) => `${quien} cheered you on in “${reto}”: ${frase}`,
+    streakWeeks: (quien, n, reto) =>
+      n === 1 ? `First week on a streak with ${quien} in “${reto}”` : `${n} weeks on a streak with ${quien} in “${reto}”`,
+    streakMilestone: (quien, n, reto) => `Milestone! ${n} weeks in a row with ${quien} in “${reto}”`,
+    streakDays: (quien, n, reto) => `${n} days together with ${quien} in “${reto}”!`,
+    endedAuto: (reto) => `“${reto}” reached its end date. See how you did`,
     titulo: 'KAVI Together',
     tuPal: 'Your pal',
     unReto: 'a challenge',
   },
 };
+
+/** Un número de semanas o días que vino en el aviso (entero positivo). */
+export function esConteo(v: unknown): v is number {
+  return typeof v === 'number' && Number.isInteger(v) && v > 0;
+}
 
 function de<T extends Record<string, string>>(tabla: T, clave: unknown): string | null {
   return typeof clave === 'string' && Object.prototype.hasOwnProperty.call(tabla, clave) ? tabla[clave as keyof T] : null;
@@ -128,9 +147,12 @@ export function textoDelPush(
   const t = TEXTOS[idioma];
   const nombre = quien?.trim() || t.tuPal;
   const nombreReto = reto?.trim() || t.unReto;
-  const { reaction, phrase, shared } = aviso.payload;
+  const { reaction, phrase, shared, weeks, days, milestone, auto } = aviso.payload;
   let body: string | null = null;
   if (aviso.kind === 'bingo_won' && shared === true) body = t.bingoShared(nombreReto);
+  else if (aviso.kind === 'ended' && auto === true) body = t.endedAuto(nombreReto);
+  else if (aviso.kind === 'streak' && esConteo(days)) body = t.streakDays(nombre, days, nombreReto);
+  else if (aviso.kind === 'streak' && esConteo(weeks)) body = milestone === true ? t.streakMilestone(nombre, weeks, nombreReto) : t.streakWeeks(nombre, weeks, nombreReto);
   else if (aviso.kind === 'reaction' && de(REACCIONES[idioma], reaction)) body = t.reactionWith(nombre, de(REACCIONES[idioma], reaction) as string, nombreReto);
   else if (aviso.kind === 'nudge' && de(FRASES[idioma], phrase)) body = t.nudgeWith(nombre, de(FRASES[idioma], phrase) as string, nombreReto);
   else if ((TIPOS as readonly string[]).includes(aviso.kind)) body = t.kinds[aviso.kind as Tipo](nombre, nombreReto);

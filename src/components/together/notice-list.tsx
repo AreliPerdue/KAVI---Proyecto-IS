@@ -11,7 +11,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useLanguage, useT } from '@/i18n';
 import { formatShortDate } from '@/lib/dates';
 import { esFrase, esReaccion } from '@/lib/together/cheers';
-import { haceCuanto } from '@/lib/together/notifications';
+import { esConteo, haceCuanto } from '@/lib/together/notifications';
 import type { TogetherNotification, TogetherNotificationKind } from '@/types/domain';
 
 const ICONO: Record<TogetherNotificationKind, typeof Bell> = {
@@ -63,7 +63,12 @@ export function textoDeAviso(
 ): string {
   const n = tx.together.notices;
   if (aviso.kind === 'bingo_won' && aviso.payload.shared === true) return n.bingoShared(reto);
-  const { reaction, phrase } = aviso.payload;
+  const { reaction, phrase, weeks, days, milestone, auto } = aviso.payload;
+  if (aviso.kind === 'ended' && auto === true) return n.endedAuto(reto);
+  if (aviso.kind === 'streak' && esConteo(days)) return n.streakDays(quien, days, reto);
+  if (aviso.kind === 'streak' && esConteo(weeks)) {
+    return milestone === true ? n.streakMilestone(quien, weeks, reto) : n.streakWeeks(quien, weeks, reto);
+  }
   if (aviso.kind === 'reaction' && esReaccion(reaction)) return n.reactionWith(quien, tx.together.cheer.reactions[reaction], reto);
   if (aviso.kind === 'nudge' && esFrase(phrase)) return n.nudgeWith(quien, tx.together.cheer.phrases[phrase], reto);
   return n.kinds[aviso.kind](quien, reto);

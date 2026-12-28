@@ -430,3 +430,7 @@ enabled = true
 # Push de Together (T422): la llama la base con pg_net, sin sesión; la función solo confía en el id del aviso.
 [functions.together-push]
 verify_jwt = false
+
+# Revisión de cada hora (T423): la llama pg_cron sin sesión; es idempotente.
+[functions.together-hourly]
+verify_jwt = false

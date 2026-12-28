@@ -81,6 +81,36 @@ nada aparece todo junto en la misma pantalla (P2).
 - **RF-TG16. Se calcula, no se guarda.** Como en el Gym Tracker, la racha y el progreso se calculan de los
   check-ins; solo se guardan las decisiones (pausas, gracia usada).
 
+### Cómo se ve el avance (RF-TG32 – RF-TG39, aprobado por Areli el 28 dic 2026 a partir de sus imágenes)
+
+La racha sigue siendo **por semanas, sin límite** (RF-TG14), pero los días se ven. Todo con el sistema de diseño de
+KAVI (colores de persona, iconos, nada de lila), tomando ideas de sus imágenes de referencia, sin copiar ninguna app.
+
+- **RF-TG32. La semana en círculos.** En el detalle del reto, una fila L M M J V S D de la semana en curso por cada
+  quien: el día con registro va lleno en el color de la persona con palomita; hoy lleva anillo; los días que faltan
+  van vacíos y los de pausa con guion. En la tarjeta del reto va la mía, pequeña. Es informativa: un día vacío no
+  regaña a nadie.
+- **RF-TG33. Racha · Total · Mejor.** Tres recuadros: la racha juntos en semanas, el **total de días que se movieron
+  los dos** (días con registro de cada quien en el mismo día) y la mejor racha. En retos de una persona (el pal no ha
+  aceptado) solo se ve lo propio.
+- **RF-TG34. "Día 22 de 60".** En un reto con fecha de fin, cuántos días van y una barra de avance; sin fin, "Día 22".
+  Al crear un reto, atajos de duración: 7, 30, 60, 90 días o sin fin (las fechas se siguen pudiendo elegir a mano).
+- **RF-TG35. "Hoy ya cumpliste".** Si hoy ya hay un registro mío en el reto, el botón "Me moví" se vuelve una tarjeta
+  "Hoy ya te moviste" con lo registrado; lo hecho a mano se puede deshacer ahí mismo (un entreno de KAVI no: se
+  corrige en el Gym Tracker). Se puede seguir registrando más.
+- **RF-TG36. Registros de cada quien.** Una lista con cada participante y cuántos registros lleva en el reto (y esta
+  semana). En VS, una corona junto a quien va arriba por porcentaje de su meta (RF-TG6), nunca por números crudos.
+- **RF-TG37. Esta semana en barras.** Una gráfica pequeña con los minutos de cada día de la semana, apilados con el
+  color de cada quien, para ver de un vistazo cómo se movieron juntos.
+- **RF-TG38. Resultados al terminar.** Un reto terminado abre con su resumen: días, días juntos, mejor racha, total de
+  cada quien y, en VS, quién ganó y por cuánto, con un tono de celebración para los dos (nada de "perdiste").
+- **RF-TG39. Tus rachas siempre a la vista.** Arriba de Together, una fila con cada pal (su avatar) y la racha que
+  llevan juntos (la mayor entre sus retos activos), para verla sin entrar a cada reto; tocarla abre ese reto. Debajo,
+  **"Actividad de tus pals"**: sus registros recientes de todos los retos, con la reacción a la mano (RF-TG23). Sin
+  avisos de culpa: no se muestra "no ha hecho nada" ni "falló 3 días".
+
+Fuera por ahora: puntos, niveles, insignias y tablas con desconocidos (piden un sistema propio; van a "Después").
+
 ## 5. Juegos de esta versión (RF-TG17 – RF-TG22)
 
 ### Bingo
@@ -114,7 +144,7 @@ nada aparece todo junto en la misma pantalla (P2).
   movimiento hoy?", "¡Que no se nos caiga la racha!"). Máximo **3 al día** por persona y reto.
 - **RF-TG25. Avisos dentro de la app** (en las tres plataformas). Una lista "Avisos" en Together, con número en
   la pestaña de Fitness. Avisos de esta versión: invitación a un reto, pal aceptó o salió, empujoncito,
-  reacción, pal completó su meta de la semana, racha juntos (cada 4 semanas), bingo ganado, quedan 3 días del
+  reacción, pal completó su meta de la semana, racha juntos (cada semana que sigue, con hitos; ver RF-TG29), bingo ganado, quedan 3 días del
   reto, reto terminado.
 - **RF-TG26. Notificación en el teléfono (push).** Los mismos avisos llegan como notificación del teléfono en
   **Android**; en iOS cuando exista la cuenta de Apple Developer; en web se quedan en la lista (excepción que
@@ -126,9 +156,18 @@ nada aparece todo junto en la misma pantalla (P2).
 - **RF-TG28. Control de cada quien.** En Fitness → ⚙ Ajustes → "Together": silenciar a un pal o un reto (sin
   salirse), apagar los empujoncitos, y **horas de silencio** (por omisión 22:00–08:00 en tu zona horaria).
   En horas de silencio el aviso se guarda en la lista, pero no suena.
-- **RF-TG29. Avisos que dependen de la hora** ("quedan 3 días", el resumen de la semana) los revisa una tarea
-  programada del servidor una vez por hora, respetando la zona y las horas de silencio de cada quien. **No hay
-  avisos de culpa** ("tu pal no ha hecho nada hoy"): el documento pide ánimo sin presión.
+- **RF-TG29. Avisos que dependen de la hora** los revisa una tarea programada del servidor (`pg_cron`, P-2) una
+  vez por hora, respetando la zona y las horas de silencio de cada quien: `pg_cron` llama a la Edge Function
+  `together-hourly`, que cuenta la racha con el mismo núcleo que la app (`supabase/functions/_shared/together-streak.ts`)
+  y anota cada aviso en `together_notices_sent` (sin acceso desde la app) para no repetirlo. A quien está en horas
+  de silencio el aviso le llega en la primera hora fuera de ellas. **No hay avisos de culpa** ("tu pal no ha
+  hecho nada hoy"): el documento pide ánimo sin presión. Son:
+  - **Quedan 3 días** de un reto con fecha de fin.
+  - **Racha juntos (aprobado por Areli el 28 dic 2026):** cada semana que la racha sigue ("5 semanas en racha con
+    Ana en “Moverse juntas”"), y con texto de hito al llegar a 4 semanas (un mes), 12 (tres meses), 26 (medio año) y 52 (un
+    año), y a 10, 25, 50, 100, 200 y 365 **días juntos** (RF-TG33). Se avisa una vez por hito y por semana.
+  - **Reto terminado** al pasar su fecha de fin (el reto se termina solo y abre con sus resultados, RF-TG38). El
+    aviso no nombra a nadie: "“Moverse juntas” llegó a su fecha final. Mira cómo les fue".
 - **RF-TG30. Textos** en `src/i18n/es` y `src/i18n/en`; el humor solo en `src/constants/gymrat.ts` y se apaga
   con "Modo serio" (spec 07 §8).
 

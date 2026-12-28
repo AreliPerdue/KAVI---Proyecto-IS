@@ -60,6 +60,29 @@ describe('textos del push', () => {
     }
   });
 
+  it.each([
+    ['es', es],
+    ['en', en],
+  ] as const)('racha, hitos y fin por fecha dicen lo mismo que la lista (%s)', (idioma, tx) => {
+    const n = tx.together.notices;
+    const cuerpo = (kind: string, payload: Record<string, unknown>) => textoDelPush({ kind, payload }, idioma, 'Ana', 'Moverse')?.body;
+    expect(cuerpo('streak', { weeks: 1, milestone: false })).toBe(n.streakWeeks('Ana', 1, 'Moverse'));
+    expect(cuerpo('streak', { weeks: 3, milestone: false })).toBe(n.streakWeeks('Ana', 3, 'Moverse'));
+    expect(cuerpo('streak', { weeks: 12, milestone: true })).toBe(n.streakMilestone('Ana', 12, 'Moverse'));
+    expect(cuerpo('streak', { days: 100, milestone: true })).toBe(n.streakDays('Ana', 100, 'Moverse'));
+    expect(cuerpo('ended', { auto: true })).toBe(n.endedAuto('Moverse'));
+    // Un conteo raro cae al texto general.
+    expect(cuerpo('streak', { weeks: -2 })).toBe(n.kinds.streak('Ana', 'Moverse'));
+    expect(cuerpo('streak', { weeks: '5' })).toBe(n.kinds.streak('Ana', 'Moverse'));
+  });
+
+  it('una semana se dice en singular y los hitos celebran', () => {
+    expect(es.together.notices.streakWeeks('Ana', 1, 'R')).toBe('Primera semana en racha con Ana en “R”');
+    expect(es.together.notices.streakWeeks('Ana', 5, 'R')).toBe('5 semanas en racha con Ana en “R”');
+    expect(es.together.notices.streakMilestone('Ana', 52, 'R')).toBe('¡Hito! 52 semanas seguidas con Ana en “R”');
+    expect(en.together.notices.streakDays('Ana', 10, 'R')).toBe('10 days together with Ana in “R”!');
+  });
+
   it('sin nombre ni reto usa textos generales; un tipo desconocido no se manda', () => {
     expect(textoDelPush({ kind: 'accepted', payload: {} }, 'es', null, null)).toEqual({
       title: 'KAVI Together',

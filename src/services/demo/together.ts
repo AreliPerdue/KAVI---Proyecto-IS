@@ -314,6 +314,8 @@ function sembrar(): void {
   });
   if (mio) avisar(DEMO_USER.id, DEMO_CONTACTS.ana.id, 'reaction', 'reto-ana', { checkinId: mio.id, payload: { reaction: 'vamos' }, at: creado, read: true });
   avisar(DEMO_USER.id, DEMO_CONTACTS.ana.id, 'nudge', 'reto-ana', { payload: { phrase: 'racha' }, at: addDays(lunes, -1).toISOString(), read: true });
+  // La revisión de cada hora (T423) celebró el lunes las tres semanas seguidas.
+  avisar(DEMO_USER.id, DEMO_CONTACTS.ana.id, 'streak', 'reto-ana', { payload: { weeks: 3, milestone: false }, at: lunes.toISOString(), read: true });
   avisar(DEMO_USER.id, DEMO_CONTACTS.pedro.id, 'invited', 'reto-pedro');
 }
 

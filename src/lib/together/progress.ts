@@ -1,8 +1,9 @@
-import { addDays, addWeeks, format } from 'date-fns';
-
 import { fromDayKey, toDayKey } from '@/lib/dates';
 import { weekKey } from '@/lib/gym/streak';
-import type { ChallengeCheckin, ChallengeParticipant, ChallengeUnit, ChallengeWithPeople } from '@/types/domain';
+import type { ChallengeCheckin, ChallengeWithPeople } from '@/types/domain';
+
+import * as nucleo from '../../../supabase/functions/_shared/together-streak';
+import { quienesJuegan, valorEn } from '../../../supabase/functions/_shared/together-streak';
 
 /**
  * Cálculos de Fitness Together (spec 14, RF-TG6, RF-TG13 – RF-TG16). Todo sale de los check-ins: nada de esto se
@@ -10,41 +11,17 @@ import type { ChallengeCheckin, ChallengeParticipant, ChallengeUnit, ChallengeWi
  * semana de cada persona es lunes a domingo de **su** calendario sin convertir zonas.
  */
 
-/** Cuánto vale un conjunto de check-ins en la unidad del reto. */
-export function valorEn(unit: ChallengeUnit, checkins: readonly ChallengeCheckin[]): number {
-  switch (unit) {
-    case 'days':
-      return new Set(checkins.map((c) => c.day)).size;
-    case 'workouts':
-      return checkins.length;
-    case 'minutes':
-      return checkins.reduce((s, c) => s + (c.minutes ?? 0), 0);
-    case 'reps':
-      return checkins.reduce((s, c) => s + (c.reps ?? 0), 0);
-  }
-}
+export { diasJuntos, quienesJuegan, valorEn } from '../../../supabase/functions/_shared/together-streak';
 
-/** Quien llegó a entrar (aceptó o creó). Los invitados y quien rechazó no cuentan. */
-export function quienesJuegan(reto: ChallengeWithPeople): ChallengeParticipant[] {
-  return reto.participants.filter((p) => p.joined_at && p.status !== 'declined');
-}
+/** Un instante (cuándo entró alguien, una pausa) como día de este dispositivo. */
+const diaLocal = (iso: string) => toDayKey(new Date(iso));
 
 function enSemana(semana: string, c: ChallengeCheckin): boolean {
   return weekKey(fromDayKey(c.day)) === semana;
 }
 
-/** Último día que cuenta: el fin del reto, el día que se terminó, u hoy. */
 function ultimoDia(reto: ChallengeWithPeople, hoy: string): string {
-  const candidatos = [hoy];
-  if (reto.ends_on) candidatos.push(reto.ends_on);
-  if (reto.ended_at) candidatos.push(toDayKey(new Date(reto.ended_at)));
-  return candidatos.sort()[0];
-}
-
-/** Primer día que cuenta para la racha juntos: cuando ya estaban los dos. */
-function primerDiaJuntos(reto: ChallengeWithPeople): string {
-  const unidos = quienesJuegan(reto).map((p) => toDayKey(new Date(p.joined_at as string)));
-  return [reto.starts_on, ...unidos].sort().at(-1) as string;
+  return nucleo.ultimoDia(reto, hoy, diaLocal);
 }
 
 export type Avance = {
@@ -93,13 +70,7 @@ export function medidor(reto: ChallengeWithPeople, checkins: readonly ChallengeC
 }
 
 /** Lunes de cada semana entre dos días, ambos incluidos. */
-export function semanasEntre(desde: string, hasta: string): string[] {
-  if (hasta < desde) return [];
-  const fin = weekKey(fromDayKey(hasta));
-  const semanas: string[] = [];
-  for (let s = weekKey(fromDayKey(desde)); s <= fin; s = format(addWeeks(fromDayKey(s), 1), 'yyyy-MM-dd')) semanas.push(s);
-  return semanas;
-}
+export const semanasEntre = nucleo.semanasEntre;
 
 export type MarcadorVs = { user_id: string; puntos: number }[];
 
@@ -122,76 +93,11 @@ export function marcadorVs(reto: ChallengeWithPeople, checkins: readonly Challen
   });
 }
 
-export type EstadoSemana = 'cumplida' | 'gracia' | 'rota' | 'pausa' | 'parcial' | 'en_curso';
+export type EstadoSemana = nucleo.EstadoSemana;
 
-export type RachaJuntos = {
-  /** Semanas seguidas que lleva. */
-  actual: number;
-  mejor: number;
-  semanas: { semana: string; estado: EstadoSemana }[];
-};
+export type RachaJuntos = nucleo.Racha;
 
-/** ¿Alguna pausa toca esa semana? Entonces se congela: no suma ni rompe (RF-TG8). */
-function semanaPausada(reto: ChallengeWithPeople, semana: string): boolean {
-  const inicio = semana;
-  const fin = toDayKey(addDays(fromDayKey(semana), 6));
-  return reto.pauses.some((p) => {
-    const desde = toDayKey(new Date(p.from_at));
-    const hasta = p.to_at ? toDayKey(new Date(p.to_at)) : '9999-12-31';
-    return desde <= fin && hasta >= inicio;
-  });
-}
-
-/** ¿Cumplieron esa semana? Juntos: la suma llega a la meta compartida. Metas personales: las dos personas. */
-function semanaCumplida(reto: ChallengeWithPeople, checkins: readonly ChallengeCheckin[], semana: string, jugadores: ChallengeParticipant[]): boolean {
-  const deLaSemana = checkins.filter((c) => c.challenge_id === reto.id && enSemana(semana, c));
-  if (reto.mode === 'together') {
-    const total = jugadores.reduce((s, p) => s + valorEn(reto.unit, deLaSemana.filter((c) => c.user_id === p.user_id)), 0);
-    return total >= (reto.shared_target ?? Infinity);
-  }
-  return jugadores.every((p) => p.target !== null && valorEn(reto.unit, deLaSemana.filter((c) => c.user_id === p.user_id)) >= p.target);
-}
-
-/**
- * Racha juntos por semanas (RF-TG14 – RF-TG16). Una semana suma cuando cumplieron; la semana en curso solo suma si
- * ya cumplieron (si no, todavía no rompe). Una semana con pausa se congela. Las semanas incompletas del principio o
- * del final suman si cumplen y no rompen si no. La primera semana fallida de cada mes usa la gracia y la racha sigue;
- * sin gracia vuelve a cero, pero la mejor racha queda. Solo aplica a metas semanales.
- */
+/** Racha juntos por semanas (RF-TG14 – RF-TG16); el cálculo vive en el núcleo compartido con el servidor. */
 export function rachaJuntos(reto: ChallengeWithPeople, checkins: readonly ChallengeCheckin[], hoy: string): RachaJuntos | null {
-  if (reto.cadence !== 'week') return null;
-  const jugadores = quienesJuegan(reto);
-  if (jugadores.length < 2) return { actual: 0, mejor: 0, semanas: [] };
-  const desde = primerDiaJuntos(reto);
-  const hasta = ultimoDia(reto, hoy);
-  const semanaDeHoy = weekKey(fromDayKey(hoy));
-  const graciaPorMes = new Set<string>();
-  let actual = 0;
-  let mejor = 0;
-  const semanas: RachaJuntos['semanas'] = [];
-  for (const semana of semanasEntre(desde, hasta)) {
-    const domingo = toDayKey(addDays(fromDayKey(semana), 6));
-    const incompleta = semana < desde || domingo > hasta;
-    const cumplida = semanaCumplida(reto, checkins, semana, jugadores);
-    let estado: EstadoSemana;
-    if (cumplida) {
-      estado = 'cumplida';
-      actual += 1;
-    } else if (semanaPausada(reto, semana)) {
-      estado = 'pausa';
-    } else if (semana === semanaDeHoy && domingo >= hoy) {
-      estado = 'en_curso';
-    } else if (incompleta) {
-      estado = 'parcial';
-    } else if (!graciaPorMes.has(semana.slice(0, 7))) {
-      graciaPorMes.add(semana.slice(0, 7));
-      estado = 'gracia';
-    } else {
-      estado = 'rota';
-      actual = 0;
-    }
-    mejor = Math.max(mejor, actual);
-    semanas.push({ semana, estado });
-  }
-  return { actual, mejor, semanas };
+  return nucleo.rachaJuntos(reto, checkins, hoy, diaLocal);
 }

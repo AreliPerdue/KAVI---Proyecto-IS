@@ -924,5 +924,49 @@ do $$ begin
   raise notice 'OK 14 · teléfonos para el push';
 end $$;
 
+-- ═══ 15. Revisión de cada hora (T423): la bitácora es solo de la función y el fin por fecha avisa a los dos ═══
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+do $$ begin
+  begin
+    perform 1 from public.together_notices_sent;
+    raise exception 'FALLO 15a: Ana lee la bitácora de avisos';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.together_notices_sent (challenge_id, user_id, key)
+    values ('d0000000-0000-4000-8000-0000000000d1','aaaaaaaa-0000-4000-8000-0000000000a1','streak-d-10');
+    raise exception 'FALLO 15b: Ana se anotó un hito para no recibirlo';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+set role service_role;
+select pg_temp.act_as(null);
+insert into public.together_notices_sent (challenge_id, user_id, key)
+values ('d0000000-0000-4000-8000-0000000000d1','aaaaaaaa-0000-4000-8000-0000000000a1','streak-d-10')
+on conflict do nothing;
+insert into public.together_notices_sent (challenge_id, user_id, key)
+values ('d0000000-0000-4000-8000-0000000000d1','aaaaaaaa-0000-4000-8000-0000000000a1','streak-d-10')
+on conflict do nothing;
+-- La función termina el reto sin sesión: nadie es el actor y el aviso dice que llegó a su fecha.
+update public.challenges set status = 'ended' where id = 'd0000000-0000-4000-8000-0000000000d1';
+do $$ begin
+  if (select count(*) from public.together_notices_sent) <> 1 then
+    raise exception 'FALLO 15c: la bitácora repitió un aviso';
+  end if;
+  if (select count(*) from public.notifications
+      where challenge_id = 'd0000000-0000-4000-8000-0000000000d1' and kind = 'ended'
+        and actor_id is null and payload = '{"auto": true}'::jsonb) < 2 then
+    raise exception 'FALLO 15d: el fin por fecha no avisó a los dos';
+  end if;
+  -- La función también crea avisos con la misma regla de siempre.
+  perform public.together_notify('aaaaaaaa-0000-4000-8000-0000000000a1', 'bbbbbbbb-0000-4000-8000-0000000000b2', 'streak',
+    'd0000000-0000-4000-8000-0000000000d1', null, '{"weeks": 4, "milestone": true}'::jsonb);
+  if not exists (select 1 from public.notifications where kind = 'streak' and payload ->> 'weeks' = '4') then
+    raise exception 'FALLO 15e: la función no pudo avisar la racha';
+  end if;
+  raise notice 'OK 15 · revisión de cada hora';
+end $$;
+
 reset role;
 delete from auth.users where email like '%@together.test';

@@ -1,5 +1,7 @@
 import type { TogetherNotification, TogetherSettings } from '@/types/domain';
 
+export { esConteo } from '../../../supabase/functions/_shared/together-push-rules';
+
 /**
  * Avisos y ajustes de Together (spec 14, RF-TG25, RF-TG28). Los avisos los crea la base; aquí solo lo que el
  * teléfono necesita para mostrarlos y para leer los ajustes igual en Supabase y en demo.

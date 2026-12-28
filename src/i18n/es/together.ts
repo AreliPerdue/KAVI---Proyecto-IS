@@ -270,6 +270,11 @@ export const together = {
       ending_soon: (_quien: string, reto: string) => `Quedan 3 días de “${reto}”`,
     },
     bingoShared: (reto: string) => `¡Bingo! Completaron juntos el tablero de “${reto}”`,
+    streakWeeks: (quien: string, n: number, reto: string) =>
+      n === 1 ? `Primera semana en racha con ${quien} en “${reto}”` : `${n} semanas en racha con ${quien} en “${reto}”`,
+    streakMilestone: (quien: string, n: number, reto: string) => `¡Hito! ${n} semanas seguidas con ${quien} en “${reto}”`,
+    streakDays: (quien: string, n: number, reto: string) => `¡${n} días juntos con ${quien} en “${reto}”!`,
+    endedAuto: (reto: string) => `“${reto}” llegó a su fecha final. Mira cómo les fue`,
     reactionWith: (quien: string, reaccion: string, reto: string) => `${quien} reaccionó “${reaccion}” a tu registro en “${reto}”`,
     nudgeWith: (quien: string, frase: string, reto: string) => `${quien} te mandó ánimo en “${reto}”: ${frase}`,
     ago: {

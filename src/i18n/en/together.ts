@@ -271,6 +271,11 @@ export const together: Dictionary['together'] = {
       ending_soon: (_quien: string, reto: string) => `3 days left in “${reto}”`,
     },
     bingoShared: (reto: string) => `Bingo! You completed the board of “${reto}” together`,
+    streakWeeks: (quien: string, n: number, reto: string) =>
+      n === 1 ? `First week on a streak with ${quien} in “${reto}”` : `${n} weeks on a streak with ${quien} in “${reto}”`,
+    streakMilestone: (quien: string, n: number, reto: string) => `Milestone! ${n} weeks in a row with ${quien} in “${reto}”`,
+    streakDays: (quien: string, n: number, reto: string) => `${n} days together with ${quien} in “${reto}”!`,
+    endedAuto: (reto: string) => `“${reto}” reached its end date. See how you did`,
     reactionWith: (quien: string, reaccion: string, reto: string) => `${quien} reacted “${reaccion}” to your check-in in “${reto}”`,
     nudgeWith: (quien: string, frase: string, reto: string) => `${quien} cheered you on in “${reto}”: ${frase}`,
     ago: {

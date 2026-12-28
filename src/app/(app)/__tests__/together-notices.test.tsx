@@ -97,3 +97,21 @@ it('una reacción y un empujoncito dicen cuál fue; sin dato, el texto general (
   expect(screen.getByText(n.nudgeWith('Ana', ch.phrases.racha, 'Moverse juntas'))).toBeTruthy();
   expect(screen.getByText(n.kinds.nudge('Ana', 'Moverse juntas'))).toBeTruthy();
 });
+
+it('la racha dice cuántas semanas o días llevan y el fin por fecha no culpa a nadie (T423)', async () => {
+  mockAvisos = {
+    isPending: false,
+    isError: false,
+    data: [
+      aviso('n1', { kind: 'streak', payload: { weeks: 3, milestone: false } }),
+      aviso('n2', { kind: 'streak', payload: { weeks: 4, milestone: true } }),
+      aviso('n3', { kind: 'streak', payload: { days: 25, milestone: true } }),
+      aviso('n4', { kind: 'ended', actor_id: null, payload: { auto: true } }),
+    ],
+  };
+  await render(<Pantalla />);
+  expect(screen.getByText(n.streakWeeks('Ana', 3, 'Moverse juntas'))).toBeTruthy();
+  expect(screen.getByText(n.streakMilestone('Ana', 4, 'Moverse juntas'))).toBeTruthy();
+  expect(screen.getByText(n.streakDays('Ana', 25, 'Moverse juntas'))).toBeTruthy();
+  expect(screen.getByText(n.endedAuto('Moverse juntas'))).toBeTruthy();
+});

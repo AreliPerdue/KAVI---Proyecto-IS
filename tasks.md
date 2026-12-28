@@ -1794,8 +1794,14 @@ diario visual, el álbum de stickers, los demás juegos y los grupos van en spec
   push de Expo desde una Edge Function de Supabase que llama la base con `pg_net` (P-2), sin sonar en horas de
   silencio. Necesita proyecto de Firebase (gratis, sin tarjeta)
   y APK nuevo. iOS cuando exista la cuenta de Apple Developer. (RF-TG26) Dep: T421
-- [ ] T423 Avisos que dependen de la hora con `pg_cron` en Supabase (P-2): quedan 3 días, racha juntos y reto terminado,
-  en la zona y horas de silencio de cada quien; sin avisos de culpa. (RF-TG29) Dep: T420
+- [x] T423 Avisos que dependen de la hora con `pg_cron` en Supabase (P-2): quedan 3 días, racha juntos cada semana
+  con hitos (semanas y días juntos) y reto terminado al pasar su fecha, en la zona de cada quien; sin avisos de
+  culpa. (RF-TG29) Dep: T420
+- [ ] T423a La semana en círculos, Racha · Total · Mejor (con días juntos), "Día 22 de 60" con atajos de duración al
+  crear, "Hoy ya te moviste" con deshacer, registros de cada quien y la semana en barras. (RF-TG32 – RF-TG37)
+  Dep: T417
+- [ ] T423b Resultados al terminar un reto, tus rachas con cada pal arriba de Together y "Actividad de tus pals" con
+  reacciones. (RF-TG38, RF-TG39) Dep: T423a, T421
 - [ ] T424 Filtro "Retos" en el calendario: mis check-ins y los de mis pals en su color, inicio y fin de cada
   reto. (RF-TG31) Dep: T416
 

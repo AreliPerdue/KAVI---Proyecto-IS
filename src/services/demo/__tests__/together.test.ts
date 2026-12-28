@@ -246,10 +246,10 @@ describe('Bingo (T419)', () => {
 });
 
 describe('avisos (T420)', () => {
-  it('el escenario trae cinco avisos, dos sin leer, y marcarlos solo toca los míos', async () => {
+  it('el escenario trae seis avisos, dos sin leer, y marcarlos solo toca los míos', async () => {
     const api = fresh();
     const avisos = await api.listNotifications(YO);
-    expect(avisos.map((a) => a.kind).sort()).toEqual(['accepted', 'invited', 'nudge', 'pal_week_goal', 'reaction']);
+    expect(avisos.map((a) => a.kind).sort()).toEqual(['accepted', 'invited', 'nudge', 'pal_week_goal', 'reaction', 'streak']);
     expect(avisos.filter((a) => !a.read_at)).toHaveLength(2);
     expect(avisos[0].created_at >= avisos[1].created_at).toBe(true);
     await api.markNotificationsRead(ANA, avisos.map((a) => a.id));
