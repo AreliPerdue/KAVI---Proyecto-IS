@@ -11,6 +11,8 @@ import { toDayKey } from '@/lib/dates';
 import type { TogetherApi } from '@/services/contracts';
 import { DEMO_CONTACTS, DEMO_USER, delay, demoState, emitDataChange, nextId } from '@/services/demo/store';
 import type {
+  BingoBoard,
+  BingoSquare,
   Challenge,
   ChallengeCheckin,
   ChallengeParticipant,
@@ -27,6 +29,8 @@ const pauses: ChallengePause[] = [];
 const checkins: ChallengeCheckin[] = [];
 const reactions: CheckinReaction[] = [];
 const swaps: MissionSwap[] = [];
+const boards: Omit<BingoBoard, 'squares'>[] = [];
+const squares: BingoSquare[] = [];
 
 function ahora(): string {
   return new Date().toISOString();
@@ -108,6 +112,9 @@ function sembrar(): void {
     exercise_ids: [],
     starts_on: toDayKey(inicio),
     ends_on: null,
+    bingo_size: null,
+    bingo_win: null,
+    bingo_shared: null,
     status: 'active',
     ended_at: null,
     created_at: creado,
@@ -164,6 +171,9 @@ function sembrar(): void {
     exercise_ids: [],
     starts_on: hoy,
     ends_on: toDayKey(addDays(new Date(), 30)),
+    bingo_size: null,
+    bingo_win: null,
+    bingo_shared: null,
     status: 'active',
     ended_at: null,
     created_at: ahora(),
@@ -172,9 +182,79 @@ function sembrar(): void {
     { challenge_id: 'reto-pedro', user_id: DEMO_CONTACTS.pedro.id, role: 'owner', status: 'active', target: null, joined_at: ahora(), created_at: ahora() },
     { challenge_id: 'reto-pedro', user_id: DEMO_USER.id, role: 'member', status: 'invited', target: null, joined_at: null, created_at: ahora() },
   );
+
+  // Un Bingo 4×4 con Ana, cada quien con su tablero: el de Ana ya lleva marcas; el mío falta armarlo.
+  const haceUnaSemana = addDays(new Date(), -7);
+  challenges.push({
+    id: 'reto-bingo',
+    created_by: DEMO_CONTACTS.ana.id,
+    name: 'Bingo de movimiento',
+    description: null,
+    kind: 'active_days',
+    unit: 'days',
+    cadence: 'total',
+    mode: 'personal',
+    vs: true,
+    game: 'bingo',
+    shared_target: null,
+    exercise_ids: [],
+    starts_on: toDayKey(haceUnaSemana),
+    ends_on: toDayKey(addDays(new Date(), 21)),
+    bingo_size: 4,
+    bingo_win: 'line',
+    bingo_shared: false,
+    status: 'active',
+    ended_at: null,
+    created_at: haceUnaSemana.toISOString(),
+  });
+  participants.push(
+    { challenge_id: 'reto-bingo', user_id: DEMO_CONTACTS.ana.id, role: 'owner', status: 'active', target: 8, joined_at: haceUnaSemana.toISOString(), created_at: haceUnaSemana.toISOString() },
+    { challenge_id: 'reto-bingo', user_id: DEMO_USER.id, role: 'member', status: 'active', target: 8, joined_at: haceUnaSemana.toISOString(), created_at: haceUnaSemana.toISOString() },
+  );
+  const tableroAna = { id: 'bingo-ana', challenge_id: 'reto-bingo', owner_id: DEMO_CONTACTS.ana.id, created_by: DEMO_CONTACTS.ana.id, started_at: null as string | null, created_at: haceUnaSemana.toISOString() };
+  boards.push(tableroAna);
+  const casillasAna = ['walk_20', 'yoga_15', 'stairs', 'dance_two_songs', 'stretch_10', 'bike_20', 'walk_no_phone', 'balance', 'outdoor_workout', 'swim_20', 'mobility_morning', 'play_sport', 'active_break', 'easy_jog', 'gentle_core', 'nature_walk'];
+  casillasAna.forEach((activity_id, position) =>
+    squares.push({ id: `casilla-ana-${position}`, board_id: tableroAna.id, position, activity_id, checkin_id: null, marked_by: null, marked_at: null }),
+  );
+  // Ana marcó tres casillas con sus registros de la semana.
+  [0, 5, 10].forEach((position, i) => {
+    const dia = addDays(haceUnaSemana, i * 2 + 1);
+    const chk: ChallengeCheckin = {
+      id: nextId('chk'), challenge_id: 'reto-bingo', user_id: DEMO_CONTACTS.ana.id, day: toDayKey(dia), activity_type: 'walk', minutes: 25,
+      reps: null, note: null, source: 'manual', source_id: nextId('fuente'), created_at: dia.toISOString(), updated_at: dia.toISOString(),
+    };
+    checkins.push(chk);
+    Object.assign(squares[squares.length - 16 + position], { checkin_id: chk.id, marked_by: DEMO_CONTACTS.ana.id, marked_at: dia.toISOString() });
+    tableroAna.started_at ??= dia.toISOString();
+  });
 }
 
 sembrar();
+
+/** ¿Juego activo en este Bingo? Igual que `bingo_can_play` en la base. */
+function puedoJugarBingo(userId: string, challengeId: string): boolean {
+  const reto = challenges.find((c) => c.id === challengeId);
+  const yo = participants.find((p) => p.challenge_id === challengeId && p.user_id === userId);
+  return !!reto && reto.status === 'active' && reto.game === 'bingo' && yo?.status === 'active';
+}
+
+function tableroDe(boardId: string) {
+  const b = boards.find((x) => x.id === boardId);
+  if (!b) throw new AuthUiError(t().errors.togetherGone);
+  return b;
+}
+
+function puedoMover(userId: string, boardId: string) {
+  const b = tableroDe(boardId);
+  if ((b.owner_id !== null && b.owner_id !== userId) || !puedoJugarBingo(userId, b.challenge_id)) throw new AuthUiError(t().errors.noPermission);
+  return b;
+}
+
+
+function conCasillas(b: Omit<BingoBoard, 'squares'>): BingoBoard {
+  return { ...b, squares: squares.filter((q) => q.board_id === b.id).sort((x, y) => x.position - y.position).map((q) => ({ ...q })) };
+}
 
 export const demoTogether: TogetherApi = {
   async listChallenges(userId) {
@@ -190,6 +270,8 @@ export const demoTogether: TogetherApi = {
     if (input.pal_id === userId || !conectados(userId, input.pal_id)) throw new AuthUiError(t().errors.togetherOnlyContacts);
     const juntos = input.mode === 'together';
     if (juntos && (!input.shared_target || input.vs)) throw new AuthUiError(t().errors.togetherRules);
+    const bingo = input.game === 'bingo' ? input.bingo : null;
+    if (input.game === 'bingo' && !bingo) throw new AuthUiError(t().errors.togetherRules);
     const creado = ahora();
     const reto: Challenge = {
       id: nextId('reto'),
@@ -206,6 +288,9 @@ export const demoTogether: TogetherApi = {
       exercise_ids: [...(input.exercise_ids ?? [])],
       starts_on: input.starts_on,
       ends_on: input.ends_on ?? null,
+      bingo_size: bingo?.size ?? null,
+      bingo_win: bingo?.win ?? null,
+      bingo_shared: bingo?.shared ?? null,
       status: 'active',
       ended_at: null,
       created_at: creado,
@@ -312,6 +397,8 @@ export const demoTogether: TogetherApi = {
     if (c.user_id !== userId || !puedeRegistrar(userId, c.challenge_id, c.day)) throw new AuthUiError(t().errors.togetherClosedDay);
     checkins.splice(i, 1);
     for (let r = reactions.length - 1; r >= 0; r -= 1) if (reactions[r].checkin_id === checkinId) reactions.splice(r, 1);
+    // Como `on delete set null` en la base: la casilla que respaldaba se desmarca.
+    for (const q of squares) if (q.checkin_id === checkinId) Object.assign(q, { checkin_id: null, marked_by: null, marked_at: null });
     emitDataChange();
   },
 
@@ -354,5 +441,66 @@ export const demoTogether: TogetherApi = {
     swaps.push(nuevo);
     emitDataChange();
     return { ...nuevo };
+  },
+
+  async listBingoBoards(userId, challengeIds) {
+    await delay(60);
+    return boards.filter((b) => challengeIds.includes(b.challenge_id) && esMiembro(userId, b.challenge_id)).map(conCasillas);
+  },
+
+  async createBingoBoard(userId, challengeId, shared, activities) {
+    await delay(100);
+    const reto = retoDe(challengeId);
+    if (!puedoJugarBingo(userId, challengeId) || reto.bingo_shared !== shared) throw new AuthUiError(t().errors.noPermission);
+    const owner = shared ? null : userId;
+    if (boards.some((b) => b.challenge_id === challengeId && b.owner_id === owner)) throw new AuthUiError(t().errors.alreadyExists);
+    const lado = reto.bingo_size ?? 0;
+    const centro = lado % 2 === 1 ? (lado * lado - 1) / 2 : -1;
+    if (activities.length !== lado * lado || activities.some((a, i) => (a === null) !== (i === centro))) throw new AuthUiError(t().errors.bingoRules);
+    const b = { id: nextId('bingo'), challenge_id: challengeId, owner_id: owner, created_by: userId, started_at: null, created_at: ahora() };
+    boards.push(b);
+    activities.forEach((activity_id, position) =>
+      squares.push({ id: nextId('casilla'), board_id: b.id, position, activity_id, checkin_id: null, marked_by: null, marked_at: null }),
+    );
+    emitDataChange();
+    return conCasillas(b);
+  },
+
+  async deleteBingoBoard(userId, boardId) {
+    await delay(60);
+    const b = puedoMover(userId, boardId);
+    if (b.started_at) throw new AuthUiError(t().errors.bingoStarted);
+    boards.splice(boards.indexOf(b), 1);
+    for (let i = squares.length - 1; i >= 0; i -= 1) if (squares[i].board_id === boardId) squares.splice(i, 1);
+    emitDataChange();
+  },
+
+  async setBingoSquare(userId, squareId, activityId) {
+    await delay(60);
+    const q = squares.find((x) => x.id === squareId);
+    if (!q) throw new AuthUiError(t().errors.togetherGone);
+    const b = puedoMover(userId, q.board_id);
+    if (q.activity_id === null) throw new AuthUiError(t().errors.bingoRules);
+    if (b.started_at) throw new AuthUiError(t().errors.bingoStarted);
+    q.activity_id = activityId;
+    emitDataChange();
+  },
+
+  async markBingoSquare(userId, squareId, checkinId) {
+    await delay(60);
+    const q = squares.find((x) => x.id === squareId);
+    if (!q) throw new AuthUiError(t().errors.togetherGone);
+    const b = puedoMover(userId, q.board_id);
+    if (q.activity_id === null || (q.checkin_id && q.marked_by !== userId)) throw new AuthUiError(t().errors.bingoRules);
+    if (checkinId === null) {
+      Object.assign(q, { checkin_id: null, marked_by: null, marked_at: null });
+    } else {
+      const c = checkins.find((x) => x.id === checkinId);
+      if (!c || c.user_id !== userId || c.challenge_id !== b.challenge_id) throw new AuthUiError(t().errors.bingoCheckin);
+      if (squares.some((x) => x.board_id === b.id && x.checkin_id === checkinId && x.id !== q.id)) throw new AuthUiError(t().errors.alreadyExists);
+      Object.assign(q, { checkin_id: checkinId, marked_by: userId, marked_at: ahora() });
+      if (!b.started_at) b.started_at = ahora();
+    }
+    emitDataChange();
   },
 };

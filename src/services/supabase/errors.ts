@@ -21,10 +21,13 @@ const AVISOS_DE_CLUB: Record<string, 'clubFull' | 'clubSource' | 'clubAlready' |
   library_club_annotation: 'clubAnnotation',
 };
 
-const AVISOS_DE_RETO: Record<string, 'togetherTwoPeople' | 'togetherStatus' | 'togetherRules'> = {
+const AVISOS_DE_RETO: Record<string, 'togetherTwoPeople' | 'togetherStatus' | 'togetherRules' | 'bingoRules' | 'bingoStarted' | 'bingoCheckin'> = {
   together_two_people: 'togetherTwoPeople',
   together_status: 'togetherStatus',
   together_rules: 'togetherRules',
+  bingo_rules: 'bingoRules',
+  bingo_started: 'bingoStarted',
+  bingo_checkin: 'bingoCheckin',
 };
 
 export function toError(error: { message: string; code?: string; details?: string; hint?: string }): AuthUiError {

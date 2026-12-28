@@ -157,3 +157,34 @@ describe('Misión del día (T418)', () => {
     expect(mockSb.llamadas).toEqual([]);
   });
 });
+
+describe('Bingo (T419)', () => {
+  it('lista tableros con sus casillas ordenadas', async () => {
+    mockSb.responder({ data: [{ id: 'b1', squares: [{ position: 2 }, { position: 0 }, { position: 1 }] }], error: null });
+    const [t] = await supabaseTogether.listBingoBoards('u1', ['r1']);
+    expect(String(mockSb.argsDe('select')?.[0])).toContain('squares:bingo_squares(');
+    expect(t.squares.map((q) => q.position)).toEqual([0, 1, 2]);
+  });
+
+  it('arma el tablero propio y sus casillas en una instrucción', async () => {
+    mockSb.responder({ data: { id: 'b1', squares: [] }, error: null });
+    await supabaseTogether.createBingoBoard('u1', 'r1', false, ['a', null, 'b']);
+    const inserts = mockSb.llamadas.filter((l) => l[0] === 'insert').map((l) => l[1]);
+    expect(inserts[0]).toEqual({ challenge_id: 'r1', owner_id: 'u1', created_by: 'u1' });
+    expect(inserts[1]).toEqual([
+      { board_id: 'b1', position: 0, activity_id: 'a' },
+      { board_id: 'b1', position: 1, activity_id: null },
+      { board_id: 'b1', position: 2, activity_id: 'b' },
+    ]);
+  });
+
+  it('marcar manda solo el check-in: quién y cuándo los pone la base', async () => {
+    await supabaseTogether.markBingoSquare('u1', 'q1', 'c1');
+    expect(mockSb.argsDe('update')?.[0]).toEqual({ checkin_id: 'c1' });
+  });
+
+  it('las reglas del tablero llegan con su aviso', async () => {
+    mockSb.responder({ data: null, error: { code: 'P0001', message: 'bingo_started', hint: 'bingo_started' } as never });
+    await expect(supabaseTogether.setBingoSquare('u1', 'q1', 'stairs')).rejects.toThrow('El tablero ya empezó');
+  });
+});

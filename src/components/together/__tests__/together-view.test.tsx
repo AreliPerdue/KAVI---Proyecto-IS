@@ -11,6 +11,7 @@ jest.mock('@/hooks/use-together', () => ({
   useChallenges: () => mockRetos,
   useChallengeCheckins: () => ({ data: [] }),
   useMissionSwaps: () => ({ data: [] }),
+  useBingoBoards: () => ({ data: [] }),
   usePeopleInChallenges: () => (id: string) => ({ id, nombre: id === 'ana' ? 'Ana Torres' : '', avatar_url: null, username: id }),
   useSyncWorkoutCheckins: () => mockSync,
   useMoveMutations: () => ({ register: { mutate: jest.fn() }, update: { mutate: jest.fn() }, remove: { mutate: jest.fn() } }),
@@ -26,7 +27,7 @@ function reto(id: string, nombre: string, yo: string, extra: Partial<ChallengeWi
   const t = new Date().toISOString();
   return {
     id, created_by: 'ana', name: nombre, description: null, kind: 'workouts', unit: 'workouts', cadence: 'week', mode: 'personal', vs: false,
-    game: 'none', shared_target: null, exercise_ids: [], starts_on: '2026-12-01', ends_on: null, status: 'active', ended_at: null, created_at: t,
+    game: 'none', shared_target: null, exercise_ids: [], starts_on: '2026-12-01', ends_on: null, bingo_size: null, bingo_win: null, bingo_shared: null, status: 'active', ended_at: null, created_at: t,
     participants: [
       { challenge_id: id, user_id: 'ana', role: 'owner', status: 'active', target: 2, joined_at: t, created_at: t },
       { challenge_id: id, user_id: 'yo', role: 'member', status: yo as never, target: 3, joined_at: yo === 'invited' ? null : t, created_at: t },

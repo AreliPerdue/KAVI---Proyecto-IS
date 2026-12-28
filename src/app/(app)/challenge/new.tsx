@@ -27,7 +27,7 @@ import { useTogetherMutations } from '@/hooks/use-together';
 import { useLanguage, useT } from '@/i18n';
 import { formatShortDate, toDayKey } from '@/lib/dates';
 import { useSnackbar } from '@/providers';
-import type { ChallengeCadence, ChallengeKind, ChallengeMode, ChallengeUnit, NewChallengeInput } from '@/types/domain';
+import type { BingoSize, BingoWin, ChallengeCadence, ChallengeKind, ChallengeMode, ChallengeUnit, NewChallengeInput } from '@/types/domain';
 
 const TIPOS: readonly ChallengeKind[] = ['active_days', 'workouts', 'minutes', 'reps', 'custom'];
 const UNIDADES: readonly ChallengeUnit[] = ['days', 'workouts', 'minutes', 'reps'];
@@ -70,7 +70,10 @@ export default function NewChallengeScreen() {
   const [cadence, setCadence] = useState<ChallengeCadence>('week');
   const [mode, setMode] = useState<ChallengeMode>('personal');
   const [vs, setVs] = useState(false);
-  const [juego, setJuego] = useState<'none' | 'mission'>('none');
+  const [juego, setJuego] = useState<'none' | 'mission' | 'bingo'>('none');
+  const [bingoLado, setBingoLado] = useState<BingoSize>(4);
+  const [bingoRegla, setBingoRegla] = useState<BingoWin>('line');
+  const [bingoCompartido, setBingoCompartido] = useState(false);
   const [miMeta, setMiMeta] = useState(3);
   const [metaPal, setMetaPal] = useState(3);
   const [metaJuntos, setMetaJuntos] = useState(6);
@@ -114,6 +117,7 @@ export default function NewChallengeScreen() {
       mode,
       vs: juntos ? false : vs,
       game: juego,
+      bingo: juego === 'bingo' ? { size: bingoLado, win: bingoRegla, shared: bingoCompartido } : null,
       shared_target: juntos ? metaJuntos : null,
       starts_on: toDayKey(inicio),
       ends_on: fechaFin ? toDayKey(fechaFin) : null,
@@ -163,7 +167,12 @@ export default function NewChallengeScreen() {
             elegida={juego === 'mission'}
             onPress={() => setJuego(juego === 'mission' ? 'none' : 'mission')}
           />
-          <Opcion titulo={tx.together.games.bingo.name} detalle={`${tx.together.soon} · ${tx.together.games.bingo.hint}`} elegida={false} deshabilitada />
+          <Opcion
+            titulo={tx.together.games.bingo.name}
+            detalle={tx.together.games.bingo.hint}
+            elegida={juego === 'bingo'}
+            onPress={() => setJuego(juego === 'bingo' ? 'none' : 'bingo')}
+          />
         </View>
       ) : null}
 
@@ -236,6 +245,45 @@ export default function NewChallengeScreen() {
           ) : (
             <Contador tx={tx} etiqueta={w.sharedGoal} valor={metaJuntos} onCambio={setMetaJuntos} paso={PASO[unit]} max={tope_} texto={metaEnTexto(tx, unit, cadence, metaJuntos)} />
           )}
+          {juego === 'bingo' ? (
+            <>
+              <AppText variant="label" color="textSecondary" style={styles.grupo}>
+                {tx.together.bingo.title} · {tx.together.bingo.size}
+              </AppText>
+              <Segmented
+                fullWidth
+                label={tx.together.bingo.size}
+                options={([3, 4, 5] as const).map((n) => ({ value: String(n) as '3' | '4' | '5', label: tx.together.bingo.sizeName(n) }))}
+                value={String(bingoLado) as '3' | '4' | '5'}
+                onChange={(v) => setBingoLado(Number(v) as BingoSize)}
+              />
+              <AppText variant="label" color="textSecondary">
+                {tx.together.bingo.win}
+              </AppText>
+              <View style={styles.chips}>
+                {(['line', 'diagonal', 'corners', 'full'] as const).map((r) => (
+                  <Chip key={r} label={tx.together.bingo.wins[r]} selected={bingoRegla === r} onPress={() => setBingoRegla(r)} />
+                ))}
+              </View>
+              <AppText variant="label" color="textSecondary">
+                {tx.together.bingo.board}
+              </AppText>
+              <Segmented
+                fullWidth
+                label={tx.together.bingo.board}
+                options={[
+                  { value: 'own', label: tx.together.bingo.boards.own },
+                  { value: 'shared', label: tx.together.bingo.boards.shared },
+                ]}
+                value={bingoCompartido ? 'shared' : 'own'}
+                onChange={(v) => setBingoCompartido(v === 'shared')}
+              />
+              <AppText variant="caption" color="textSecondary">
+                {tx.together.bingo.boardsHint[bingoCompartido ? 'shared' : 'own']}
+                {mode === 'personal' && vs && !bingoCompartido ? ` ${tx.together.bingo.vsHint}` : ''}
+              </AppText>
+            </>
+          ) : null}
         </View>
       ) : null}
 
@@ -273,6 +321,7 @@ export default function NewChallengeScreen() {
               {tx.together.kinds[kind].name} · {tx.together.modes[mode].name}
               {mode === 'personal' && vs ? ` · ${tx.together.vs}` : ''}
               {juego === 'mission' ? ` · ${tx.together.games.mission.name}` : ''}
+              {juego === 'bingo' ? ` · ${tx.together.bingo.title} ${tx.together.bingo.sizeName(bingoLado)}` : ''}
             </AppText>
             {mode === 'personal' ? (
               <>

@@ -5,10 +5,10 @@
 import { getSupabase } from '@/lib/supabase';
 import type { TogetherApi } from '@/services/contracts';
 import { toError, unwrap } from '@/services/supabase/errors';
-import type { ChallengeCheckin, ChallengeWithPeople, CheckinReaction, MissionSwap } from '@/types/domain';
+import type { BingoBoard, ChallengeCheckin, ChallengeWithPeople, CheckinReaction, MissionSwap } from '@/types/domain';
 
 const COLUMNAS_RETO =
-  'id, created_by, name, description, kind, unit, cadence, mode, vs, game, shared_target, exercise_ids, starts_on, ends_on, status, ended_at, created_at';
+  'id, created_by, name, description, kind, unit, cadence, mode, vs, game, shared_target, exercise_ids, starts_on, ends_on, bingo_size, bingo_win, bingo_shared, status, ended_at, created_at';
 const COLUMNAS_PARTICIPANTE = 'challenge_id, user_id, role, status, target, joined_at, created_at';
 const COLUMNAS_PAUSA = 'id, challenge_id, user_id, from_at, to_at';
 const SELECT_RETO = `${COLUMNAS_RETO}, participants:challenge_participants(${COLUMNAS_PARTICIPANTE}), pauses:challenge_pauses(${COLUMNAS_PAUSA})`;
@@ -16,6 +16,12 @@ const COLUMNAS_CHECKIN =
   'id, challenge_id, user_id, day, activity_type, minutes, reps, note, source, source_id, created_at, updated_at';
 const COLUMNAS_REACCION = 'checkin_id, user_id, reaction, created_at';
 const COLUMNAS_CAMBIO = 'challenge_id, day, swapped_by, created_at';
+const COLUMNAS_CASILLA = 'id, board_id, position, activity_id, checkin_id, marked_by, marked_at';
+const SELECT_TABLERO = `id, challenge_id, owner_id, created_by, started_at, created_at, squares:bingo_squares(${COLUMNAS_CASILLA})`;
+
+function tablero(fila: BingoBoard): BingoBoard {
+  return { ...fila, squares: [...(fila.squares ?? [])].sort((a, b) => a.position - b.position) };
+}
 
 /** `numeric` llega como número o como texto según el driver; se normaliza. */
 function aNumero(v: unknown): number | null {
@@ -78,6 +84,9 @@ export const supabaseTogether: TogetherApi = {
           exercise_ids: input.exercise_ids ?? [],
           starts_on: input.starts_on,
           ends_on: input.ends_on ?? null,
+          bingo_size: input.game === 'bingo' ? (input.bingo?.size ?? null) : null,
+          bingo_win: input.game === 'bingo' ? (input.bingo?.win ?? null) : null,
+          bingo_shared: input.game === 'bingo' ? (input.bingo?.shared ?? null) : null,
         })
         .select('id')
         .single(),
@@ -198,5 +207,47 @@ export const supabaseTogether: TogetherApi = {
         .single(),
     );
     return fila as unknown as MissionSwap;
+  },
+
+  async listBingoBoards(_userId, challengeIds) {
+    if (challengeIds.length === 0) return [];
+    const filas = unwrap(await getSupabase().from('bingo_boards').select(SELECT_TABLERO).in('challenge_id', [...challengeIds]));
+    return (filas as unknown as BingoBoard[]).map(tablero);
+  },
+
+  async createBingoBoard(userId, challengeId, shared, activities) {
+    const fila = unwrap(
+      await getSupabase()
+        .from('bingo_boards')
+        .insert({ challenge_id: challengeId, owner_id: shared ? null : userId, created_by: userId })
+        .select('id')
+        .single(),
+    ) as { id: string };
+    const { error } = await getSupabase()
+      .from('bingo_squares')
+      .insert(activities.map((activity_id, position) => ({ board_id: fila.id, position, activity_id })));
+    if (error) {
+      // Sin casillas el tablero no sirve; como no ha empezado, la RLS deja tirarlo.
+      await getSupabase().from('bingo_boards').delete().eq('id', fila.id);
+      throw toError(error);
+    }
+    const creado = unwrap(await getSupabase().from('bingo_boards').select(SELECT_TABLERO).eq('id', fila.id).single());
+    return tablero(creado as unknown as BingoBoard);
+  },
+
+  async deleteBingoBoard(_userId, boardId) {
+    const { error } = await getSupabase().from('bingo_boards').delete().eq('id', boardId);
+    if (error) throw toError(error);
+  },
+
+  async setBingoSquare(_userId, squareId, activityId) {
+    const { error } = await getSupabase().from('bingo_squares').update({ activity_id: activityId }).eq('id', squareId);
+    if (error) throw toError(error);
+  },
+
+  async markBingoSquare(_userId, squareId, checkinId) {
+    // Quién y cuándo los pone la base (trigger `bingo_square_rules`).
+    const { error } = await getSupabase().from('bingo_squares').update({ checkin_id: checkinId }).eq('id', squareId);
+    if (error) throw toError(error);
   },
 };

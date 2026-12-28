@@ -76,6 +76,7 @@ import type {
   CheckinReaction,
   CheckinReactionKind,
   MissionSwap,
+  BingoBoard,
   NewChallengeInput,
 } from '@/types/domain';
 
@@ -732,4 +733,14 @@ export interface TogetherApi {
   listMissionSwaps(userId: string, challengeIds: readonly string[]): Promise<MissionSwap[]>;
   /** Cambia la misión de ese día para los dos; una sola vez por reto y día. */
   swapMission(userId: string, challengeId: string, day: string): Promise<MissionSwap>;
+  /** Tableros de Bingo de esos retos, con sus casillas ordenadas (RF-TG17 – RF-TG19). */
+  listBingoBoards(userId: string, challengeIds: readonly string[]): Promise<BingoBoard[]>;
+  /** Arma mi tablero (o el compartido) con esas actividades por posición; `null` es la casilla libre. */
+  createBingoBoard(userId: string, challengeId: string, shared: boolean, activities: readonly (string | null)[]): Promise<BingoBoard>;
+  /** Tira un tablero que no ha empezado, para armar otro. */
+  deleteBingoBoard(userId: string, boardId: string): Promise<void>;
+  /** Cambia la actividad de una casilla antes de empezar. */
+  setBingoSquare(userId: string, squareId: string, activityId: string): Promise<void>;
+  /** Marca una casilla con un check-in propio del reto, o la desmarca con `null`. */
+  markBingoSquare(userId: string, squareId: string, checkinId: string | null): Promise<void>;
 }

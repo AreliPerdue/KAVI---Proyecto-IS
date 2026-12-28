@@ -46,10 +46,14 @@ afterEach(() => {
 });
 
 describe('el escenario de ejemplo', () => {
-  it('trae el reto con Ana andando y la invitación de Pedro', async () => {
+  it('trae el reto con Ana andando, la invitación de Pedro y un Bingo con Ana', async () => {
     const api = fresh();
     const retos = await api.listChallenges(YO);
-    expect(retos.map((r) => r.id).sort()).toEqual(['reto-ana', 'reto-pedro']);
+    expect(retos.map((r) => r.id).sort()).toEqual(['reto-ana', 'reto-bingo', 'reto-pedro']);
+    const [deAna] = await api.listBingoBoards(YO, ['reto-bingo']);
+    expect(deAna.owner_id).toBe(ANA);
+    expect(deAna.squares).toHaveLength(16);
+    expect(deAna.squares.filter((q) => q.checkin_id)).toHaveLength(3);
     const pedro = retos.find((r) => r.id === 'reto-pedro');
     expect(pedro?.participants.find((p) => p.user_id === YO)?.status).toBe('invited');
     const checkins = await api.listCheckins(YO, ['reto-ana']);
@@ -192,5 +196,51 @@ describe('Misión del día (T418)', () => {
     await expect(api.swapMission(LUIS, 'reto-ana', hoy())).rejects.toThrow('cerró');
     await api.swapMission(YO, 'reto-ana', hoy());
     expect(await api.listMissionSwaps(LUIS, ['reto-ana'])).toEqual([]);
+  });
+});
+
+describe('Bingo (T419)', () => {
+  const casillas16 = () => Array.from({ length: 16 }, (_, i) => `a${i}`);
+
+  it('armo mi tablero; no el de Ana ni uno compartido en un Bingo de cada quien', async () => {
+    const api = fresh();
+    await expect(api.createBingoBoard(YO, 'reto-bingo', true, casillas16())).rejects.toThrow();
+    await expect(api.createBingoBoard(YO, 'reto-bingo', false, casillas16().slice(1))).rejects.toThrow('casilla');
+    const t = await api.createBingoBoard(YO, 'reto-bingo', false, casillas16());
+    expect(t.owner_id).toBe(YO);
+    await expect(api.createBingoBoard(YO, 'reto-bingo', false, casillas16())).rejects.toThrow();
+    await expect(api.markBingoSquare(YO, 'casilla-ana-1', null)).rejects.toThrow();
+  });
+
+  it('cambio casillas antes de empezar; marco con mi check-in y ya no se cambian', async () => {
+    const api = fresh();
+    const t = await api.createBingoBoard(YO, 'reto-bingo', false, casillas16());
+    await api.setBingoSquare(YO, t.squares[0].id, 'yoga_15');
+    const [mio] = await api.saveCheckins(YO, [{ challenge_id: 'reto-bingo', day: hoy(), activity_type: 'yoga', minutes: 15, source: 'manual', source_id: 'm1' }]);
+    const [deAna] = await api.listCheckins(YO, ['reto-bingo']).then((cs) => cs.filter((c) => c.user_id === ANA));
+    await expect(api.markBingoSquare(YO, t.squares[1].id, deAna.id)).rejects.toThrow('tus registros');
+    await api.markBingoSquare(YO, t.squares[0].id, mio.id);
+    await expect(api.markBingoSquare(YO, t.squares[2].id, mio.id)).rejects.toThrow();
+    await expect(api.setBingoSquare(YO, t.squares[3].id, 'stairs')).rejects.toThrow('ya empezó');
+    await expect(api.deleteBingoBoard(YO, t.id)).rejects.toThrow('ya empezó');
+    const [ahora] = (await api.listBingoBoards(YO, ['reto-bingo'])).filter((b) => b.owner_id === YO);
+    expect(ahora.started_at).not.toBeNull();
+    expect(ahora.squares[0]).toEqual(expect.objectContaining({ activity_id: 'yoga_15', checkin_id: mio.id, marked_by: YO }));
+    // Borrar el check-in desmarca la casilla.
+    await api.deleteCheckin(YO, mio.id);
+    const [despues] = (await api.listBingoBoards(YO, ['reto-bingo'])).filter((b) => b.owner_id === YO);
+    expect(despues.squares[0].checkin_id).toBeNull();
+  });
+
+  it('antes de empezar se puede tirar para armar otro', async () => {
+    const api = fresh();
+    const t = await api.createBingoBoard(YO, 'reto-bingo', false, casillas16());
+    await api.deleteBingoBoard(YO, t.id);
+    expect((await api.listBingoBoards(YO, ['reto-bingo'])).filter((b) => b.owner_id === YO)).toEqual([]);
+  });
+
+  it('quien no está en el reto no ve los tableros', async () => {
+    const api = fresh();
+    expect(await api.listBingoBoards(LUIS, ['reto-bingo'])).toEqual([]);
   });
 });

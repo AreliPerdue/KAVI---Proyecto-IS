@@ -10,7 +10,7 @@ import { AppText, Button, EmptyState, ErrorState, LoadingState } from '@/compone
 import { IconSize, IconStroke, Spacing } from '@/constants/theme';
 import { usePeopleColors } from '@/hooks/use-connections';
 import { useTheme } from '@/hooks/use-theme';
-import { useChallengeCheckins, useChallenges, useMissionSwaps, usePeopleInChallenges, useSyncWorkoutCheckins } from '@/hooks/use-together';
+import { useBingoBoards, useChallengeCheckins, useChallenges, useMissionSwaps, usePeopleInChallenges, useSyncWorkoutCheckins } from '@/hooks/use-together';
 import { useT } from '@/i18n';
 import { toDayKey } from '@/lib/dates';
 import { retosDondeCuenta } from '@/lib/together/checkins';
@@ -31,6 +31,8 @@ export function TogetherView() {
   const checkins = useChallengeCheckins(ids);
   const idsConMision = useMemo(() => (retos.data ?? []).filter((r) => r.game === 'mission' && r.status === 'active').map((r) => r.id), [retos.data]);
   const swaps = useMissionSwaps(idsConMision);
+  const idsConBingo = useMemo(() => (retos.data ?? []).filter((r) => r.game === 'bingo' && r.status === 'active').map((r) => r.id), [retos.data]);
+  const tableros = useBingoBoards(idsConBingo);
   const persona = usePeopleInChallenges();
   const colores = usePeopleColors();
   const hoy = toDayKey(new Date());
@@ -72,6 +74,7 @@ export function TogetherView() {
             colorDe={colorDe}
             hoy={hoy}
             swaps={swaps.data ?? []}
+            tableros={tableros.data ?? []}
             onPress={() => abrir(r.id)}
           />
         ))}

@@ -10,27 +10,74 @@ import { checkinsDeMovimiento, diaAbierto, planDeEntrenos, retosDondeCuenta, typ
 import { useAuth } from '@/providers';
 import {
   cancelChallenge,
+  createBingoBoard,
   createChallenge,
+  deleteBingoBoard,
   deleteCheckin,
   endChallenge,
+  listBingoBoards,
   listChallenges,
   listCheckins,
   listMissionSwaps,
+  markBingoSquare,
   respondToInvitation,
   saveCheckins,
+  setBingoSquare,
   setMyChallengeStatus,
   setMyChallengeTarget,
   swapMission,
 } from '@/services/together';
 import { getWorkout, listWorkouts } from '@/services/workouts';
-import type { ChallengeCheckin, ChallengeWithPeople, MissionSwap, NewChallengeInput } from '@/types/domain';
+import type { BingoBoard, ChallengeCheckin, ChallengeWithPeople, MissionSwap, NewChallengeInput } from '@/types/domain';
 
 export const togetherKeys = {
   all: ['together'] as const,
   challenges: (userId: string | null) => ['together', 'challenges', userId] as const,
   checkins: (userId: string | null, ids: readonly string[]) => ['together', 'checkins', userId, [...ids].sort().join(',')] as const,
   swaps: (userId: string | null, ids: readonly string[]) => ['together', 'swaps', userId, [...ids].sort().join(',')] as const,
+  bingo: (userId: string | null, ids: readonly string[]) => ['together', 'bingo', userId, [...ids].sort().join(',')] as const,
 };
+
+/** Tableros de Bingo de esos retos (RF-TG17 – RF-TG19). */
+export function useBingoBoards(challengeIds: readonly string[]) {
+  const { userId } = useAuth();
+  return useQuery<BingoBoard[]>({
+    queryKey: togetherKeys.bingo(userId, challengeIds),
+    queryFn: () => listBingoBoards(userId as string, challengeIds),
+    enabled: !!userId && challengeIds.length > 0,
+  });
+}
+
+/** Armar, barajar, cambiar y marcar casillas del Bingo. */
+export function useBingoMutations() {
+  const { userId } = useAuth();
+  const queryClient = useQueryClient();
+  const recargar = () => queryClient.invalidateQueries({ queryKey: togetherKeys.all });
+  const yo = userId as string;
+  return {
+    create: useMutation({
+      mutationFn: ({ challengeId, shared, activities }: { challengeId: string; shared: boolean; activities: readonly (string | null)[] }) =>
+        createBingoBoard(yo, challengeId, shared, activities),
+      onSuccess: recargar,
+    }),
+    /** Tira el tablero que no ha empezado y arma otro. */
+    reshuffle: useMutation({
+      mutationFn: async ({ board, shared, activities }: { board: BingoBoard; shared: boolean; activities: readonly (string | null)[] }) => {
+        await deleteBingoBoard(yo, board.id);
+        return createBingoBoard(yo, board.challenge_id, shared, activities);
+      },
+      onSettled: recargar,
+    }),
+    setSquare: useMutation({
+      mutationFn: ({ squareId, activityId }: { squareId: string; activityId: string }) => setBingoSquare(yo, squareId, activityId),
+      onSuccess: recargar,
+    }),
+    mark: useMutation({
+      mutationFn: ({ squareId, checkinId }: { squareId: string; checkinId: string | null }) => markBingoSquare(yo, squareId, checkinId),
+      onSuccess: recargar,
+    }),
+  };
+}
 
 /** Cambios de la Misión del día en esos retos (RF-TG21). */
 export function useMissionSwaps(challengeIds: readonly string[]) {

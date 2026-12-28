@@ -150,7 +150,7 @@ Tablas nuevas, todas con RLS en la misma migración (P4) y con su versión en el
 | `challenge_checkins` | reto, persona, día local, tipo, minutos, reps, nota, origen (`kavi`, `manual` o `route`) y `source_id` (el entreno, movimiento o ruta) | los participantes; solo el dueño escribe, y solo mientras está activo en un reto activo y el día sigue abierto |
 | `challenge_pauses` | tramos en que alguien pausó (los escribe un trigger al pausar y seguir) | los participantes; nadie los escribe desde el cliente |
 | `challenge_mission_swaps` | reto, día, quién cambió la Misión del día (una vez por reto y día; la misión sale de una fórmula con el reto y el día, no se guarda) | los participantes; cambia quien está activo con el día abierto, solo en retos con misión, y no se deshace |
-| `bingo_boards` / `bingo_squares` | tamaño, condición, compartido o no; casilla, actividad, posición, check-in que la marcó | los participantes |
+| `bingo_boards` / `bingo_squares` | tablero (de una persona o el compartido, con la hora en que empezó); casilla, actividad, posición, check-in que la marcó, quién y cuándo. El tamaño, la condición y si es compartido son reglas del reto (`challenges.bingo_*`) | los participantes; mueve el tablero su dueña (o cualquiera de los dos si es compartido) mientras juega; las casillas se cambian solo antes de la primera marca; se marca con un check-in propio del reto y nadie pisa ni quita la marca del otro |
 | `checkin_reactions` | check-in, persona, reacción | los participantes |
 | `notifications` | destinatario, quien envía, tipo, objeto relacionado, leído, fecha | solo el destinatario; nadie la inserta desde el cliente |
 | `push_tokens` | persona, token, plataforma, última vez visto | solo el dueño |
@@ -172,6 +172,8 @@ Tablas nuevas, todas con RLS en la misma migración (P4) y con su versión en el
   hechas, sin calentamiento).
 - "La hice" de la Misión del día es un check-in de hoy en los retos donde cuenta, con un `source_id` fijo por reto, día
   y persona: marcarla dos veces no cuenta doble y así se sabe si cada quien ya la hizo. Ya hecha, no se cambia.
+- Bingo: quién ganó y cuándo se calcula con las horas de las marcas (la que cierra el primer grupo); si se borra el
+  check-in que respaldaba una casilla, la casilla se desmarca sola. En VS solo compiten tableros de cada quien.
 - Los envíos (avisos y push) viven en `api/` de Vercel, como la función del correo al adulto, con la llave de
   servicio solo en el servidor. La tarea programada es un cron de Vercel.
 

@@ -319,5 +319,180 @@ do $$ begin
   raise notice 'OK 10 · misión del día';
 end $$;
 
+-- ═══ 11. Bingo (T419): tableros de cada quien o compartido, casillas antes de empezar y marcas con check-in ═══
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+do $$ begin
+  begin
+    insert into public.challenges (created_by, name, kind, unit, game, starts_on)
+    values ('aaaaaaaa-0000-4000-8000-0000000000a1','x','active_days','days','bingo',(now() at time zone 'utc')::date);
+    raise exception 'FALLO 11a: Bingo sin configuración';
+  exception when check_violation then null;
+  end;
+end $$;
+-- Reto B1: cada quien su tablero 3×3, gana con línea. Reto B2: compartido.
+insert into public.challenges (id, created_by, name, kind, unit, game, bingo_size, bingo_win, bingo_shared, starts_on)
+values ('d0000000-0000-4000-8000-0000000000b1','aaaaaaaa-0000-4000-8000-0000000000a1','Bingo propio','active_days','days','bingo',3,'line',false,
+        (now() at time zone 'utc')::date - 1),
+       ('d0000000-0000-4000-8000-0000000000b2','aaaaaaaa-0000-4000-8000-0000000000a1','Bingo juntas','active_days','days','bingo',3,'full',true,
+        (now() at time zone 'utc')::date - 1);
+insert into public.challenge_participants (challenge_id, user_id, role, status, target)
+values ('d0000000-0000-4000-8000-0000000000b1','aaaaaaaa-0000-4000-8000-0000000000a1','owner','active',3),
+       ('d0000000-0000-4000-8000-0000000000b1','bbbbbbbb-0000-4000-8000-0000000000b2','member','invited',3),
+       ('d0000000-0000-4000-8000-0000000000b2','aaaaaaaa-0000-4000-8000-0000000000a1','owner','active',3),
+       ('d0000000-0000-4000-8000-0000000000b2','bbbbbbbb-0000-4000-8000-0000000000b2','member','invited',3);
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-0000000000b2');
+update public.challenge_participants set status = 'active'
+ where challenge_id in ('d0000000-0000-4000-8000-0000000000b1','d0000000-0000-4000-8000-0000000000b2')
+   and user_id = 'bbbbbbbb-0000-4000-8000-0000000000b2';
+insert into public.challenge_checkins (id, challenge_id, user_id, day, activity_type, source, source_id)
+values ('e0000000-0000-4000-8000-0000000000b9','d0000000-0000-4000-8000-0000000000b1','bbbbbbbb-0000-4000-8000-0000000000b2',
+        (now() at time zone 'utc')::date,'walk','manual','f0000000-0000-4000-8000-0000000000b9');
+
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+insert into public.challenge_checkins (id, challenge_id, user_id, day, activity_type, source, source_id)
+values ('e0000000-0000-4000-8000-0000000000a1','d0000000-0000-4000-8000-0000000000b1','aaaaaaaa-0000-4000-8000-0000000000a1',
+        (now() at time zone 'utc')::date,'yoga','manual','f0000000-0000-4000-8000-0000000000a1'),
+       ('e0000000-0000-4000-8000-0000000000a2','d0000000-0000-4000-8000-0000000000b1','aaaaaaaa-0000-4000-8000-0000000000a1',
+        (now() at time zone 'utc')::date,'walk','manual','f0000000-0000-4000-8000-0000000000a2'),
+       ('e0000000-0000-4000-8000-0000000000a3','d0000000-0000-4000-8000-0000000000b2','aaaaaaaa-0000-4000-8000-0000000000a1',
+        (now() at time zone 'utc')::date,'walk','manual','f0000000-0000-4000-8000-0000000000a3');
+insert into public.bingo_boards (id, challenge_id, owner_id)
+values ('b0000000-0000-4000-8000-0000000000a1','d0000000-0000-4000-8000-0000000000b1','aaaaaaaa-0000-4000-8000-0000000000a1');
+do $$ begin
+  begin
+    insert into public.bingo_boards (challenge_id, owner_id)
+    values ('d0000000-0000-4000-8000-0000000000b1','bbbbbbbb-0000-4000-8000-0000000000b2');
+    raise exception 'FALLO 11b: Ana armó el tablero de Beto';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.bingo_boards (challenge_id, owner_id) values ('d0000000-0000-4000-8000-0000000000b1', null);
+    raise exception 'FALLO 11c: tablero compartido en un Bingo de cada quien';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.bingo_boards (challenge_id, owner_id)
+    values ('d0000000-0000-4000-8000-0000000000b1','aaaaaaaa-0000-4000-8000-0000000000a1');
+    raise exception 'FALLO 11d: dos tableros para Ana';
+  exception when unique_violation then null;
+  end;
+end $$;
+insert into public.bingo_squares (board_id, position, activity_id)
+select 'b0000000-0000-4000-8000-0000000000a1', p, case when p = 4 then null else 'walk_10' end from generate_series(0, 8) p;
+do $$ begin
+  begin
+    insert into public.bingo_squares (board_id, position, activity_id) values ('b0000000-0000-4000-8000-0000000000a1', 9, 'yoga_15');
+    raise exception 'FALLO 11e: casilla fuera del tablero';
+  exception when raise_exception then if sqlerrm <> 'bingo_rules' then raise; end if;
+  end;
+  -- Antes de empezar, las casillas se cambian; la libre no.
+  update public.bingo_squares set activity_id = 'yoga_15' where board_id = 'b0000000-0000-4000-8000-0000000000a1' and position = 0;
+  begin
+    update public.bingo_squares set activity_id = 'yoga_15' where board_id = 'b0000000-0000-4000-8000-0000000000a1' and position = 4;
+    raise exception 'FALLO 11f: se cambió la casilla libre';
+  exception when raise_exception then if sqlerrm <> 'bingo_rules' then raise; end if;
+  end;
+  -- Con el check-in de Beto, no.
+  begin
+    update public.bingo_squares set checkin_id = 'e0000000-0000-4000-8000-0000000000b9'
+     where board_id = 'b0000000-0000-4000-8000-0000000000a1' and position = 0;
+    raise exception 'FALLO 11g: Ana marcó con el check-in de Beto';
+  exception when raise_exception then if sqlerrm <> 'bingo_checkin' then raise; end if;
+  end;
+  -- Con el suyo, sí: la base pone quién y cuándo, y el tablero empieza.
+  update public.bingo_squares set checkin_id = 'e0000000-0000-4000-8000-0000000000a1', marked_by = 'bbbbbbbb-0000-4000-8000-0000000000b2'
+   where board_id = 'b0000000-0000-4000-8000-0000000000a1' and position = 0;
+  if (select marked_by from public.bingo_squares where board_id = 'b0000000-0000-4000-8000-0000000000a1' and position = 0)
+     <> 'aaaaaaaa-0000-4000-8000-0000000000a1'
+     or (select started_at from public.bingo_boards where id = 'b0000000-0000-4000-8000-0000000000a1') is null then
+    raise exception 'FALLO 11h: la marca no quedó a nombre de Ana o el tablero no empezó';
+  end if;
+  begin
+    update public.bingo_squares set checkin_id = 'e0000000-0000-4000-8000-0000000000a1'
+     where board_id = 'b0000000-0000-4000-8000-0000000000a1' and position = 1;
+    raise exception 'FALLO 11i: un check-in en dos casillas';
+  exception when unique_violation then null;
+  end;
+  begin
+    update public.bingo_squares set activity_id = 'stairs' where board_id = 'b0000000-0000-4000-8000-0000000000a1' and position = 2;
+    raise exception 'FALLO 11j: se cambió una casilla ya empezado';
+  exception when raise_exception then if sqlerrm <> 'bingo_started' then raise; end if;
+  end;
+  -- Empezado, ya no se tira.
+  delete from public.bingo_boards where id = 'b0000000-0000-4000-8000-0000000000a1';
+  if (select count(*) from public.bingo_boards where id = 'b0000000-0000-4000-8000-0000000000a1') <> 1 then
+    raise exception 'FALLO 11k: se borró un tablero empezado';
+  end if;
+  -- Las reglas del Bingo no cambian.
+  begin
+    update public.challenges set bingo_size = 5 where id = 'd0000000-0000-4000-8000-0000000000b1';
+    raise exception 'FALLO 11l: cambió el tamaño del Bingo';
+  exception when raise_exception then if sqlerrm <> 'together_rules' then raise; end if;
+  end;
+end $$;
+
+-- Beto ve el tablero de Ana pero no lo mueve.
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-0000000000b2');
+update public.bingo_squares set checkin_id = null where board_id = 'b0000000-0000-4000-8000-0000000000a1' and position = 0;
+do $$ begin
+  if (select count(*) from public.bingo_squares where board_id = 'b0000000-0000-4000-8000-0000000000a1') <> 9 then
+    raise exception 'FALLO 11m: Beto no ve el tablero de Ana';
+  end if;
+  if (select checkin_id from public.bingo_squares where board_id = 'b0000000-0000-4000-8000-0000000000a1' and position = 0) is null then
+    raise exception 'FALLO 11n: Beto desmarcó el tablero de Ana';
+  end if;
+end $$;
+
+-- Compartido: Beto lo arma, Ana marca, y Beto no pisa ni quita la marca de Ana.
+insert into public.bingo_boards (id, challenge_id, owner_id)
+values ('b0000000-0000-4000-8000-0000000000b2','d0000000-0000-4000-8000-0000000000b2', null);
+insert into public.bingo_squares (board_id, position, activity_id)
+select 'b0000000-0000-4000-8000-0000000000b2', p, case when p = 4 then null else 'walk_20' end from generate_series(0, 8) p;
+insert into public.challenge_checkins (id, challenge_id, user_id, day, activity_type, source, source_id)
+values ('e0000000-0000-4000-8000-0000000000b8','d0000000-0000-4000-8000-0000000000b2','bbbbbbbb-0000-4000-8000-0000000000b2',
+        (now() at time zone 'utc')::date,'walk','manual','f0000000-0000-4000-8000-0000000000b8');
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+update public.bingo_squares set checkin_id = 'e0000000-0000-4000-8000-0000000000a3'
+ where board_id = 'b0000000-0000-4000-8000-0000000000b2' and position = 0;
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-0000000000b2');
+do $$ begin
+  begin
+    update public.bingo_squares set checkin_id = 'e0000000-0000-4000-8000-0000000000b8'
+     where board_id = 'b0000000-0000-4000-8000-0000000000b2' and position = 0;
+    raise exception 'FALLO 11o: Beto pisó la marca de Ana';
+  exception when raise_exception then if sqlerrm <> 'bingo_rules' then raise; end if;
+  end;
+  begin
+    update public.bingo_squares set checkin_id = null where board_id = 'b0000000-0000-4000-8000-0000000000b2' and position = 0;
+    raise exception 'FALLO 11p: Beto quitó la marca de Ana';
+  exception when raise_exception then if sqlerrm <> 'bingo_rules' then raise; end if;
+  end;
+  update public.bingo_squares set checkin_id = 'e0000000-0000-4000-8000-0000000000b8'
+   where board_id = 'b0000000-0000-4000-8000-0000000000b2' and position = 1;
+  if (select marked_by from public.bingo_squares where board_id = 'b0000000-0000-4000-8000-0000000000b2' and position = 1)
+     <> 'bbbbbbbb-0000-4000-8000-0000000000b2' then
+    raise exception 'FALLO 11q: Beto no pudo marcar el compartido';
+  end if;
+end $$;
+
+-- Si Ana borra el check-in, su marca se cae sola.
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+delete from public.challenge_checkins where id = 'e0000000-0000-4000-8000-0000000000a3';
+do $$ begin
+  if (select checkin_id from public.bingo_squares where board_id = 'b0000000-0000-4000-8000-0000000000b2' and position = 0) is not null
+     or (select marked_by from public.bingo_squares where board_id = 'b0000000-0000-4000-8000-0000000000b2' and position = 0) is not null then
+    raise exception 'FALLO 11r: la marca siguió sin su check-in';
+  end if;
+end $$;
+
+-- Caro no ve tableros ajenos.
+select pg_temp.act_as('cccccccc-0000-4000-8000-0000000000c3');
+do $$ begin
+  if (select count(*) from public.bingo_boards) + (select count(*) from public.bingo_squares) <> 0 then
+    raise exception 'FALLO 11s: Caro ve un Bingo ajeno';
+  end if;
+  raise notice 'OK 11 · bingo';
+end $$;
+
 reset role;
 delete from auth.users where email like '%@together.test';

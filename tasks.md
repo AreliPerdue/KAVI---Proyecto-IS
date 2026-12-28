@@ -1779,7 +1779,7 @@ diario visual, el álbum de stickers, los demás juegos y los grupos van en spec
   compara. (RF-TG6, RF-TG20) Dep: T416
 - [x] T418 Lista de actividades seguras (`constants/together-activities.ts`, es/en) y Misión del día, con un
   cambio al día. (RF-TG21, RF-TG22) Dep: T416
-- [ ] T419 Bingo: `bingo_boards` y `bingo_squares` con RLS, tablero 3×3 a 5×5 propio o compartido, casillas al
+- [x] T419 Bingo: `bingo_boards` y `bingo_squares` con RLS, tablero 3×3 a 5×5 propio o compartido, casillas al
   azar editables antes de empezar, marcar con un check-in, línea, diagonal, esquinas o tablero lleno.
   (RF-TG17 – RF-TG19) Dep: T418
 

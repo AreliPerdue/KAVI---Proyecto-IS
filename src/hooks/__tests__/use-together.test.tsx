@@ -34,7 +34,7 @@ const HOY = toDayKey(new Date());
 function reto(id: string, extra: Partial<ChallengeWithPeople> = {}): ChallengeWithPeople {
   return {
     id, created_by: 'yo', name: id, description: null, kind: 'workouts', unit: 'workouts', cadence: 'week', mode: 'personal', vs: false,
-    game: 'none', shared_target: null, exercise_ids: [], starts_on: '2026-01-01', ends_on: null, status: 'active', ended_at: null, created_at: T,
+    game: 'none', shared_target: null, exercise_ids: [], starts_on: '2026-01-01', ends_on: null, bingo_size: null, bingo_win: null, bingo_shared: null, status: 'active', ended_at: null, created_at: T,
     participants: [{ challenge_id: id, user_id: 'yo', role: 'owner', status: 'active', target: 3, joined_at: T, created_at: T }],
     pauses: [],
     ...extra,

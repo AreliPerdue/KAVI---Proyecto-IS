@@ -9,9 +9,10 @@ import { useTheme } from '@/hooks/use-theme';
 import type { Persona } from '@/hooks/use-together';
 import { useLanguage, useT } from '@/i18n';
 import { formatShortDate } from '@/lib/dates';
+import { estadoBingo, miTablero } from '@/lib/together/bingo';
 import { cambioDelDia, misionDelDia, misionHecha } from '@/lib/together/mission';
 import { avanceDe, marcadorVs, medidor, quienesJuegan, rachaJuntos } from '@/lib/together/progress';
-import type { ChallengeCheckin, ChallengeWithPeople, MissionSwap } from '@/types/domain';
+import type { BingoBoard, ChallengeCheckin, ChallengeWithPeople, MissionSwap } from '@/types/domain';
 
 /**
  * Tarjeta de un reto en Together (spec 14, RF-TG1): nombre, meta, el avance de cada quien en su color de persona
@@ -25,12 +26,15 @@ export function ChallengeCard({
   colorDe,
   hoy,
   swaps = [],
+  tableros = [],
   onPress,
 }: {
   reto: ChallengeWithPeople;
   checkins: readonly ChallengeCheckin[];
   /** Cambios de la Misión del día, para mostrar la de hoy. */
   swaps?: readonly MissionSwap[];
+  /** Tableros de Bingo, para el avance en una línea. */
+  tableros?: readonly BingoBoard[];
   yo: string;
   persona: (id: string) => Persona;
   colorDe: (id: string) => string;
@@ -55,6 +59,8 @@ export function ChallengeCard({
   const conMision = enJuego && reto.game === 'mission' && mio?.status === 'active' && pal?.status !== 'invited';
   const mision = conMision ? misionDelDia(reto.id, hoy, !!cambioDelDia(swaps, reto.id, hoy)) : null;
   const misionLista = conMision ? misionHecha(checkins, reto.id, hoy, yo) : false;
+  const tablero = enJuego && reto.game === 'bingo' ? miTablero(reto, tableros, yo) : null;
+  const bingo = tablero && reto.bingo_size && reto.bingo_win ? estadoBingo(tablero, reto.bingo_size, reto.bingo_win) : null;
 
   let aviso: string | null = null;
   if (reto.status === 'ended') aviso = c.endedOn(formatShortDate(new Date(reto.ended_at ?? reto.created_at), lang));
@@ -126,6 +132,12 @@ export function ChallengeCard({
             {misionLista ? ` · ${tx.together.mission.isDone}` : ''}
           </AppText>
         </View>
+      ) : null}
+      {bingo ? (
+        <AppText variant="caption" color="textSecondary" tabular>
+          {tx.together.bingo.cardLine(bingo.hechas, bingo.total)}
+          {bingo.faltan === 0 ? ` · ${tx.together.bingo.done}` : ''}
+        </AppText>
       ) : null}
       {lleno ? (
         <View style={styles.avances}>

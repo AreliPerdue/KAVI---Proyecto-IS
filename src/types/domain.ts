@@ -995,6 +995,10 @@ export type ChallengeCadence = 'week' | 'total';
 /** Metas personales o una meta compartida que se ve como Medidor (RF-TG6, RF-TG20). */
 export type ChallengeMode = 'personal' | 'together';
 export type ChallengeGame = 'none' | 'mission' | 'bingo';
+/** Bingo (RF-TG17 – RF-TG19): tamaño del tablero y qué hay que completar. */
+export type BingoSize = 3 | 4 | 5;
+export type BingoWin = 'line' | 'diagonal' | 'corners' | 'full';
+export type BingoConfig = { size: BingoSize; win: BingoWin; shared: boolean };
 export type ChallengeStatus = 'active' | 'ended';
 export type ParticipantStatus = 'invited' | 'active' | 'paused' | 'left' | 'declined';
 
@@ -1015,6 +1019,10 @@ export type Challenge = {
   /** Días locales `yyyy-MM-dd`. */
   starts_on: string;
   ends_on: string | null;
+  /** Solo en retos con Bingo; fijos después de crearlo. */
+  bingo_size: BingoSize | null;
+  bingo_win: BingoWin | null;
+  bingo_shared: boolean | null;
   status: ChallengeStatus;
   ended_at: string | null;
   created_at: string;
@@ -1049,6 +1057,8 @@ export type NewChallengeInput = {
   starts_on: string;
   ends_on?: string | null;
   my_target?: number | null;
+  /** Obligatorio si `game` es `bingo`. */
+  bingo?: BingoConfig | null;
   pal_id: string;
   pal_target?: number | null;
 };
@@ -1082,6 +1092,30 @@ export type CheckinInput = {
   note?: string | null;
   source: CheckinSource;
   source_id: string;
+};
+
+/** Una casilla del Bingo. Sin actividad es la libre del centro y cuenta como marcada. */
+export type BingoSquare = {
+  id: string;
+  board_id: string;
+  position: number;
+  activity_id: string | null;
+  /** El check-in que la respalda (RF-TG19); quién y cuándo los pone la base. */
+  checkin_id: string | null;
+  marked_by: string | null;
+  marked_at: string | null;
+};
+
+/** Tablero de una persona (`owner_id`) o el compartido del reto (`owner_id` nulo). */
+export type BingoBoard = {
+  id: string;
+  challenge_id: string;
+  owner_id: string | null;
+  created_by: string;
+  /** Con la primera marca; desde ahí las casillas ya no se cambian. */
+  started_at: string | null;
+  created_at: string;
+  squares: BingoSquare[];
 };
 
 /** Alguien cambió la Misión del día (RF-TG21): una vez por reto y día, y vale para los dos. */

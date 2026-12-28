@@ -8,7 +8,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { es } from '@/i18n/es';
 import { toDayKey } from '@/lib/dates';
 import { idDeMision, misionDelDia } from '@/lib/together/mission';
-import type { ChallengeCheckin, ChallengeWithPeople, Contact, MissionSwap } from '@/types/domain';
+import type { BingoBoard, ChallengeCheckin, ChallengeWithPeople, Contact, MissionSwap } from '@/types/domain';
 
 const YO = 'yo';
 const ANA = 'ana';
@@ -22,6 +22,8 @@ const mockUpdate = { mutate: jest.fn(), isPending: false };
 const mockRemove = { mutate: jest.fn(), isPending: false };
 let mockCheckins: ChallengeCheckin[] = [];
 const mockSwap = { mutate: jest.fn(), isPending: false };
+const mockBingo = { create: { mutate: jest.fn(), isPending: false }, reshuffle: { mutate: jest.fn(), isPending: false }, setSquare: { mutate: jest.fn(), isPending: false }, mark: { mutate: jest.fn(), isPending: false } };
+let mockTableros: BingoBoard[] = [];
 let mockSwaps: MissionSwap[] = [];
 const mockSnackbar = jest.fn();
 const mockConfirm = jest.fn();
@@ -37,6 +39,8 @@ jest.mock('@/hooks/use-together', () => ({
   useChallengeCheckins: () => ({ data: mockCheckins }),
   useMoveMutations: () => ({ register: mockRegister, update: mockUpdate, remove: mockRemove }),
   useMissionSwaps: () => ({ data: mockSwaps }),
+  useBingoBoards: () => ({ data: mockTableros }),
+  useBingoMutations: () => mockBingo,
   usePeopleInChallenges: () => (id: string) => ({ id, nombre: id === 'ana' ? 'Ana Torres' : 'Demo', avatar_url: null, username: id }),
   useTogetherMutations: () => ({ create: mockCreate, respond: mockRespond, setStatus: mockSetStatus, setTarget: { mutate: jest.fn() }, end: mockEnd, cancel: mockCancel, swapMission: mockSwap }),
 }));
@@ -75,6 +79,9 @@ function reto(extra: Partial<ChallengeWithPeople> = {}, estados: [string, string
     exercise_ids: [],
     starts_on: '2026-12-01',
     ends_on: null,
+    bingo_size: null,
+    bingo_win: null,
+    bingo_shared: null,
     status: 'active',
     ended_at: null,
     created_at: unido,
@@ -91,6 +98,8 @@ beforeEach(() => {
   for (const m of [mockCreate, mockRespond, mockSetStatus, mockEnd, mockCancel, mockRegister, mockUpdate, mockRemove, mockSwap]) m.mutate.mockReset();
   mockCheckins = [];
   mockSwaps = [];
+  mockTableros = [];
+  for (const b of Object.values(mockBingo)) b.mutate.mockReset();
   mockSnackbar.mockReset();
   mockConfirm.mockReset();
   mockContactos = { data: [contacto(ANA, 'Ana Torres')], isPending: false };
@@ -164,6 +173,23 @@ describe('Nuevo reto (RF-TG4)', () => {
     expect(mockCreate.mutate.mock.calls[0][0]).toEqual(expect.objectContaining({ game: 'mission', mode: 'personal' }));
   });
 
+  it('el Bingo se elige con su tamaño, condición y tablero (RF-TG17, RF-TG18)', async () => {
+    await render(<Nuevo />);
+    await fireEvent.press(screen.getByRole('radio', { name: new RegExp(es.together.games.bingo.name) }));
+    await fireEvent.press(screen.getByText(w.next));
+    await fireEvent.press(screen.getByRole('radio', { name: /Ana Torres/ }));
+    await fireEvent.press(screen.getByText(w.next));
+    await fireEvent.press(screen.getByText(es.together.bingo.sizeName(5)));
+    await fireEvent.press(screen.getByText(es.together.bingo.wins.corners));
+    await fireEvent.press(screen.getByText(es.together.bingo.boards.shared));
+    expect(screen.getByText(es.together.bingo.boardsHint.shared)).toBeTruthy();
+    await fireEvent.press(screen.getByText(w.next));
+    await fireEvent.press(screen.getByText(w.send));
+    expect(mockCreate.mutate.mock.calls[0][0]).toEqual(
+      expect.objectContaining({ game: 'bingo', bingo: { size: 5, win: 'corners', shared: true } }),
+    );
+  });
+
   it('sin contactos invita a agregar uno', async () => {
     mockContactos = { data: [], isPending: false };
     await render(<Nuevo />);
@@ -173,10 +199,13 @@ describe('Nuevo reto (RF-TG4)', () => {
     expect(globalThis.mockRouter.push).toHaveBeenCalledWith('/(app)/(tabs)/shared');
   });
 
-  it('los juegos todavía no se eligen', async () => {
+  it('Misión y Bingo no se juntan: elegir uno quita el otro', async () => {
     await render(<Nuevo />);
-    const bingo = screen.getByRole('radio', { name: new RegExp(es.together.games.bingo.name) });
-    expect(bingo.props.accessibilityState.disabled).toBe(true);
+    const opcion = (nombre: string) => screen.getByRole('radio', { name: new RegExp(nombre) });
+    await fireEvent.press(opcion(es.together.games.mission.name));
+    await fireEvent.press(opcion(es.together.games.bingo.name));
+    expect(opcion(es.together.games.bingo.name).props.accessibilityState.checked).toBe(true);
+    expect(opcion(es.together.games.mission.name).props.accessibilityState.checked).toBe(false);
   });
 });
 
@@ -364,5 +393,61 @@ describe('Misión del día (RF-TG21)', () => {
     mockRetos = { data: [reto()], isPending: false, isError: false };
     await render(<Detalle />);
     expect(screen.queryByText(ms.title)).toBeNull();
+  });
+});
+
+describe('Bingo (RF-TG17 – RF-TG19)', () => {
+  const bg = es.together.bingo;
+  const tableroDe = (owner: string | null, extra: Partial<BingoBoard> = {}): BingoBoard => ({
+    id: `t-${owner}`, challenge_id: 'r1', owner_id: owner, created_by: owner ?? YO, started_at: null, created_at: '',
+    squares: Array.from({ length: 9 }, (_, p) => ({
+      id: `${owner}-${p}`, board_id: `t-${owner}`, position: p, activity_id: p === 4 ? null : ['walk_10', 'yoga_15', 'stairs', 'balance', 'x', 'bike_20', 'swim_20', 'dance_15', 'easy_jog'][p],
+      checkin_id: null, marked_by: null, marked_at: null,
+    })),
+    ...extra,
+  });
+  beforeEach(() => {
+    mockRetos = { data: [reto({ game: 'bingo', bingo_size: 3, bingo_win: 'line', bingo_shared: false })], isPending: false, isError: false };
+  });
+
+  it('sin tablero, KAVI lo arma al azar', async () => {
+    await render(<Detalle />);
+    expect(screen.getByText(bg.buildHint)).toBeTruthy();
+    await fireEvent.press(screen.getByText(bg.build));
+    const args = mockBingo.create.mutate.mock.calls[0][0];
+    expect(args).toEqual(expect.objectContaining({ challengeId: 'r1', shared: false }));
+    expect(args.activities).toHaveLength(9);
+    expect(args.activities[4]).toBeNull();
+  });
+
+  it('se marca una casilla con un registro mío de hoy', async () => {
+    mockTableros = [tableroDe(YO)];
+    mockCheckins = [chk({ id: 'k1', activity_type: 'walk', minutes: 20, source: 'manual', source_id: 'm1' })];
+    await render(<Detalle />);
+    expect(screen.getByText(bg.progress(0, 8))).toBeTruthy();
+    expect(screen.getByText(bg.left(2))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: bg.squareA11y(es.together.activities.walk_10, bg.unmarked) }));
+    expect(screen.getByText(bg.mark)).toBeTruthy();
+    expect(screen.getByText(bg.change)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(`${es.together.moves.walk} · 20 min`) }));
+    expect(mockBingo.mark.mutate).toHaveBeenCalledWith({ squareId: 'yo-0', checkinId: 'k1' }, expect.anything());
+  });
+
+  it('sin registros invita a "Me moví"; empezado ya no se cambia', async () => {
+    mockTableros = [tableroDe(YO, { started_at: '2027-01-01T00:00:00Z' })];
+    await render(<Detalle />);
+    expect(screen.queryByText(bg.shuffle)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: bg.squareA11y(es.together.activities.stairs, bg.unmarked) }));
+    expect(screen.getByText(bg.noCheckins)).toBeTruthy();
+    expect(screen.queryByText(bg.change)).toBeNull();
+  });
+
+  it('el tablero de Ana se ve pero no se toca', async () => {
+    mockTableros = [tableroDe(YO), tableroDe(ANA)];
+    await render(<Detalle />);
+    await fireEvent.press(screen.getByText(bg.ofPal('Ana Torres')));
+    expect(screen.getByText(bg.readOnly)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: bg.squareA11y(es.together.activities.walk_10, bg.unmarked) }));
+    expect(screen.queryByText(bg.mark)).toBeNull();
   });
 });
