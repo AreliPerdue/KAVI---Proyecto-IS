@@ -1,0 +1,207 @@
+# Spec 14 · Fitness Together: retos con tu pal
+
+> **Aprobada (27 dic 2026)** con las decisiones de §11. Sale del documento de Areli "KAVI Fitness — Product Concept &
+> Development Brief" (dic 2026). Esta spec cubre **solo lo básico** que Areli eligió para empezar: retos de dos,
+> rachas juntos, Bingo, Medidor compartido, Misión del día, reacciones, empujoncitos y avisos. El diario visual,
+> el álbum de stickers, los libros de Fitness en Library, los demás juegos y los grupos van en specs posteriores
+> (§12). Amplía la spec 07; no la reemplaza.
+>
+> Principio del documento: **constancia antes que intensidad, ánimo antes que competencia, progreso personal antes
+> que comparar números.** Nadie es castigado por descansar, enfermarse o faltar.
+
+## 1. Qué es Together
+
+Together es una sección **dentro de Fitness**, no un módulo aparte ni una red social. Sirve para que dos personas
+—aunque vivan lejos y tengan niveles distintos— se animen a moverse. Su forma es la de un **menú del que cada
+quien elige**: hay varios tipos de reto y de juego para que no se vuelva rutina, pero ninguno es obligatorio y
+nada aparece todo junto en la misma pantalla (P2).
+
+- **RF-TG1. Dónde vive.** Fitness → **Together**. Arriba, los retos activos (una tarjeta por reto); debajo, el
+  botón "Nuevo reto" y la lista de retos terminados. El catálogo de tipos se abre al crear, agrupado en
+  **Retos** y **Juegos**; los grupos "VS", "En equipo" y "Quests" del documento se llenan en specs posteriores.
+- **RF-TG2. Pals = contactos.** Un pal es un contacto aceptado de la spec 06; no hay un segundo sistema de
+  amistades. Para invitar a alguien a un reto se elige de los contactos. Si todavía no es contacto, el botón
+  lleva a "Agregar contacto" (RF-S1) y luego de vuelta al reto.
+
+## 2. Retos de dos (RF-TG3 – RF-TG8)
+
+- **RF-TG3. Solo dos personas por ahora** (decisión de Areli del 27 dic 2026). Las tablas guardan participantes
+  en filas aparte (`challenge_participants`), así que pasar a grupos no pide rehacerlas (§12).
+- **RF-TG4. Crear un reto** en un máximo de cuatro pasos: tipo → pal → meta → fechas. Todo lo demás tiene un
+  valor por omisión. Campos: nombre (se sugiere uno), tipo, modo, meta de cada quien, fecha de inicio y de fin
+  (o "sin fin"), y si hay VS.
+- **RF-TG5. Invitación.** El pal recibe la invitación en sus avisos (§6) y la acepta o la rechaza. Antes de
+  aceptar ve todas las reglas del reto, incluida cualquier evidencia que pida (en esta versión ningún reto pide
+  fotos). El reto empieza cuando ambos aceptaron; si la fecha de inicio ya pasó, empieza ese día.
+- **RF-TG6. Modos.**
+  - **Metas personales** (por omisión): cada quien tiene su propia meta dentro del mismo reto ("yo, 4 días por
+    semana; mi prima, 3").
+  - **Juntos:** los dos suman hacia una sola meta compartida (se ve como Medidor compartido, §4).
+  - **VS (opcional, apagado por omisión):** gana quien cumple **el mayor porcentaje de su propia meta**, nunca
+    quien hace más en números crudos. Se avisa al crear: "Se compara qué tanto cumplió cada quien su meta".
+- **RF-TG7. Tipos de reto de esta versión** (todos se cuentan con lo que KAVI ya registra; ver §3):
+  - **Días activos:** moverse X días por semana.
+  - **Entrenos:** X entrenos por semana.
+  - **Minutos activos:** X minutos por semana.
+  - **Rep bank:** juntar repeticiones de ejercicios elegidos del catálogo (sentadillas, lagartijas…).
+  - **Personalizado:** nombre y descripción propios, con cualquiera de las unidades anteriores.
+
+  Los retos de **pasos** y **distancia** llegan después de lo básico (§11, decisión P-1).
+- **RF-TG8. Salir, pausar, terminar.** Cualquiera de los dos puede pausar su participación (la racha juntos se
+  congela, no se pierde) o salirse; el otro recibe un aviso. Quien lo creó puede terminarlo antes. **Terminar o
+  salir nunca borra entrenos, registros ni logros**: el reto queda en "Terminados" con su resumen.
+
+## 3. Cómo cuenta lo que haces (RF-TG9 – RF-TG13)
+
+- **RF-TG9. Se registra una sola vez.** Un entreno de KAVI (spec 07) completado cuenta solo, en todos los retos
+  activos donde aplique; nadie tiene que registrarlo dos veces.
+- **RF-TG10. "Me moví".** Para lo que no pasó por el Gym Tracker (una caminata, yoga, bailar), un botón en
+  Together registra un movimiento a mano: tipo (de una lista corta con iconos), minutos y nota opcional. Es un
+  registro válido, pero **nunca se presenta como verificado**.
+- **RF-TG11. Lo que ve tu pal es un resumen, no tu entreno.** Los entrenos siguen siendo privados (spec 07,
+  reglas de negocio). Al contar en un reto se crea un **check-in** (`challenge_checkins`) con lo mínimo: día,
+  tipo, minutos, repeticiones si el reto las suma, y la nota si la persona la escribió. Tu pal ve el check-in;
+  nunca tus series, pesos ni notas del entreno.
+- **RF-TG12. Sin contar doble.** Un mismo entreno o movimiento cuenta **una vez por reto**, aunque cuente en
+  varios retos a la vez.
+- **RF-TG13. El día es el de cada quien.** El corte del día y de la semana sigue la zona horaria de cada
+  participante (lunes a domingo, como la Racha de Hierro). Se puede registrar o corregir un check-in **hasta el
+  día siguiente**; después, el día queda cerrado para el reto (el entreno sigue en el historial).
+
+## 4. Rachas (RF-TG14 – RF-TG16)
+
+- **RF-TG14. La racha juntos es por semanas.** Igual que la Racha de Hierro (RF-F58): la unidad es la semana,
+  porque una racha diaria castiga el descanso. La **racha juntos** suma una semana cuando **los dos** cumplieron
+  su meta de esa semana.
+- **RF-TG15. No se pierde sola.** Si alguien no cumplió, la racha queda **en pausa**, no en cero. Cada reto trae
+  **una semana de gracia por mes**, que se usa sola y se avisa ("Usaron su semana de gracia"). Sin gracia, la
+  racha se reinicia, pero **lo logrado no se borra**: la mejor racha queda guardada.
+- **RF-TG16. Se calcula, no se guarda.** Como en el Gym Tracker, la racha y el progreso se calculan de los
+  check-ins; solo se guardan las decisiones (pausas, gracia usada).
+
+## 5. Juegos de esta versión (RF-TG17 – RF-TG22)
+
+### Bingo
+- **RF-TG17. Tablero.** 3×3, 4×4 o 5×5 (por omisión 4×4 en teléfono). Cada casilla es una actividad de una lista
+  segura y amable (caminar 20 min, estirar 10 min, probar un ejercicio nuevo, entrenar al aire libre, yoga,
+  subir escaleras, descanso activo…). KAVI propone un tablero al azar y se pueden cambiar casillas antes de
+  empezar. La casilla del centro de un tablero impar es libre.
+- **RF-TG18. Tablero de cada quien o compartido.** Cada quien con el suyo (el pal ve su avance) o uno solo para
+  los dos (cualquiera marca casillas). Se elige al crear.
+- **RF-TG19. Marcar.** Una casilla se marca con un check-in de ese día (un entreno o un "Me moví"); se elige cuál
+  lo respalda. Gana o termina al completar la condición elegida: línea, diagonal, cuatro esquinas o tablero
+  lleno. En modo VS, gana quien la complete primero.
+
+### Medidor compartido
+- **RF-TG20.** Es la vista del modo **Juntos** (RF-TG6): una barra o recipiente que se llena con lo que suman los
+  dos, con el aporte de cada quien en su color (el color de persona de RF-S15) y marcas al 25, 50, 75 y 100 %.
+
+### Misión del día
+- **RF-TG21.** Cada día el reto propone **una misión pequeña** (10 min de movimiento, estirar, una caminata
+  corta), la misma para los dos, de una lista segura. Cumplirla es un check-in de ese día. Se puede cambiar por
+  otra **una vez al día**. No hay castigo por no hacerla.
+- **RF-TG22. Lista de actividades seguras.** Bingo y Misión del día salen de una sola fuente
+  (`src/constants/together-activities.ts`), con nombre, icono, minutos sugeridos y textos en español e inglés
+  (spec 12). Nada de ejercicios de riesgo ni de retos extremos.
+
+## 6. Ánimo y avisos (RF-TG23 – RF-TG30)
+
+- **RF-TG23. Reacciones.** A un check-in de tu pal le puedes dejar una reacción de una lista corta ("¡Bien!",
+  "Orgullo", "¡Vamos!", chocar las manos). Una por persona por check-in; se puede cambiar.
+- **RF-TG24. Empujoncitos.** Desde el reto, "Mandar ánimo" ofrece frases cortas ("¡Tú puedes!", "¿Un poco de
+  movimiento hoy?", "¡Que no se nos caiga la racha!"). Máximo **3 al día** por persona y reto.
+- **RF-TG25. Avisos dentro de la app** (en las tres plataformas). Una lista "Avisos" en Together, con número en
+  la pestaña de Fitness. Avisos de esta versión: invitación a un reto, pal aceptó o salió, empujoncito,
+  reacción, pal completó su meta de la semana, racha juntos (cada 4 semanas), bingo ganado, quedan 3 días del
+  reto, reto terminado.
+- **RF-TG26. Notificación en el teléfono (push).** Los mismos avisos llegan como notificación del teléfono en
+  **Android**; en iOS cuando exista la cuenta de Apple Developer; en web se quedan en la lista (excepción que
+  ya permite P5). Cada dispositivo registra su token (`push_tokens`, RLS por dueño) y el servidor manda el
+  aviso por el servicio de push de Expo.
+- **RF-TG27. Quien envía es el servidor.** Los avisos se crean en una función de servidor que verifica que ambos
+  estén en el reto, que el destinatario no lo haya silenciado, sus horas de silencio y el tope de
+  empujoncitos. El cliente nunca escribe avisos para otra persona.
+- **RF-TG28. Control de cada quien.** En Fitness → ⚙ Ajustes → "Together": silenciar a un pal o un reto (sin
+  salirse), apagar los empujoncitos, y **horas de silencio** (por omisión 22:00–08:00 en tu zona horaria).
+  En horas de silencio el aviso se guarda en la lista, pero no suena.
+- **RF-TG29. Avisos que dependen de la hora** ("quedan 3 días", el resumen de la semana) los revisa una tarea
+  programada del servidor una vez por hora, respetando la zona y las horas de silencio de cada quien. **No hay
+  avisos de culpa** ("tu pal no ha hecho nada hoy"): el documento pide ánimo sin presión.
+- **RF-TG30. Textos** en `src/i18n/es` y `src/i18n/en`; el humor solo en `src/constants/gymrat.ts` y se apaga
+  con "Modo serio" (spec 07 §8).
+
+## 7. En el calendario (P1)
+
+- **RF-TG31.** El calendario sigue siendo uno solo. Se agrega el filtro **"Retos"**: muestra mis check-ins y los
+  de mis pals (en su color de persona) como puntos en el mes y como marcas en el día, y los días de inicio y fin
+  de cada reto. Tocar un check-in abre su detalle con las reacciones. Apagado el filtro, el calendario se ve
+  igual que hoy.
+
+## 8. Datos (para desarrollo)
+
+Tablas nuevas, todas con RLS en la misma migración (P4) y con su versión en el modo demo:
+
+| Tabla | Qué guarda | Quién la ve |
+|---|---|---|
+| `challenges` | nombre, tipo, modo, VS, unidad, fechas, juego (`bingo`, `meter`, `mission` o ninguno), creador, estado | los participantes |
+| `challenge_participants` | reto, persona, meta propia, estado (invitada, activa, pausada, salió), fecha de unión | los participantes |
+| `challenge_checkins` | reto, persona, día local, tipo, minutos, reps, nota, `workout_id` opcional, origen (`kavi` o `manual`) | los participantes; solo el dueño escribe |
+| `challenge_streak_events` | semana, gracia usada, pausa | los participantes |
+| `bingo_boards` / `bingo_squares` | tamaño, condición, compartido o no; casilla, actividad, posición, check-in que la marcó | los participantes |
+| `checkin_reactions` | check-in, persona, reacción | los participantes |
+| `notifications` | destinatario, quien envía, tipo, objeto relacionado, leído, fecha | solo el destinatario; nadie la inserta desde el cliente |
+| `push_tokens` | persona, token, plataforma, última vez visto | solo el dueño |
+| `together_settings` | silencios, horas de silencio, empujoncitos sí/no | solo el dueño |
+
+- `workout_id` en el check-in es solo para no contar doble; **la política del check-in no da acceso al
+  workout**: el pal sigue sin poder leerlo.
+- La regla "una vez por reto" (RF-TG12) es un índice único `(challenge_id, workout_id)`.
+- Los envíos (avisos y push) viven en `api/` de Vercel, como la función del correo al adulto, con la llave de
+  servicio solo en el servidor. La tarea programada es un cron de Vercel.
+
+## 9. Criterios de aceptación
+
+- *Dado* que Ana es mi contacto, *cuando* creo un reto "Días activos, 3 por semana" con ella, *entonces* le llega
+  la invitación con las reglas y el reto empieza cuando acepta.
+- *Dado* un reto activo de entrenos, *cuando* termino una sesión en el Gym Tracker, *entonces* cuenta en el reto
+  sin registrar nada más, y Ana ve "1 entreno · 50 min", pero no mis series ni pesos.
+- *Dado* que el mismo entreno cuenta en dos retos, *cuando* veo cada reto, *entonces* suma una vez en cada uno.
+- *Dado* que yo cumplí la semana y Ana no, *cuando* empieza la siguiente semana, *entonces* la racha juntos queda
+  en pausa (o usa la gracia del mes, con aviso), no en cero, y la mejor racha sigue guardada.
+- *Dado* un VS donde mi meta es 4 días y la de Ana 2, *cuando* yo hago 3 y ella 2, *entonces* Ana va arriba
+  (100 % contra 75 %).
+- *Dado* un bingo 4×4 compartido, *cuando* entre los dos completamos una línea, *entonces* el bingo se marca
+  ganado y a los dos nos llega el aviso.
+- *Dado* que ya mandé 3 empujoncitos hoy, *cuando* intento otro, *entonces* el botón explica que ya no se puede
+  hoy, y el servidor también lo rechaza.
+- *Dado* que Ana tiene horas de silencio de 22:00 a 08:00, *cuando* le reacciono a las 23:00, *entonces* el aviso
+  aparece en su lista, pero su teléfono no suena.
+- *Dado* que estoy en web, *cuando* Ana me manda ánimo, *entonces* lo veo en Avisos con número en Fitness.
+- *Dado* que salgo de un reto, *cuando* abro mi historial, *entonces* mis entrenos y check-ins siguen ahí.
+- *Dado* una persona que no está en el reto, *cuando* consulta sus check-ins directamente, *entonces* no recibe
+  ninguna fila.
+
+## 10. Enmiendas que pide
+
+- **P8.** Agregar al alcance V2 *Fitness Together* (esta spec) y el *GPS* (spec 15).
+- **Spec 01, fuera de alcance.** Quitar "Notificaciones push remotas vía servidor": entran para los avisos de
+  Together. Los reminders del calendario siguen siendo locales.
+- **Backlog de `tasks.md`.** Quitar "push remoto".
+
+## 11. Decisiones
+
+- **Aprobadas por Areli (27 dic 2026):** empezar por lo básico y crecer poco a poco · retos de solo 2, con las
+  tablas listas para grupos · primeros juegos: Bingo, Medidor compartido y Misión del día · el catálogo es un
+  menú para elegir, no todo a la vez.
+- **P-1 (aprobada por Areli el 27 dic 2026). Pasos y distancia en los retos.** Hoy los pasos se leen del teléfono
+  y, por la decisión S4 de la spec 11, **nunca salen de él** (la app lo promete en pantalla). Un reto de pasos
+  necesita que el total del día llegue a tu pal, así que se sube al servidor **solo el número total del día**,
+  solo de quien está en un reto de pasos, y solo después de una pregunta clara la primera vez: "Para este reto,
+  tu pal verá cuántos pasos diste cada día. ¿Va?". Si dice que no, no entra a ese reto; nada más cambia. Es una
+  excepción acotada a S4 que se anota en la spec 11. Los retos de pasos llegan **después** de lo básico.
+
+## 12. Después (otras specs)
+
+Grupos de más de dos · invitación por enlace · Diario visual del día y libros de Fitness en Library (spec 14a) ·
+Álbum de stickers que se ganan (spec 14b) · más juegos (Spin the Wheel, Pasaporte, Quests, Aventura virtual,
+Rompecabezas…) · VS de pasos · comentarios.

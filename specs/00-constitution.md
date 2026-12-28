@@ -17,7 +17,7 @@ Física, emocional, social, intelectual, espiritual, financiera y ocupacional. C
 - Un usuario solo ve de otros lo que le fue explícitamente compartido.
 
 ## P5. Multiplataforma real
-Toda funcionalidad de V1 debe operar en iOS, Android y web con experiencia equivalente. Se prefieren soluciones compatibles con las tres plataformas sobre soluciones óptimas en una sola. Excepción documentada: notificaciones push en web pueden degradarse a recordatorios in-app. Excepción documentada (enmienda del 4 oct 2026, spec 11): la lectura de datos de salud existe solo en iOS y Android, porque la web no tiene acceso a ellos; en web, Fitness muestra el Gym Tracker completo y un aviso de que la actividad del teléfono se ve en la app. Excepciones documentadas (enmienda del 12 oct 2026, spec 13): en KAVI Library, la presión e inclinación del lápiz existen solo con Apple Pencil (en web se dibuja sin presión); y el diccionario usa la fuente que cada plataforma ofrece (el del sistema donde exista, un enlace a la RAE donde no).
+Toda funcionalidad de V1 debe operar en iOS, Android y web con experiencia equivalente. Se prefieren soluciones compatibles con las tres plataformas sobre soluciones óptimas en una sola. Excepción documentada: notificaciones push en web pueden degradarse a recordatorios in-app. Excepción documentada (enmienda del 4 oct 2026, spec 11): la lectura de datos de salud existe solo en iOS y Android, porque la web no tiene acceso a ellos; en web, Fitness muestra el Gym Tracker completo y un aviso de que la actividad del teléfono se ve en la app. Excepciones documentadas (enmienda del 12 oct 2026, spec 13): en KAVI Library, la presión e inclinación del lápiz existen solo con Apple Pencil (en web se dibuja sin presión); y el diccionario usa la fuente que cada plataforma ofrece (el del sistema donde exista, un enlace a la RAE donde no). Excepción documentada (enmienda del 27 dic 2026, spec 15): grabar una ruta con GPS existe solo en Android mientras no haya cuenta de Apple Developer, y nunca en web; ver una ruta ya grabada funciona en las tres plataformas.
 
 ## P6. Arquitectura modular alrededor de la actividad
 La **actividad** es la entidad central. Los módulos especializados (fitness en V1; lectura, nutrición, etc. en el futuro) se conectan a actividades, nunca al revés. Agregar un módulo futuro no debe requerir modificar el calendario.
@@ -27,6 +27,8 @@ Se construye por fases (tasks.md). Cada fase termina con un incremento funcional
 
 ## P8. Alcance V1 cerrado
 V1 = auth + calendario + temas/dimensiones + compartido con reminders compartidos + mini gym tracker + compatibilidad multiplataforma. Todo lo demás (nutrición, métricas avanzadas, chat, etc.) se documenta como futuro y **no se implementa**, salvo lo que una enmienda traiga explícitamente al alcance.
+
+**Enmienda (27 dic 2026, specs 14 y 15).** Se agregan al alcance V2 **Fitness Together** (retos de dos personas, rachas juntos, Bingo, Medidor compartido, Misión del día, reacciones, empujoncitos y avisos entre pals, con notificaciones push enviadas desde el servidor) y las **rutas con GPS** de Fitness. Siguen P1 y P6: lo que cuenta en un reto sale de los entrenos y actividades del calendario, y el calendario sigue siendo uno solo. Los reminders del calendario siguen siendo notificaciones locales.
 
 **Enmienda (13 oct 2026, spec 13).** Se retira la excepción de P5 que fijaba el *libro real* en horizontal en el teléfono: ahora funciona en vertical (una página) y en horizontal (dos), en las tres plataformas.
 

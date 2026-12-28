@@ -57,7 +57,7 @@ Criterios de aceptación:
 - Estadísticas/analytics de entrenamientos o de distribución del tiempo.
 - Chat o mensajería entre usuarios.
 - Importar/exportar calendarios externos (Google/Apple Calendar).
-- Notificaciones push remotas vía servidor (V1 usa notificaciones locales programadas).
+- Notificaciones push remotas vía servidor (V1 usa notificaciones locales programadas). Entraron solo para los avisos de Fitness Together por la enmienda del 27 dic 2026 (spec 14).
 - Modo offline completo (solo tolerancia básica a errores de red).
 
 ## Criterio de éxito de V1

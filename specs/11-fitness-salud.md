@@ -49,6 +49,9 @@ presenta como medición si es un cálculo (RF-F65).
   debe estar publicado el **aviso de privacidad** de KAVI (decisión S7), enlazado desde Perfil.
 - Pasar a guardar resúmenes diarios en el servidor (opción B de la propuesta) requiere otra decisión, con
   su propio consentimiento expreso.
+- **Excepción acotada (27 dic 2026, spec 14 decisión P-1):** quien entra a un reto de pasos con un pal acepta,
+  con una pregunta aparte, que se suba **solo el total de pasos del día** mientras dure ese reto. Nada más de la
+  plataforma de salud sale del teléfono.
 
 ## 4. Lo técnico
 

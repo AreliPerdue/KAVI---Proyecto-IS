@@ -1750,5 +1750,71 @@ servidor de audio como LiveKit o Daily; spec 13f §6, decisión C3).
   (además `lang="es"`). El único script en línea sigue siendo el de Expo Router (mismo hash de la CSP). Chrome la da
   por instalable sin errores (`Page.getInstallabilityErrors` sobre la web exportada).
 
+## Fase T — Fitness Together y rutas con GPS (specs 14 y 15, aprobadas el 27 dic 2026)
+Del documento de Areli "KAVI Fitness — Product Concept & Development Brief". Primero lo básico de Together; el
+diario visual, el álbum de stickers, los demás juegos y los grupos van en specs posteriores (spec 14 §12).
+
+### T0 · Specs
+- [x] T412 Specs 14 (Fitness Together) y 15 (GPS) con las decisiones de Areli: lo básico primero, retos de 2,
+  Bingo, Medidor compartido y Misión del día, pasos con pregunta aparte (P-1), GPS solo en Android y mapas de
+  Google (G-1). Enmiendas: P5 (grabar rutas solo en Android), P8 (Together y GPS en V2), spec 01 (push solo para
+  Together), spec 11 (excepción acotada de pasos) y backlog.
+
+### T1 · Retos de dos
+- [ ] T413 Datos de retos: migración con `challenges`, `challenge_participants`, `challenge_checkins`,
+  `challenge_streak_events` y `checkin_reactions`, todas con RLS (solo participantes; el check-in lo escribe su
+  dueño; índice único reto + entreno), pruebas en PGlite; contratos en `services/together`, Supabase y demo.
+  (spec 14 §8) Dep: T412
+- [ ] T414 Cálculos puros en `lib/together/`: avance por semana en la zona de cada quien, porcentaje de la meta,
+  VS por porcentaje, racha juntos por semanas con pausa, gracia mensual y mejor racha; con pruebas.
+  (RF-TG6, RF-TG13 – RF-TG16) Dep: T413
+- [ ] T415 Together en Fitness: retos activos y terminados, "Nuevo reto" en 4 pasos (tipo → pal → meta →
+  fechas), invitación con sus reglas (aceptar o rechazar), detalle con el avance de los dos, pausar, salir y
+  terminar sin borrar nada. (RF-TG1 – RF-TG8) Dep: T414
+- [ ] T416 Lo que cuenta: un entreno completado crea su check-in en los retos donde aplica (una vez por reto),
+  "Me moví" a mano, corregir hasta el día siguiente, y el pal ve solo el resumen. (RF-TG9 – RF-TG13) Dep: T415
+
+### T2 · Juegos
+- [ ] T417 Medidor compartido (modo Juntos) con el aporte de cada quien en su color, y VS con el aviso de cómo se
+  compara. (RF-TG6, RF-TG20) Dep: T416
+- [ ] T418 Lista de actividades seguras (`constants/together-activities.ts`, es/en) y Misión del día, con un
+  cambio al día. (RF-TG21, RF-TG22) Dep: T416
+- [ ] T419 Bingo: `bingo_boards` y `bingo_squares` con RLS, tablero 3×3 a 5×5 propio o compartido, casillas al
+  azar editables antes de empezar, marcar con un check-in, línea, diagonal, esquinas o tablero lleno.
+  (RF-TG17 – RF-TG19) Dep: T418
+
+### T3 · Ánimo y avisos
+- [ ] T420 Avisos dentro de la app: `notifications` (sin inserción desde el cliente) y `together_settings` con
+  RLS, funciones en `api/` que crean los avisos verificando reto, silencios y horas de silencio, lista "Avisos" en
+  Together con número en Fitness, y Ajustes → Together. (RF-TG25, RF-TG27, RF-TG28) Dep: T415
+- [ ] T421 Reacciones y empujoncitos (máximo 3 al día, también en el servidor), con su aviso.
+  (RF-TG23, RF-TG24) Dep: T420
+- [ ] T422 Push en Android: `push_tokens` con RLS, registrar el token del dispositivo, enviar por el servicio de
+  push de Expo desde `api/`, sin sonar en horas de silencio. Necesita proyecto de Firebase (gratis, sin tarjeta)
+  y APK nuevo. iOS cuando exista la cuenta de Apple Developer. (RF-TG26) Dep: T421
+- [ ] T423 Avisos que dependen de la hora con un cron de Vercel: quedan 3 días, racha juntos y reto terminado,
+  en la zona y horas de silencio de cada quien; sin avisos de culpa. (RF-TG29) Dep: T420
+- [ ] T424 Filtro "Retos" en el calendario: mis check-ins y los de mis pals en su color, inicio y fin de cada
+  reto. (RF-TG31) Dep: T416
+
+### T4 · Rutas con GPS (Android)
+- [ ] T425 Cálculos puros en `lib/gps/`: distancia (haversine), filtro de precisión y saltos, pausas, ritmo y
+  velocidad, polilínea codificada; con pruebas. (RF-G4, RF-G6)
+- [ ] T426 Datos: `gps_routes` con RLS solo del dueño, Supabase y demo (con una ruta de ejemplo para web).
+  (spec 15 §5) Dep: T425
+- [ ] T427 Grabar en Android: `expo-location` con tarea y servicio en primer plano, permiso en contexto, pantalla
+  de grabación (pausar, seguir, terminar), cola local que sobrevive al cierre. APK nuevo. (RF-G1 – RF-G5, RF-G12)
+  Dep: T426
+- [ ] T428 Guardar la ruta: sesión en el historial, actividad en el calendario, check-in en retos y resumen con la
+  línea de la ruta sin mapa de fondo; borrar solo el mapa. (RF-G6 – RF-G8, RF-G10, RF-G11) Dep: T427, T416
+- [ ] T429 Google Maps: proyecto de Google Cloud con facturación (**Areli pone la tarjeta aquí**), presupuesto
+  con alertas y topes, llaves restringidas (Android por paquete y SHA-1; web por dominio) en variables de entorno;
+  `react-native-maps` en Android y la API de JavaScript en web, sin map ID; mapa en el resumen y el detalle.
+  (RF-G6, RF-G9, G-1) Dep: T428
+
+### T5 · Después de lo básico
+- [ ] T430 Retos de pasos y distancia con la pregunta aparte ("tu pal verá cuántos pasos diste cada día") y solo
+  el total del día. (spec 14 P-1, spec 11 §3) Dep: T416
+
 ## Backlog futuro (NO implementar — P8)
-Módulos de otras dimensiones (nutrición; KAVI Library ya tiene spec: Fase L) · push remoto · export/import calendarios · offline completo · plantillas de rutina.
+Módulos de otras dimensiones (nutrición; KAVI Library ya tiene spec: Fase L) · push remoto fuera de Fitness Together · export/import calendarios · offline completo · plantillas de rutina.
