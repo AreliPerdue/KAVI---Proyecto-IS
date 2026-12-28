@@ -118,8 +118,8 @@ nada aparece todo junto en la misma pantalla (P2).
   reto, reto terminado.
 - **RF-TG26. Notificación en el teléfono (push).** Los mismos avisos llegan como notificación del teléfono en
   **Android**; en iOS cuando exista la cuenta de Apple Developer; en web se quedan en la lista (excepción que
-  ya permite P5). Cada dispositivo registra su token (`push_tokens`, RLS por dueño) y el servidor manda el
-  aviso por el servicio de push de Expo.
+  ya permite P5). Cada dispositivo registra su token (`push_tokens`, RLS por dueño) y el servidor (una Edge Function
+  de Supabase) manda el aviso por el servicio de push de Expo.
 - **RF-TG27. Quien envía es el servidor.** Los avisos se crean en el servidor (la base, ver §8) verificando que
   ambos estén en el reto, que el destinatario no lo haya silenciado y el tope de empujoncitos; las horas de
   silencio las aplica el push. El cliente nunca escribe avisos para otra persona.
@@ -181,8 +181,15 @@ Tablas nuevas, todas con RLS en la misma migración (P4) y con su versión en el
   invitación siempre llega). Nadie, ni el cliente, puede llamar a esa función ni insertar en `notifications`; del aviso
   propio solo se cambia `read_at`. Así no hace falta la llave de servicio para los avisos. En un Bingo compartido el
   aviso llega a los dos. Las reacciones avisan una vez por persona y check-in (cambiarla solo actualiza el aviso) y cada
-  empujoncito avisa con su frase, salvo que el pal haya apagado los empujoncitos (T421). El push (T422) y la tarea programada (T423) sí viven en `api/` y en un cron de Vercel, con la
-  llave de servicio solo en el servidor; las horas de silencio deciden si suena, no si se guarda.
+  empujoncito avisa con su frase, salvo que el pal haya apagado los empujoncitos (T421).
+- El push (T422) y la tarea programada (T423) viven **en Supabase** (decisión de la §11): al nacer un aviso, un trigger
+  llama con `pg_net` a la Edge Function `together-push`, que lo manda por el servicio de push de Expo con la llave de
+  servicio que Supabase le pone (nunca sale de ahí). La función solo recibe el id del aviso; lo manda si es reciente,
+  no salió antes (`pushed_at`) y no es hora de silencio de quien lo recibe (las horas de silencio deciden si suena,
+  no si se guarda). Los textos del push repiten los de la lista y una prueba cuida que digan lo mismo. `push_tokens`
+  se escribe solo por `register_push_token` (el teléfono que cambia de cuenta pasa a la nueva; 10 por persona) y se
+  borra al cerrar sesión. `google-services.json` no va en git: `app.config.ts` lo toma de la raíz o de la variable de
+  archivo `GOOGLE_SERVICES_JSON` en EAS.
 
 ## 9. Criterios de aceptación
 
@@ -225,6 +232,10 @@ Tablas nuevas, todas con RLS en la misma migración (P4) y con su versión en el
   solo de quien está en un reto de pasos, y solo después de una pregunta clara la primera vez: "Para este reto,
   tu pal verá cuántos pasos diste cada día. ¿Va?". Si dice que no, no entra a ese reto; nada más cambia. Es una
   excepción acotada a S4 que se anota en la spec 11. Los retos de pasos llegan **después** de lo básico.
+- **P-2 (aprobada por Areli el 27 dic 2026). Push y tarea programada dentro de Supabase, no en Vercel.** El plan
+  gratis de Vercel solo corre tareas programadas una vez al día (RF-TG29 pide cada hora) y mandar el push desde
+  Vercel pedía copiar la llave de servicio a Vercel. En Supabase la Edge Function ya trae su llave y `pg_cron` corre
+  cada hora, sin costo.
 
 ## 12. Después (otras specs)
 

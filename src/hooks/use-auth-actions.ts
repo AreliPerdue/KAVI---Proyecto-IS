@@ -7,6 +7,7 @@ import { borrarPacks } from '@/lib/library/offline/sticker-packs';
 import { borrarCopias as borrarStickersPropios } from '@/lib/library/offline/user-stickers';
 import { olvidarLista } from '@/lib/library/offline/snapshot';
 import { syncNotifications } from '@/lib/notifications';
+import { olvidarEsteTelefono } from '@/hooks/use-push';
 import type { LoginValues, RegisterValues } from '@/lib/schemas/auth';
 import { useGymStore } from '@/store/gym-store';
 import { useOutboxStore } from '@/store/outbox-store';
@@ -80,7 +81,11 @@ export function useResetPassword() {
 export function useSignOut() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: signOut,
+    // Antes de cerrar (con la sesión todavía abierta): este teléfono deja de recibir el push de Together.
+    mutationFn: async () => {
+      await olvidarEsteTelefono();
+      await signOut();
+    },
     onSuccess: () => queryClient.clear(),
   });
 }

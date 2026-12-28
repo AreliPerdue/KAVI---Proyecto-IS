@@ -186,3 +186,45 @@ export async function cancelRestEnd(): Promise<void> {
   if (!Notifications) return;
   await Notifications.cancelScheduledNotificationAsync(REST_NOTIFICATION_ID).catch(() => undefined);
 }
+
+/** Canal de Android para los avisos de Together (T422): el push llega con `channelId: 'together'`. */
+export const TOGETHER_CHANNEL_ID = 'together';
+
+/**
+ * El token de push de Expo de este teléfono (spec 14, RF-TG26), **sin pedir permiso**: si no lo hay, `null`. Por
+ * ahora solo en Android; iOS cuando exista la cuenta de Apple Developer. También deja listo el canal de Together.
+ */
+export async function expoPushToken(projectId: string, channelName: string): Promise<string | null> {
+  const Notifications = load();
+  if (!Notifications || Platform.OS !== 'android') return null;
+  ensureHandler(Notifications);
+  const current = await Notifications.getPermissionsAsync();
+  if (!current.granted) return null;
+  await Notifications.setNotificationChannelAsync(TOGETHER_CHANNEL_ID, {
+    name: channelName,
+    importance: Notifications.AndroidImportance.HIGH,
+  });
+  const { data } = await Notifications.getExpoPushTokenAsync({ projectId });
+  return data;
+}
+
+/**
+ * Avisa cuando la persona toca un push de Together (también el que abrió la app), con el reto al que apunta.
+ * Devuelve cómo dejar de escuchar.
+ */
+export function onTogetherPushTap(abrir: (challengeId: string | null) => void): () => void {
+  const Notifications = load();
+  if (!Notifications) return () => undefined;
+  const manejar = (data: unknown) => {
+    const d = (data ?? {}) as { kind?: unknown; challengeId?: unknown };
+    if (d.kind !== 'together') return;
+    abrir(typeof d.challengeId === 'string' ? d.challengeId : null);
+  };
+  const ultima = Notifications.getLastNotificationResponse();
+  if (ultima) {
+    manejar(ultima.notification.request.content.data);
+    void Notifications.clearLastNotificationResponseAsync?.();
+  }
+  const sub = Notifications.addNotificationResponseReceivedListener((r) => manejar(r.notification.request.content.data));
+  return () => sub.remove();
+}

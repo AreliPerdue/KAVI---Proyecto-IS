@@ -1,14 +1,17 @@
-import { BellOff, HandHeart, Moon, Sunrise, Users } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { BellOff, BellRing, HandHeart, Moon, Sunrise, Users } from 'lucide-react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Platform } from 'react-native';
 
 import { SettingsGroup, SettingsRow, TimePickerSheet, Toggle } from '@/components/ui';
 import { IconSize, IconStroke } from '@/constants/theme';
+import { useEnablePush } from '@/hooks/use-push';
 import { useTheme } from '@/hooks/use-theme';
 import { useChallenges, usePeopleInChallenges, useSaveTogetherSettings, useTogetherSettings } from '@/hooks/use-together';
 import { useLanguage, useT } from '@/i18n';
 import { formatClock } from '@/lib/dates';
+import { notificationPermissionGranted, notificationsAvailable } from '@/lib/notifications';
 import { aHora, aMinutos, ajustesDeOmision, alternar, zonaDelDispositivo } from '@/lib/together/notifications';
-import { useAuth } from '@/providers';
+import { useAuth, useSnackbar } from '@/providers';
 import type { TogetherSettings as Ajustes } from '@/types/domain';
 
 /**
@@ -42,6 +45,7 @@ export function TogetherSettings() {
 
   return (
     <>
+      <PushRow />
       <SettingsGroup title={s.title} footer={s.quietHint(a.time_zone)}>
         <SettingsRow
           icon={icono(HandHeart)}
@@ -109,3 +113,51 @@ export function TogetherSettings() {
     </>
   );
 }
+
+/**
+ * "Avisos en el teléfono" (RF-TG26): por ahora solo en Android. El permiso se pide aquí, cuando la persona lo decide,
+ * no por sorpresa. En web y iOS los avisos se quedan en la lista, así que la fila no aparece.
+ */
+function PushRow() {
+  const theme = useTheme();
+  const tx = useT();
+  const p = tx.together.push;
+  const showSnackbar = useSnackbar();
+  const activar = useEnablePush();
+  const disponible = Platform.OS === 'android' && notificationsAvailable();
+  const [activo, setActivo] = useState<boolean | null>(null);
+  const [pidiendo, setPidiendo] = useState(false);
+
+  useEffect(() => {
+    if (!disponible) return;
+    let vivo = true;
+    void notificationPermissionGranted().then((ok) => {
+      if (vivo) setActivo(ok === true);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [disponible]);
+
+  if (!disponible) return null;
+
+  const encender = async () => {
+    setPidiendo(true);
+    const ok = await activar();
+    setPidiendo(false);
+    setActivo(ok);
+    showSnackbar({ message: ok ? p.enabled : p.denied });
+  };
+
+  return (
+    <SettingsGroup footer={p.phoneHint}>
+      <SettingsRow
+        icon={<BellRing size={IconSize.inline} strokeWidth={IconStroke} color={theme.textSecondary} />}
+        label={p.phone}
+        value={activo ? p.on : activo === false ? p.enable : undefined}
+        onPress={activo === false && !pidiendo ? encender : undefined}
+      />
+    </SettingsGroup>
+  );
+}
+

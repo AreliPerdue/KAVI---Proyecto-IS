@@ -240,6 +240,15 @@ export const together = {
       racha: '¡Que no se nos caiga la racha!',
     },
   },
+  push: {
+    channel: 'Avisos de Together',
+    phone: 'Avisos en el teléfono',
+    phoneHint: 'Suenan cuando tu pal te manda ánimo, reacciona o cumple su meta, salvo en tus horas de silencio.',
+    on: 'Activados',
+    enable: 'Activar',
+    enabled: 'Listo: los avisos de Together sonarán en este teléfono.',
+    denied: 'KAVI no tiene permiso de avisar. Actívalo en los ajustes del teléfono.',
+  },
   notices: {
     title: 'Avisos',
     unread: (n: number) => `${n} ${n === 1 ? 'nuevo' : 'nuevos'}`,

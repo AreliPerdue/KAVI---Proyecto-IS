@@ -26,3 +26,5 @@ export const listNotifications = togetherApi.listNotifications;
 export const markNotificationsRead = togetherApi.markNotificationsRead;
 export const getTogetherSettings = togetherApi.getTogetherSettings;
 export const saveTogetherSettings = togetherApi.saveTogetherSettings;
+export const registerPushToken = togetherApi.registerPushToken;
+export const unregisterPushToken = togetherApi.unregisterPushToken;

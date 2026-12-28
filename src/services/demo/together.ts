@@ -42,6 +42,8 @@ const boards: Omit<BingoBoard, 'squares'>[] = [];
 const squares: BingoSquare[] = [];
 const avisos: TogetherNotification[] = [];
 const ajustesDe = new Map<string, TogetherSettings>();
+/** Teléfonos para el push: en el demo no sale nada, solo se recuerda de quién es cada token. */
+const telefonos = new Map<string, { userId: string; platform: 'android' | 'ios'; locale: 'es' | 'en' }>();
 
 function ahora(): string {
   return new Date().toISOString();
@@ -676,5 +678,15 @@ export const demoTogether: TogetherApi = {
     ajustesDe.set(userId, copiaDeAjustes(nuevos));
     emitDataChange();
     return copiaDeAjustes(nuevos);
+  },
+
+  async registerPushToken(userId, token, platform, locale) {
+    await delay(40);
+    telefonos.set(token, { userId, platform, locale });
+  },
+
+  async unregisterPushToken(userId, token) {
+    await delay(40);
+    if (telefonos.get(token)?.userId === userId) telefonos.delete(token);
   },
 };

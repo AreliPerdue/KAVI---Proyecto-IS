@@ -241,6 +241,15 @@ export const together: Dictionary['together'] = {
       racha: "Let's keep our streak alive!",
     },
   },
+  push: {
+    channel: 'Together notices',
+    phone: 'Phone notifications',
+    phoneHint: 'They ring when your pal cheers you on, reacts or meets their goal, except during your quiet hours.',
+    on: 'On',
+    enable: 'Turn on',
+    enabled: 'Done: Together notices will ring on this phone.',
+    denied: "KAVI isn't allowed to notify you. Turn it on in your phone settings.",
+  },
   notices: {
     title: 'Notices',
     unread: (n: number) => `${n} new`,

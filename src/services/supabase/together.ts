@@ -339,4 +339,14 @@ export const supabaseTogether: TogetherApi = {
     );
     return ajustes(fila as unknown as TogetherSettings);
   },
+
+  async registerPushToken(_userId, token, platform, locale) {
+    const { error } = await getSupabase().rpc('register_push_token', { p_token: token, p_platform: platform, p_locale: locale });
+    if (error) throw toError(error);
+  },
+
+  async unregisterPushToken(userId, token) {
+    const { error } = await getSupabase().from('push_tokens').delete().eq('token', token).eq('user_id', userId);
+    if (error) throw toError(error);
+  },
 };

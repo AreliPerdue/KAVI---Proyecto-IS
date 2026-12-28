@@ -426,3 +426,7 @@ enabled = true
 # declarative_schema_path = "./schemas"
 # JSON string passed through to pg-delta SQL formatting.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":80,\"commaStyle\":\"trailing\"}"
+
+# Push de Together (T422): la llama la base con pg_net, sin sesión; la función solo confía en el id del aviso.
+[functions.together-push]
+verify_jwt = false

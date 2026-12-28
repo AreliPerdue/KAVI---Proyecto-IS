@@ -63,3 +63,6 @@ public/reader/vendor/
 
 # Motor de lectura empaquetado para el teléfono (T285): lo arma scripts/build-reader-bundle.mjs
 assets/reader/
+
+# Firebase (T422): se pasa a EAS como archivo privado, no va en git.
+google-services.json

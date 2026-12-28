@@ -269,3 +269,19 @@ describe('reacciones y empujoncitos (T421)', () => {
     expect(mockSb.llamadas).toEqual([]);
   });
 });
+
+describe('teléfonos para el push (T422)', () => {
+  it('registrar pasa por la función de la base, que mueve el token si era de otra cuenta', async () => {
+    await supabaseTogether.registerPushToken('u1', 'ExponentPushToken[abc]', 'android', 'es');
+    expect(mockSb.llamadas).toContainEqual(['rpc', 'register_push_token', { p_token: 'ExponentPushToken[abc]', p_platform: 'android', p_locale: 'es' }]);
+  });
+
+  it('olvidar borra solo mi renglón de ese token', async () => {
+    await supabaseTogether.unregisterPushToken('u1', 'ExponentPushToken[abc]');
+    expect(mockSb.argsDe('from')).toEqual(['push_tokens']);
+    expect(mockSb.llamadas.filter((l) => l[0] === 'eq')).toEqual([
+      ['eq', 'token', 'ExponentPushToken[abc]'],
+      ['eq', 'user_id', 'u1'],
+    ]);
+  });
+});

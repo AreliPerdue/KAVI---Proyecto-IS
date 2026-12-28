@@ -1790,10 +1790,11 @@ diario visual, el álbum de stickers, los demás juegos y los grupos van en spec
   (RF-TG25, RF-TG27, RF-TG28) Dep: T415
 - [x] T421 Reacciones y empujoncitos (máximo 3 al día, también en el servidor), con su aviso.
   (RF-TG23, RF-TG24) Dep: T420
-- [ ] T422 Push en Android: `push_tokens` con RLS, registrar el token del dispositivo, enviar por el servicio de
-  push de Expo desde `api/`, sin sonar en horas de silencio. Necesita proyecto de Firebase (gratis, sin tarjeta)
+- [x] T422 Push en Android: `push_tokens` con RLS, registrar el token del dispositivo, enviar por el servicio de
+  push de Expo desde una Edge Function de Supabase que llama la base con `pg_net` (P-2), sin sonar en horas de
+  silencio. Necesita proyecto de Firebase (gratis, sin tarjeta)
   y APK nuevo. iOS cuando exista la cuenta de Apple Developer. (RF-TG26) Dep: T421
-- [ ] T423 Avisos que dependen de la hora con un cron de Vercel: quedan 3 días, racha juntos y reto terminado,
+- [ ] T423 Avisos que dependen de la hora con `pg_cron` en Supabase (P-2): quedan 3 días, racha juntos y reto terminado,
   en la zona y horas de silencio de cada quien; sin avisos de culpa. (RF-TG29) Dep: T420
 - [ ] T424 Filtro "Retos" en el calendario: mis check-ins y los de mis pals en su color, inicio y fin de cada
   reto. (RF-TG31) Dep: T416

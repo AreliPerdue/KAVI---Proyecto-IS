@@ -856,5 +856,73 @@ do $$ begin
   raise notice 'OK 13 · reacciones y empujoncitos';
 end $$;
 
+-- ═══ 14. Teléfonos para el push (T422) ═══
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+select public.register_push_token('ExponentPushToken[ana-telefono-1]', 'android', 'es');
+-- Volver a registrarlo solo lo refresca.
+select public.register_push_token('ExponentPushToken[ana-telefono-1]', 'android', 'en');
+do $$ begin
+  if (select count(*) from public.push_tokens) <> 1 or (select locale from public.push_tokens) <> 'en' then
+    raise exception 'FALLO 14a: el token de Ana no quedó una vez y con su idioma';
+  end if;
+  begin
+    insert into public.push_tokens (token, user_id, platform)
+    values ('ExponentPushToken[colado-12345]', 'bbbbbbbb-0000-4000-8000-0000000000b2', 'android');
+    raise exception 'FALLO 14b: Ana escribió un token directo en la tabla';
+  exception when insufficient_privilege then null;
+  end;
+  update public.push_tokens set user_id = 'bbbbbbbb-0000-4000-8000-0000000000b2';
+  if (select count(*) from public.push_tokens where user_id = 'aaaaaaaa-0000-4000-8000-0000000000a1') <> 1 then
+    raise exception 'FALLO 14c: Ana le pasó su token a Beto';
+  end if;
+end $$;
+-- Con un teléfono registrado, los avisos se siguen creando (sin pg_net no se llama a nadie).
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-0000000000b2');
+insert into public.challenge_nudges (challenge_id, recipient_id, phrase)
+values ('d0000000-0000-4000-8000-0000000000d1','aaaaaaaa-0000-4000-8000-0000000000a1','racha');
+do $$ begin
+  if (select count(*) from public.push_tokens) <> 0 then
+    raise exception 'FALLO 14d: Beto ve el teléfono de Ana';
+  end if;
+  delete from public.push_tokens;
+end $$;
+-- El mismo teléfono pasa a la cuenta de Beto.
+select public.register_push_token('ExponentPushToken[ana-telefono-1]', 'android', 'es');
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+do $$ begin
+  if (select count(*) from public.push_tokens) <> 0 then
+    raise exception 'FALLO 14e: el teléfono sigue con Ana después de entrar Beto';
+  end if;
+  -- Más de 10 teléfonos: se quedan los 10 más recientes.
+  for i in 1..11 loop
+    perform public.register_push_token('ExponentPushToken[ana-' || lpad(i::text, 6, '0') || ']', 'android', 'es');
+  end loop;
+  if (select count(*) from public.push_tokens) <> 10 then
+    raise exception 'FALLO 14f: Ana tiene más de 10 teléfonos';
+  end if;
+  delete from public.push_tokens where token = (select min(token) from public.push_tokens);
+  if (select count(*) from public.push_tokens) <> 9 then
+    raise exception 'FALLO 14g: Ana no pudo borrar su teléfono';
+  end if;
+end $$;
+reset role;
+set role anon;
+do $$ begin
+  begin
+    perform public.register_push_token('ExponentPushToken[anonimo-1234]', 'android', 'es');
+    raise exception 'FALLO 14h: sin sesión se registró un teléfono';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+set role authenticated;
+select pg_temp.act_as('cccccccc-0000-4000-8000-0000000000c3');
+do $$ begin
+  if (select count(*) from public.push_tokens) <> 0 then
+    raise exception 'FALLO 14i: Caro ve teléfonos ajenos';
+  end if;
+  raise notice 'OK 14 · teléfonos para el push';
+end $$;
+
 reset role;
 delete from auth.users where email like '%@together.test';

@@ -758,4 +758,8 @@ export interface TogetherApi {
   /** Mis ajustes de Together; sin fila, los de omisión con mi zona horaria. */
   getTogetherSettings(userId: string): Promise<TogetherSettings>;
   saveTogetherSettings(userId: string, cambios: Partial<TogetherSettings>): Promise<TogetherSettings>;
+  /** Registra este teléfono para el push de Together (RF-TG26); si estaba con otra cuenta, pasa a esta. */
+  registerPushToken(userId: string, token: string, platform: 'android' | 'ios', locale: 'es' | 'en'): Promise<void>;
+  /** Olvida este teléfono (al cerrar sesión): sus avisos dejan de sonar aquí. */
+  unregisterPushToken(userId: string, token: string): Promise<void>;
 }

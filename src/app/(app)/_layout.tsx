@@ -9,6 +9,7 @@ import { useConsentGate } from '@/hooks/use-consent';
 import { useRealtimeInvalidation } from '@/hooks/use-realtime';
 import { useClubLiveNotices } from '@/hooks/use-club-live-notices';
 import { useReminderSync } from '@/hooks/use-reminders';
+import { usePushRegistration } from '@/hooks/use-push';
 import { useSocialNotifications } from '@/hooks/use-social-notifications';
 import { useWidgetSync } from '@/hooks/use-widget-sync';
 import { useGymStore } from '@/store/gym-store';
@@ -27,6 +28,8 @@ function ReminderSync() {
   useClubLiveNotices();
   // Widgets de la pantalla de inicio en Android (spec 04, RF-C21; T355).
   useWidgetSync();
+  // Push de Together en Android (spec 14, RF-TG26; T422).
+  usePushRegistration();
   return null;
 }
 
