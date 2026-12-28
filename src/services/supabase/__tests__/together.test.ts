@@ -238,3 +238,34 @@ describe('avisos y ajustes (T420)', () => {
     expect(mockSb.argsDe('upsert')?.[1]).toEqual({ onConflict: 'user_id' });
   });
 });
+
+describe('reacciones y empujoncitos (T421)', () => {
+  it('mandar ánimo inserta solo reto, destinatario y frase: quién y cuándo los pone la base', async () => {
+    mockSb.responder({ data: { id: 'n1', challenge_id: 'r1', sender_id: 'u1', recipient_id: 'u2', phrase: 'racha', created_at: '' }, error: null });
+    const n = await supabaseTogether.sendNudge('u1', 'r1', 'u2', 'racha');
+    expect(mockSb.argsDe('from')).toEqual(['challenge_nudges']);
+    expect(mockSb.argsDe('insert')?.[0]).toEqual({ challenge_id: 'r1', recipient_id: 'u2', phrase: 'racha' });
+    expect(n.id).toBe('n1');
+  });
+
+  it('el tope de 3 al día llega con su aviso', async () => {
+    mockSb.responder({ data: null, error: { code: 'P0001', message: 'together_nudge_limit', hint: 'together_nudge_limit' } as never });
+    await expect(supabaseTogether.sendNudge('u1', 'r1', 'u2', 'tu_puedes')).rejects.toThrow('Ya mandaste 3 ánimos hoy');
+  });
+
+  it('a un pal en pausa o fuera del reto lo rechaza la RLS con un mensaje claro', async () => {
+    mockSb.responder({ data: null, error: { code: '42501', message: 'new row violates row-level security policy for table "challenge_nudges"' } as never });
+    await expect(supabaseTogether.sendNudge('u1', 'r1', 'u2', 'tu_puedes')).rejects.toThrow('ya no se puede mandar ánimo');
+  });
+
+  it('lista solo lo que mandé en esos retos, desde hace dos días', async () => {
+    mockSb.responder({ data: [], error: null });
+    await supabaseTogether.listNudges('u1', ['r1']);
+    expect(mockSb.argsDe('eq')).toEqual(['sender_id', 'u1']);
+    expect(mockSb.argsDe('in')).toEqual(['challenge_id', ['r1']]);
+    expect(mockSb.argsDe('gte')?.[0]).toBe('created_at');
+    mockSb.llamadas.length = 0;
+    expect(await supabaseTogether.listNudges('u1', [])).toEqual([]);
+    expect(mockSb.llamadas).toEqual([]);
+  });
+});

@@ -75,6 +75,8 @@ import type {
   CheckinInput,
   CheckinReaction,
   CheckinReactionKind,
+  ChallengeNudge,
+  NudgePhrase,
   MissionSwap,
   BingoBoard,
   TogetherNotification,
@@ -731,6 +733,10 @@ export interface TogetherApi {
   listReactions(userId: string, checkinIds: readonly string[]): Promise<CheckinReaction[]>;
   /** Una reacción por persona y check-in; `null` la quita (RF-TG23). */
   setReaction(userId: string, checkinId: string, reaction: CheckinReactionKind | null): Promise<void>;
+  /** Los empujoncitos que mandé en esos retos desde ayer (para saber cuántos me quedan hoy). */
+  listNudges(userId: string, challengeIds: readonly string[]): Promise<ChallengeNudge[]>;
+  /** Manda ánimo al pal; máximo 3 al día por persona y reto, también en el servidor (RF-TG24). */
+  sendNudge(userId: string, challengeId: string, recipientId: string, phrase: NudgePhrase): Promise<ChallengeNudge>;
   /** Cambios de la Misión del día en esos retos (RF-TG21). */
   listMissionSwaps(userId: string, challengeIds: readonly string[]): Promise<MissionSwap[]>;
   /** Cambia la misión de ese día para los dos; una sola vez por reto y día. */

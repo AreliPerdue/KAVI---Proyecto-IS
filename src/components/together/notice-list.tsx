@@ -10,6 +10,7 @@ import { useUnreadNotificationCount } from '@/hooks/use-together';
 import { useTheme } from '@/hooks/use-theme';
 import { useLanguage, useT } from '@/i18n';
 import { formatShortDate } from '@/lib/dates';
+import { esFrase, esReaccion } from '@/lib/together/cheers';
 import { haceCuanto } from '@/lib/together/notifications';
 import type { TogetherNotification, TogetherNotificationKind } from '@/types/domain';
 
@@ -62,6 +63,9 @@ export function textoDeAviso(
 ): string {
   const n = tx.together.notices;
   if (aviso.kind === 'bingo_won' && aviso.payload.shared === true) return n.bingoShared(reto);
+  const { reaction, phrase } = aviso.payload;
+  if (aviso.kind === 'reaction' && esReaccion(reaction)) return n.reactionWith(quien, tx.together.cheer.reactions[reaction], reto);
+  if (aviso.kind === 'nudge' && esFrase(phrase)) return n.nudgeWith(quien, tx.together.cheer.phrases[phrase], reto);
   return n.kinds[aviso.kind](quien, reto);
 }
 

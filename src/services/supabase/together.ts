@@ -10,6 +10,7 @@ import type {
   BingoBoard,
   ChallengeCheckin,
   ChallengeWithPeople,
+  ChallengeNudge,
   CheckinReaction,
   MissionSwap,
   TogetherNotification,
@@ -24,6 +25,7 @@ const SELECT_RETO = `${COLUMNAS_RETO}, participants:challenge_participants(${COL
 const COLUMNAS_CHECKIN =
   'id, challenge_id, user_id, day, activity_type, minutes, reps, note, source, source_id, created_at, updated_at';
 const COLUMNAS_REACCION = 'checkin_id, user_id, reaction, created_at';
+const COLUMNAS_EMPUJON = 'id, challenge_id, sender_id, recipient_id, phrase, created_at';
 const COLUMNAS_CAMBIO = 'challenge_id, day, swapped_by, created_at';
 const COLUMNAS_CASILLA = 'id, board_id, position, activity_id, checkin_id, marked_by, marked_at';
 const COLUMNAS_AVISO = 'id, recipient_id, actor_id, kind, challenge_id, checkin_id, payload, read_at, created_at';
@@ -211,6 +213,33 @@ export const supabaseTogether: TogetherApi = {
         ? await db.delete().eq('checkin_id', checkinId).eq('user_id', userId)
         : await db.upsert({ checkin_id: checkinId, user_id: userId, reaction }, { onConflict: 'checkin_id,user_id' });
     if (error) throw toError(error);
+  },
+
+  async listNudges(userId, challengeIds) {
+    if (challengeIds.length === 0) return [];
+    // Desde hace dos días basta para contar "hoy" en cualquier zona horaria.
+    const desde = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+    const filas = unwrap(
+      await getSupabase()
+        .from('challenge_nudges')
+        .select(COLUMNAS_EMPUJON)
+        .eq('sender_id', userId)
+        .in('challenge_id', [...challengeIds])
+        .gte('created_at', desde)
+        .order('created_at', { ascending: false }),
+    );
+    return filas as unknown as ChallengeNudge[];
+  },
+
+  async sendNudge(_userId, challengeId, recipientId, phrase) {
+    const fila = unwrap(
+      await getSupabase()
+        .from('challenge_nudges')
+        .insert({ challenge_id: challengeId, recipient_id: recipientId, phrase })
+        .select(COLUMNAS_EMPUJON)
+        .single(),
+    );
+    return fila as unknown as ChallengeNudge;
   },
 
   async listMissionSwaps(_userId, challengeIds) {

@@ -1788,7 +1788,7 @@ diario visual, el álbum de stickers, los demás juegos y los grupos van en spec
   RLS, triggers `security definer` en la base que crean los avisos verificando reto y silencios (las horas de
   silencio las usa el push de T422), lista "Avisos" en Together con número en Fitness, y Ajustes → Together.
   (RF-TG25, RF-TG27, RF-TG28) Dep: T415
-- [ ] T421 Reacciones y empujoncitos (máximo 3 al día, también en el servidor), con su aviso.
+- [x] T421 Reacciones y empujoncitos (máximo 3 al día, también en el servidor), con su aviso.
   (RF-TG23, RF-TG24) Dep: T420
 - [ ] T422 Push en Android: `push_tokens` con RLS, registrar el token del dispositivo, enviar por el servicio de
   push de Expo desde `api/`, sin sonar en horas de silencio. Necesita proyecto de Firebase (gratis, sin tarjeta)

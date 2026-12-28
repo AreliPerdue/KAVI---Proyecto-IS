@@ -1,11 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ban, CirclePause, CirclePlay, DoorOpen, Flag, Flame, Footprints, Users } from 'lucide-react-native';
+import { Ban, CirclePause, CirclePlay, DoorOpen, Flag, Flame, Footprints, HandHeart, Users } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ModalHeader } from '@/components/modal-header';
 import { BingoSection } from '@/components/together/bingo-board';
 import { FilaDeAvance, metaEnTexto, nombreEnReto } from '@/components/together/challenge-parts';
+import { NudgeSheet, ReactionSheet } from '@/components/together/cheer-sheets';
 import { CheckinLog } from '@/components/together/checkin-log';
 import { MissionCard } from '@/components/together/mission-card';
 import { MoveSheet } from '@/components/together/move-sheet';
@@ -14,13 +15,23 @@ import { ActionRow, AppText, Button, EmptyState, ErrorState, LoadingState, Scree
 import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
 import { usePeopleColors } from '@/hooks/use-connections';
 import { useTheme } from '@/hooks/use-theme';
-import { useBingoBoards, useChallengeCheckins, useChallenges, useMissionSwaps, usePeopleInChallenges, useTogetherMutations } from '@/hooks/use-together';
+import {
+  useBingoBoards,
+  useChallengeCheckins,
+  useChallenges,
+  useCheckinReactions,
+  useMissionSwaps,
+  useNudges,
+  usePeopleInChallenges,
+  useTogetherMutations,
+} from '@/hooks/use-together';
 import { useLanguage, useT } from '@/i18n';
 import { formatShortDate, fromDayKey, toDayKey } from '@/lib/dates';
+import { palParaAnimar, quedanHoy, reaccionesPorCheckin, sigoJugando } from '@/lib/together/cheers';
 import { retosDondeCuenta } from '@/lib/together/checkins';
 import { avanceDe, marcadorVs, medidor, quienesJuegan, rachaJuntos } from '@/lib/together/progress';
 import { useAuth, useConfirm } from '@/providers';
-import type { ChallengeCheckin } from '@/types/domain';
+import type { ChallengeCheckin, CheckinReactionKind } from '@/types/domain';
 
 /** Detalle de un reto (spec 14, RF-TG5 – RF-TG8, RF-TG14 – RF-TG16). */
 export default function ChallengeScreen() {
@@ -44,6 +55,12 @@ export default function ChallengeScreen() {
   const m = useTogetherMutations();
   const hoy = toDayKey(new Date());
   const [hoja, setHoja] = useState<{ editando: ChallengeCheckin | null } | null>(null);
+  const [reaccionando, setReaccionando] = useState<{ checkinId: string; actual: CheckinReactionKind | null } | null>(null);
+  const [animando, setAnimando] = useState(false);
+  const idsDeCheckins = useMemo(() => (checkins.data ?? []).map((c) => c.id), [checkins.data]);
+  const reacciones = useCheckinReactions(idsDeCheckins);
+  const porCheckin = useMemo(() => reaccionesPorCheckin(reacciones.data ?? []), [reacciones.data]);
+  const animados = useNudges(ids);
 
   if (retos.isError) {
     return (
@@ -83,6 +100,9 @@ export default function ChallengeScreen() {
   const color = (uid: string) => colores.get(uid) ?? theme.neutralActivity;
   const ocupado = Object.values(m).some((x) => x.isPending);
   const puedoMoverme = retosDondeCuenta([reto], yo, hoy).length > 0 && pal?.status !== 'invited';
+  const juego = sigoJugando(reto, yo);
+  const aQuienAnimo = palParaAnimar(reto, yo);
+  const quedanAnimos = quedanHoy(animados.data ?? [], reto.id, yo, hoy);
 
   const salir = async () => {
     if (await confirm({ title: d.leave, message: d.leaveConfirm, confirmLabel: d.leave, destructive: true })) {
@@ -262,7 +282,34 @@ export default function ChallengeScreen() {
         />
       ) : null}
 
-      {juegan.length > 0 ? <CheckinLog checkins={lista} yo={yo} persona={persona} hoy={hoy} onEditar={(c) => setHoja({ editando: c })} /> : null}
+      {aQuienAnimo ? (
+        <View style={styles.seccion}>
+          <Button
+            title={tx.together.cheer.send}
+            variant="secondary"
+            icon={<HandHeart size={IconSize.inline} strokeWidth={IconStroke} color={theme.text} />}
+            onPress={() => setAnimando(true)}
+            disabled={quedanAnimos === 0}
+          />
+          {quedanAnimos === 0 ? (
+            <AppText variant="caption" color="textSecondary" accessibilityLiveRegion="polite">
+              {tx.together.cheer.limit}
+            </AppText>
+          ) : null}
+        </View>
+      ) : null}
+
+      {juegan.length > 0 ? (
+        <CheckinLog
+          checkins={lista}
+          yo={yo}
+          persona={persona}
+          hoy={hoy}
+          onEditar={(c) => setHoja({ editando: c })}
+          reacciones={porCheckin}
+          onReaccionar={juego ? (c, actual) => setReaccionando({ checkinId: c.id, actual }) : null}
+        />
+      ) : null}
 
       {activo && mio && mio.status !== 'invited' && mio.status !== 'left' && mio.status !== 'declined' ? (
         <View style={styles.seccion}>
@@ -298,6 +345,16 @@ export default function ChallengeScreen() {
         </View>
       ) : null}
       <MoveSheet visible={hoja !== null} onClose={() => setHoja(null)} retos={retos.data ?? []} editando={hoja?.editando ?? null} />
+      <ReactionSheet checkinId={reaccionando?.checkinId ?? null} actual={reaccionando?.actual ?? null} onClose={() => setReaccionando(null)} />
+      {aQuienAnimo ? (
+        <NudgeSheet
+          visible={animando}
+          onClose={() => setAnimando(false)}
+          challengeId={reto.id}
+          palId={aQuienAnimo.user_id}
+          palNombre={nombre(aQuienAnimo.user_id)}
+        />
+      ) : null}
     </Screen>
   );
 }

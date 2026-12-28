@@ -1,6 +1,6 @@
 /**
  * Fitness Together (spec 14, T415 – T416): crear un reto en cuatro pasos, su detalle (aceptar, cancelar, salir),
- * "Me moví" y los registros que ve el pal.
+ * "Me moví", los registros que ve el pal, reacciones y "Mandar ánimo" (T421).
  * Los hooks de datos se simulan; las reglas de verdad se prueban en el servicio demo y en la base.
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
@@ -8,7 +8,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { es } from '@/i18n/es';
 import { toDayKey } from '@/lib/dates';
 import { idDeMision, misionDelDia } from '@/lib/together/mission';
-import type { BingoBoard, ChallengeCheckin, ChallengeWithPeople, Contact, MissionSwap } from '@/types/domain';
+import type { BingoBoard, ChallengeCheckin, ChallengeNudge, ChallengeWithPeople, CheckinReaction, Contact, MissionSwap } from '@/types/domain';
 
 const YO = 'yo';
 const ANA = 'ana';
@@ -25,6 +25,10 @@ const mockSwap = { mutate: jest.fn(), isPending: false };
 const mockBingo = { create: { mutate: jest.fn(), isPending: false }, reshuffle: { mutate: jest.fn(), isPending: false }, setSquare: { mutate: jest.fn(), isPending: false }, mark: { mutate: jest.fn(), isPending: false } };
 let mockTableros: BingoBoard[] = [];
 let mockSwaps: MissionSwap[] = [];
+let mockReacciones: CheckinReaction[] = [];
+let mockEnviados: ChallengeNudge[] = [];
+const mockSetReaction = { mutate: jest.fn(), isPending: false };
+const mockSendNudge = { mutate: jest.fn(), isPending: false };
 const mockSnackbar = jest.fn();
 const mockConfirm = jest.fn();
 let mockContactos: { data?: Contact[]; isPending: boolean };
@@ -39,6 +43,10 @@ jest.mock('@/hooks/use-together', () => ({
   useChallengeCheckins: () => ({ data: mockCheckins }),
   useMoveMutations: () => ({ register: mockRegister, update: mockUpdate, remove: mockRemove }),
   useMissionSwaps: () => ({ data: mockSwaps }),
+  useCheckinReactions: () => ({ data: mockReacciones }),
+  useSetReaction: () => mockSetReaction,
+  useNudges: () => ({ data: mockEnviados, isPending: false }),
+  useSendNudge: () => mockSendNudge,
   useBingoBoards: () => ({ data: mockTableros }),
   useBingoMutations: () => mockBingo,
   usePeopleInChallenges: () => (id: string) => ({ id, nombre: id === 'ana' ? 'Ana Torres' : 'Demo', avatar_url: null, username: id }),
@@ -95,7 +103,9 @@ function reto(extra: Partial<ChallengeWithPeople> = {}, estados: [string, string
 }
 
 beforeEach(() => {
-  for (const m of [mockCreate, mockRespond, mockSetStatus, mockEnd, mockCancel, mockRegister, mockUpdate, mockRemove, mockSwap]) m.mutate.mockReset();
+  for (const m of [mockCreate, mockRespond, mockSetStatus, mockEnd, mockCancel, mockRegister, mockUpdate, mockRemove, mockSwap, mockSetReaction, mockSendNudge]) m.mutate.mockReset();
+  mockReacciones = [];
+  mockEnviados = [];
   mockCheckins = [];
   mockSwaps = [];
   mockTableros = [];
@@ -449,5 +459,88 @@ describe('Bingo (RF-TG17 – RF-TG19)', () => {
     expect(screen.getByText(bg.readOnly)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: bg.squareA11y(es.together.activities.walk_10, bg.unmarked) }));
     expect(screen.queryByText(bg.mark)).toBeNull();
+  });
+});
+
+describe('Reacciones y "Mandar ánimo" (RF-TG23, RF-TG24)', () => {
+  const ch = es.together.cheer;
+  const deAna = () => chk({ id: 'a', user_id: ANA, activity_type: 'walk', minutes: 30, source: 'manual', source_id: 'm9' });
+  const enviado = (n: number): ChallengeNudge => ({
+    id: `n${n}`, challenge_id: 'r1', sender_id: YO, recipient_id: ANA, phrase: 'tu_puedes', created_at: new Date().toISOString(),
+  });
+  const reaccionar = new RegExp(ch.react(''));
+
+  it('se reacciona a lo del pal, no a lo propio, y se ven las reacciones de cada quien', async () => {
+    mockCheckins = [deAna(), chk({ id: 'b' })];
+    mockReacciones = [{ checkin_id: 'b', user_id: ANA, reaction: 'vamos', created_at: '' }];
+    await render(<Detalle />);
+    expect(screen.getByText(ch.fromPal('Ana Torres', ch.reactions.vamos))).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: reaccionar })).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('button', { name: reaccionar }));
+    expect(screen.getByText(ch.reactHint)).toBeTruthy();
+    expect(screen.queryByText(ch.remove)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: ch.reactions.bien }));
+    expect(mockSetReaction.mutate).toHaveBeenCalledWith({ checkinId: 'a', reaction: 'bien' }, expect.anything());
+  });
+
+  it('mi reacción se ve, se cambia o se quita', async () => {
+    mockCheckins = [deAna()];
+    mockReacciones = [{ checkin_id: 'a', user_id: YO, reaction: 'orgullo', created_at: '' }];
+    await render(<Detalle />);
+    expect(screen.getByText(ch.fromPal(es.together.you, ch.reactions.orgullo))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(ch.reactions.orgullo) }));
+    // Elegir la misma no manda nada.
+    await fireEvent.press(screen.getByRole('button', { name: ch.reactions.orgullo }));
+    expect(mockSetReaction.mutate).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(ch.reactions.orgullo) }));
+    await fireEvent.press(screen.getByText(ch.remove));
+    expect(mockSetReaction.mutate).toHaveBeenCalledWith({ checkinId: 'a', reaction: null }, expect.anything());
+  });
+
+  it('en un reto terminado las reacciones se ven, pero ya no se ponen', async () => {
+    mockRetos = { data: [reto({ status: 'ended' })], isPending: false, isError: false };
+    mockCheckins = [deAna()];
+    mockReacciones = [{ checkin_id: 'a', user_id: YO, reaction: 'bien', created_at: '' }];
+    await render(<Detalle />);
+    expect(screen.getByText(ch.fromPal(es.together.you, ch.reactions.bien))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: reaccionar })).toBeNull();
+    expect(screen.queryByRole('button', { name: new RegExp(ch.reactions.bien) })).toBeNull();
+    expect(screen.queryByText(ch.send)).toBeNull();
+  });
+
+  it('"Mandar ánimo" manda una frase a Ana y lo confirma', async () => {
+    mockEnviados = [enviado(1)];
+    await render(<Detalle />);
+    await fireEvent.press(screen.getByText(ch.send));
+    expect(screen.getByText(ch.sendTitle('Ana Torres'))).toBeTruthy();
+    expect(screen.getByText(ch.left(2))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: ch.phrases.racha }));
+    const [datos, opciones] = mockSendNudge.mutate.mock.calls[0];
+    expect(datos).toEqual({ challengeId: 'r1', recipientId: ANA, phrase: 'racha' });
+    opciones.onSuccess();
+    expect(mockSnackbar).toHaveBeenCalledWith({ message: ch.sent('Ana Torres') });
+  });
+
+  it('con 3 enviados hoy el botón explica que ya no se puede', async () => {
+    mockEnviados = [enviado(1), enviado(2), enviado(3)];
+    await render(<Detalle />);
+    expect(screen.getByText(ch.limit)).toBeTruthy();
+    expect(screen.getByRole('button', { name: ch.send })).toBeDisabled();
+  });
+
+  it('los de ayer no cuentan para hoy', async () => {
+    const ayer = new Date(Date.now() - 26 * 60 * 60 * 1000).toISOString();
+    mockEnviados = [1, 2, 3].map((n) => ({ ...enviado(n), created_at: ayer }));
+    await render(<Detalle />);
+    expect(screen.queryByText(ch.limit)).toBeNull();
+    expect(screen.getByRole('button', { name: ch.send })).not.toBeDisabled();
+  });
+
+  it('a un pal en pausa no se le manda ánimo, pero sí se le reacciona', async () => {
+    mockRetos = { data: [reto({}, ['active', 'paused'])], isPending: false, isError: false };
+    mockCheckins = [deAna()];
+    await render(<Detalle />);
+    expect(screen.queryByText(ch.send)).toBeNull();
+    expect(screen.getByRole('button', { name: reaccionar })).toBeTruthy();
   });
 });

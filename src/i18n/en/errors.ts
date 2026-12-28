@@ -74,6 +74,8 @@ export const errors: Dictionary['errors'] = {
   bingoStarted: 'The board already started: squares can no longer change.',
   bingoCheckin: 'Mark the square with one of your entries from this challenge.',
   togetherMissionSwapped: "Today's mission was already changed. There's a new one tomorrow.",
+  togetherNudgeLimit: "You've already sent 3 cheers today in this challenge. You can send more tomorrow.",
+  togetherCheerClosed: "You can't send cheers in this challenge anymore.",
   clubNoBook: 'That club’s book is gone: its host deleted it.',
   libraryFilesUnavailable: 'Library files aren’t available right now. Try again later.',
   libraryFilesFailed: 'Couldn’t finish with the library files. Check your connection and try again.',

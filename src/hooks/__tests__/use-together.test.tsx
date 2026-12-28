@@ -6,13 +6,21 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { addDays } from 'date-fns';
 
 import { crearWrapper } from '@/hooks/__tests__/query-wrapper';
-import { useMarkNotificationsRead, useMoveMutations, useNotifications, useSyncWorkoutCheckins, useUnreadNotificationCount } from '@/hooks/use-together';
+import {
+  useCheckinReactions,
+  useMarkNotificationsRead,
+  useMoveMutations,
+  useNotifications,
+  useSetReaction,
+  useSyncWorkoutCheckins,
+  useUnreadNotificationCount,
+} from '@/hooks/use-together';
 import { toDayKey } from '@/lib/dates';
 import type { ChallengeCheckin, ChallengeWithPeople, Workout } from '@/types/domain';
 
 const mockFns = {
   retos: jest.fn(), checkins: jest.fn(), guardar: jest.fn(), borrar: jest.fn(), entrenos: jest.fn(), entreno: jest.fn(),
-  avisos: jest.fn(), leidos: jest.fn(),
+  avisos: jest.fn(), leidos: jest.fn(), reacciones: jest.fn(), reaccionar: jest.fn(),
 };
 
 jest.mock('@/providers', () => ({ useAuth: () => ({ userId: 'yo' }) }));
@@ -25,6 +33,8 @@ jest.mock('@/services/together', () => ({
   deleteCheckin: (...a: unknown[]) => mockFns.borrar(...a),
   listNotifications: (...a: unknown[]) => mockFns.avisos(...a),
   markNotificationsRead: (...a: unknown[]) => mockFns.leidos(...a),
+  listCheckinReactions: (...a: unknown[]) => mockFns.reacciones(...a),
+  setCheckinReaction: (...a: unknown[]) => mockFns.reaccionar(...a),
 }));
 jest.mock('@/services/workouts', () => ({
   listWorkouts: (...a: unknown[]) => mockFns.entrenos(...a),
@@ -155,3 +165,31 @@ describe('avisos (T420)', () => {
     soltar();
   });
 });
+
+describe('reacciones (T421)', () => {
+  it('mi reacción se ve al instante, reemplaza la anterior y quitarla la borra', async () => {
+    mockFns.reacciones.mockResolvedValue([
+      { checkin_id: 'k1', user_id: 'yo', reaction: 'bien', created_at: T },
+      { checkin_id: 'k1', user_id: 'ana', reaction: 'vamos', created_at: T },
+    ]);
+    let soltar: () => void = () => undefined;
+    mockFns.reaccionar.mockReturnValue(new Promise<void>((r) => (soltar = r)));
+    const { Wrapper } = crearWrapper();
+    const { result } = await renderHook(() => ({ lista: useCheckinReactions(['k1']), poner: useSetReaction() }), { wrapper: Wrapper });
+    await waitFor(() => expect(result.current.lista.data).toHaveLength(2));
+    await act(async () => {
+      result.current.poner.mutate({ checkinId: 'k1', reaction: 'choca' });
+    });
+    await waitFor(() =>
+      expect(result.current.lista.data?.find((r) => r.user_id === 'yo')?.reaction).toBe('choca'),
+    );
+    expect(result.current.lista.data).toHaveLength(2);
+    await act(async () => {
+      result.current.poner.mutate({ checkinId: 'k1', reaction: null });
+    });
+    await waitFor(() => expect(result.current.lista.data?.map((r) => r.user_id)).toEqual(['ana']));
+    expect(mockFns.reaccionar).toHaveBeenLastCalledWith('yo', 'k1', null);
+    soltar();
+  });
+});
+

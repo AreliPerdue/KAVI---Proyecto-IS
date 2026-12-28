@@ -151,7 +151,8 @@ Tablas nuevas, todas con RLS en la misma migración (P4) y con su versión en el
 | `challenge_pauses` | tramos en que alguien pausó (los escribe un trigger al pausar y seguir) | los participantes; nadie los escribe desde el cliente |
 | `challenge_mission_swaps` | reto, día, quién cambió la Misión del día (una vez por reto y día; la misión sale de una fórmula con el reto y el día, no se guarda) | los participantes; cambia quien está activo con el día abierto, solo en retos con misión, y no se deshace |
 | `bingo_boards` / `bingo_squares` | tablero (de una persona o el compartido, con la hora en que empezó); casilla, actividad, posición, check-in que la marcó, quién y cuándo. El tamaño, la condición y si es compartido son reglas del reto (`challenges.bingo_*`) | los participantes; mueve el tablero su dueña (o cualquiera de los dos si es compartido) mientras juega; las casillas se cambian solo antes de la primera marca; se marca con un check-in propio del reto y nadie pisa ni quita la marca del otro |
-| `checkin_reactions` | check-in, persona, reacción | los participantes |
+| `checkin_reactions` | check-in, persona, reacción | los participantes; reacciona quien sigue en el reto (activa o en pausa, reto activo) a lo del pal, no a lo propio |
+| `challenge_nudges` | reto, quién manda, a quién, frase, hora (la pone la base) | solo quien lo mandó; se manda a un pal activo, máximo 3 al día por persona y reto (día en la zona de quien manda), y no se borra ni se cambia |
 | `notifications` | destinatario, quien envía, tipo, objeto relacionado, leído, fecha | solo el destinatario; nadie la inserta desde el cliente |
 | `push_tokens` | persona, token, plataforma, última vez visto | solo el dueño |
 | `together_settings` | silencios, horas de silencio, empujoncitos sí/no | solo el dueño |
@@ -179,7 +180,8 @@ Tablas nuevas, todas con RLS en la misma migración (P4) y con su versión en el
   `together_notify()`, que no avisa a quien lo provocó, solo a quien sigue en el reto, y respeta los silencios (la
   invitación siempre llega). Nadie, ni el cliente, puede llamar a esa función ni insertar en `notifications`; del aviso
   propio solo se cambia `read_at`. Así no hace falta la llave de servicio para los avisos. En un Bingo compartido el
-  aviso llega a los dos. El push (T422) y la tarea programada (T423) sí viven en `api/` y en un cron de Vercel, con la
+  aviso llega a los dos. Las reacciones avisan una vez por persona y check-in (cambiarla solo actualiza el aviso) y cada
+  empujoncito avisa con su frase, salvo que el pal haya apagado los empujoncitos (T421). El push (T422) y la tarea programada (T423) sí viven en `api/` y en un cron de Vercel, con la
   llave de servicio solo en el servidor; las horas de silencio deciden si suena, no si se guarda.
 
 ## 9. Criterios de aceptación

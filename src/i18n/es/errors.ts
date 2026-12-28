@@ -73,6 +73,8 @@ export const errors = {
   bingoStarted: 'El tablero ya empezó: las casillas ya no se cambian.',
   bingoCheckin: 'Marca la casilla con uno de tus registros de este reto.',
   togetherMissionSwapped: 'La misión de hoy ya se cambió. Mañana hay otra.',
+  togetherNudgeLimit: 'Ya mandaste 3 ánimos hoy en este reto. Mañana puedes mandar más.',
+  togetherCheerClosed: 'En este reto ya no se puede mandar ánimo.',
   clubNoBook: 'El libro de ese club ya no está: quien lo dirige lo borró.',
   libraryFileTooBig: 'El archivo pesa más de 50 MB, que es el máximo por libro.',
   libraryFilesUnavailable: 'Los archivos de la biblioteca no están disponibles por ahora. Inténtalo más tarde.',

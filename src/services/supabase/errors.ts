@@ -21,13 +21,14 @@ const AVISOS_DE_CLUB: Record<string, 'clubFull' | 'clubSource' | 'clubAlready' |
   library_club_annotation: 'clubAnnotation',
 };
 
-const AVISOS_DE_RETO: Record<string, 'togetherTwoPeople' | 'togetherStatus' | 'togetherRules' | 'bingoRules' | 'bingoStarted' | 'bingoCheckin'> = {
+const AVISOS_DE_RETO: Record<string, 'togetherTwoPeople' | 'togetherStatus' | 'togetherRules' | 'bingoRules' | 'bingoStarted' | 'bingoCheckin' | 'togetherNudgeLimit'> = {
   together_two_people: 'togetherTwoPeople',
   together_status: 'togetherStatus',
   together_rules: 'togetherRules',
   bingo_rules: 'bingoRules',
   bingo_started: 'bingoStarted',
   bingo_checkin: 'bingoCheckin',
+  together_nudge_limit: 'togetherNudgeLimit',
 };
 
 export function toError(error: { message: string; code?: string; details?: string; hint?: string }): AuthUiError {
@@ -53,6 +54,8 @@ export function toError(error: { message: string; code?: string; details?: strin
     // Invitar a un reto a quien no es contacto, o registrar en un día cerrado (spec 14, T413).
     if (/challenge_participants/.test(error.message)) return new AuthUiError(t().errors.togetherOnlyContacts, error);
     if (/challenge_checkins|challenge_mission_swaps/.test(error.message)) return new AuthUiError(t().errors.togetherClosedDay, error);
+    // Reaccionar o mandar ánimo cuando ya no se juega el reto, o a un pal en pausa (T421).
+    if (/checkin_reactions|challenge_nudges/.test(error.message)) return new AuthUiError(t().errors.togetherCheerClosed, error);
     return new AuthUiError(t().errors.noPermission, error);
   }
   // 22023 lo usan las funciones de la base que ya traen el mensaje en español para la persona

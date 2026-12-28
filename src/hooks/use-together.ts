@@ -18,15 +18,19 @@ import {
   getTogetherSettings,
   listBingoBoards,
   listChallenges,
+  listCheckinReactions,
   listCheckins,
   listMissionSwaps,
   listNotifications,
+  listNudges,
   markBingoSquare,
   markNotificationsRead,
   respondToInvitation,
   saveCheckins,
+  sendNudge,
   saveTogetherSettings,
   setBingoSquare,
+  setCheckinReaction,
   setMyChallengeStatus,
   setMyChallengeTarget,
   swapMission,
@@ -36,9 +40,13 @@ import { noLeidos } from '@/lib/together/notifications';
 import type {
   BingoBoard,
   ChallengeCheckin,
+  ChallengeNudge,
   ChallengeWithPeople,
+  CheckinReaction,
+  CheckinReactionKind,
   MissionSwap,
   NewChallengeInput,
+  NudgePhrase,
   TogetherNotification,
   TogetherSettings,
 } from '@/types/domain';
@@ -49,6 +57,8 @@ export const togetherKeys = {
   checkins: (userId: string | null, ids: readonly string[]) => ['together', 'checkins', userId, [...ids].sort().join(',')] as const,
   swaps: (userId: string | null, ids: readonly string[]) => ['together', 'swaps', userId, [...ids].sort().join(',')] as const,
   bingo: (userId: string | null, ids: readonly string[]) => ['together', 'bingo', userId, [...ids].sort().join(',')] as const,
+  reactions: (userId: string | null, ids: readonly string[]) => ['together', 'reactions', userId, [...ids].sort().join(',')] as const,
+  nudges: (userId: string | null, ids: readonly string[]) => ['together', 'nudges', userId, [...ids].sort().join(',')] as const,
   notifications: (userId: string | null) => ['together', 'notifications', userId] as const,
   settings: (userId: string | null) => ['together', 'settings', userId] as const,
 };
@@ -106,6 +116,56 @@ export function useSaveTogetherSettings() {
     },
     onSuccess: (ajustes) => queryClient.setQueryData(togetherKeys.settings(userId), ajustes),
     onError: () => queryClient.invalidateQueries({ queryKey: togetherKeys.settings(userId) }),
+  });
+}
+
+/** Reacciones a esos check-ins, de las dos personas (RF-TG23). */
+export function useCheckinReactions(checkinIds: readonly string[]) {
+  const { userId } = useAuth();
+  return useQuery<CheckinReaction[]>({
+    queryKey: togetherKeys.reactions(userId, checkinIds),
+    queryFn: () => listCheckinReactions(userId as string, checkinIds),
+    enabled: !!userId && checkinIds.length > 0,
+  });
+}
+
+/** Poner, cambiar o quitar (`null`) mi reacción. Se ve al instante; si falla, vuelve a lo que diga el servidor. */
+export function useSetReaction() {
+  const { userId } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ checkinId, reaction }: { checkinId: string; reaction: CheckinReactionKind | null }) =>
+      setCheckinReaction(userId as string, checkinId, reaction),
+    onMutate: ({ checkinId, reaction }) => {
+      const cuando = new Date().toISOString();
+      queryClient.setQueriesData<CheckinReaction[]>({ queryKey: ['together', 'reactions', userId] }, (lista) => {
+        if (!lista) return lista;
+        const otras = lista.filter((r) => !(r.checkin_id === checkinId && r.user_id === userId));
+        return reaction === null ? otras : [...otras, { checkin_id: checkinId, user_id: userId as string, reaction, created_at: cuando }];
+      });
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['together', 'reactions', userId] }),
+  });
+}
+
+/** Los empujoncitos que mandé en esos retos (para saber cuántos me quedan hoy, RF-TG24). */
+export function useNudges(challengeIds: readonly string[]) {
+  const { userId } = useAuth();
+  return useQuery<ChallengeNudge[]>({
+    queryKey: togetherKeys.nudges(userId, challengeIds),
+    queryFn: () => listNudges(userId as string, challengeIds),
+    enabled: !!userId && challengeIds.length > 0,
+  });
+}
+
+export function useSendNudge() {
+  const { userId } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ challengeId, recipientId, phrase }: { challengeId: string; recipientId: string; phrase: NudgePhrase }) =>
+      sendNudge(userId as string, challengeId, recipientId, phrase),
+    // Si el servidor dice que ya no quedan, la cuenta se pone al día con lo que de verdad se mandó.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['together', 'nudges', userId] }),
   });
 }
 

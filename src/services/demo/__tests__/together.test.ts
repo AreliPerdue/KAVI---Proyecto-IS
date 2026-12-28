@@ -246,10 +246,10 @@ describe('Bingo (T419)', () => {
 });
 
 describe('avisos (T420)', () => {
-  it('el escenario trae tres avisos, dos sin leer, y marcarlos solo toca los míos', async () => {
+  it('el escenario trae cinco avisos, dos sin leer, y marcarlos solo toca los míos', async () => {
     const api = fresh();
     const avisos = await api.listNotifications(YO);
-    expect(avisos.map((a) => a.kind).sort()).toEqual(['accepted', 'invited', 'pal_week_goal']);
+    expect(avisos.map((a) => a.kind).sort()).toEqual(['accepted', 'invited', 'nudge', 'pal_week_goal', 'reaction']);
     expect(avisos.filter((a) => !a.read_at)).toHaveLength(2);
     expect(avisos[0].created_at >= avisos[1].created_at).toBe(true);
     await api.markNotificationsRead(ANA, avisos.map((a) => a.id));
@@ -317,3 +317,67 @@ describe('avisos (T420)', () => {
     expect((await api.getTogetherSettings(ANA)).nudges).toBe(true);
   });
 });
+
+describe('reacciones y empujoncitos (T421)', () => {
+  /** Un reto nuevo con Ana ya dentro y un registro suyo de hoy. */
+  async function conAna(api: TogetherApi) {
+    const r = await api.createChallenge(YO, reto());
+    await api.respondToInvitation(ANA, r.id, true);
+    const [suyo] = await api.saveCheckins(ANA, [{ challenge_id: r.id, day: hoy(), activity_type: 'walk', minutes: 20, source: 'manual', source_id: 'ana-1' }]);
+    return { r, suyo };
+  }
+
+  it('reaccionar avisa una vez; cambiarla o quitarla y ponerla solo actualiza el aviso', async () => {
+    const api = fresh();
+    const { r, suyo } = await conAna(api);
+    await api.setReaction(YO, suyo.id, 'bien');
+    await api.setReaction(YO, suyo.id, 'vamos');
+    await api.setReaction(YO, suyo.id, null);
+    await api.setReaction(YO, suyo.id, 'choca');
+    const avisos = (await api.listNotifications(ANA)).filter((a) => a.kind === 'reaction' && a.challenge_id === r.id);
+    expect(avisos).toEqual([expect.objectContaining({ actor_id: YO, checkin_id: suyo.id, payload: { reaction: 'choca' } })]);
+  });
+
+  it('ya fuera del reto no se reacciona, pero se puede quitar la que había', async () => {
+    const api = fresh();
+    const { r, suyo } = await conAna(api);
+    await api.setReaction(YO, suyo.id, 'bien');
+    await api.endChallenge(YO, r.id);
+    await expect(api.setReaction(YO, suyo.id, 'orgullo')).rejects.toThrow();
+    await api.setReaction(YO, suyo.id, null);
+    expect(await api.listReactions(YO, [suyo.id])).toEqual([]);
+  });
+
+  it('máximo 3 empujoncitos al día por reto, cada uno con su aviso y su frase', async () => {
+    const api = fresh();
+    const { r } = await conAna(api);
+    for (const f of ['tu_puedes', 'movimiento', 'racha'] as const) await api.sendNudge(YO, r.id, ANA, f);
+    await expect(api.sendNudge(YO, r.id, ANA, 'tu_puedes')).rejects.toThrow(/3/);
+    expect(await api.listNudges(YO, [r.id])).toHaveLength(3);
+    expect(await api.listNudges(ANA, [r.id])).toEqual([]);
+    const avisos = (await api.listNotifications(ANA)).filter((a) => a.kind === 'nudge' && a.challenge_id === r.id);
+    expect(avisos.map((a) => a.payload.phrase).sort()).toEqual(['movimiento', 'racha', 'tu_puedes']);
+    // El tope es por reto: en otro reto con Ana todavía puedo.
+    await api.sendNudge(YO, 'reto-ana', ANA, 'tu_puedes');
+  });
+
+  it('a mí misma, a un pal en pausa o en un reto ajeno, no', async () => {
+    const api = fresh();
+    const { r } = await conAna(api);
+    await expect(api.sendNudge(YO, r.id, YO, 'tu_puedes')).rejects.toThrow();
+    await expect(api.sendNudge(LUIS, r.id, ANA, 'tu_puedes')).rejects.toThrow();
+    await api.setMyStatus(ANA, r.id, 'paused');
+    await expect(api.sendNudge(YO, r.id, ANA, 'tu_puedes')).rejects.toThrow();
+    expect(await api.listNudges(YO, [r.id])).toEqual([]);
+  });
+
+  it('con los empujoncitos apagados, cuenta pero no le llega', async () => {
+    const api = fresh();
+    const { r } = await conAna(api);
+    await api.saveTogetherSettings(ANA, { nudges: false });
+    await api.sendNudge(YO, r.id, ANA, 'racha');
+    expect(await api.listNudges(YO, [r.id])).toHaveLength(1);
+    expect((await api.listNotifications(ANA)).some((a) => a.kind === 'nudge')).toBe(false);
+  });
+});
+

@@ -678,5 +678,183 @@ do $$ begin
   raise notice 'OK 12 · avisos';
 end $$;
 
+-- ═══ 13. Reacciones y empujoncitos (T421) ═══
+-- Un reto nuevo de Ana con Beto; Ana deja de silenciar a Beto.
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+update public.together_settings set muted_pals = '{}';
+insert into public.challenges (id, created_by, name, kind, unit, starts_on)
+values ('d0000000-0000-4000-8000-0000000000d1','aaaaaaaa-0000-4000-8000-0000000000a1','Ánimo','active_days','days',
+        (now() at time zone 'utc')::date - 1),
+       ('d0000000-0000-4000-8000-0000000000d2','aaaaaaaa-0000-4000-8000-0000000000a1','Sin aceptar','active_days','days',
+        (now() at time zone 'utc')::date);
+insert into public.challenge_participants (challenge_id, user_id, role, status, target)
+values ('d0000000-0000-4000-8000-0000000000d1','aaaaaaaa-0000-4000-8000-0000000000a1','owner','active',3),
+       ('d0000000-0000-4000-8000-0000000000d1','bbbbbbbb-0000-4000-8000-0000000000b2','member','invited',3),
+       ('d0000000-0000-4000-8000-0000000000d2','aaaaaaaa-0000-4000-8000-0000000000a1','owner','active',3),
+       ('d0000000-0000-4000-8000-0000000000d2','bbbbbbbb-0000-4000-8000-0000000000b2','member','invited',3);
+insert into public.challenge_checkins (id, challenge_id, user_id, day, activity_type, source, source_id)
+values ('e2000000-0000-4000-8000-000000000002','d0000000-0000-4000-8000-0000000000d2','aaaaaaaa-0000-4000-8000-0000000000a1',
+        (now() at time zone 'utc')::date,'walk','manual','f2000000-0000-4000-8000-000000000002');
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-0000000000b2');
+update public.challenge_participants set status = 'active'
+ where challenge_id = 'd0000000-0000-4000-8000-0000000000d1' and user_id = 'bbbbbbbb-0000-4000-8000-0000000000b2';
+insert into public.challenge_checkins (id, challenge_id, user_id, day, activity_type, source, source_id)
+values ('e2000000-0000-4000-8000-000000000001','d0000000-0000-4000-8000-0000000000d1','bbbbbbbb-0000-4000-8000-0000000000b2',
+        (now() at time zone 'utc')::date,'run','manual','f2000000-0000-4000-8000-000000000001');
+do $$ begin
+  -- Beto sigue invitado en el otro reto: todavía no reacciona ahí.
+  begin
+    insert into public.checkin_reactions (checkin_id, user_id, reaction)
+    values ('e2000000-0000-4000-8000-000000000002','bbbbbbbb-0000-4000-8000-0000000000b2','bien');
+    raise exception 'FALLO 13a: Beto reaccionó en un reto que no ha aceptado';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- Ana reacciona, cambia de reacción, la quita y la vuelve a poner: a Beto le llega un solo aviso con la última.
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+insert into public.checkin_reactions (checkin_id, user_id, reaction)
+values ('e2000000-0000-4000-8000-000000000001','aaaaaaaa-0000-4000-8000-0000000000a1','bien');
+update public.checkin_reactions set reaction = 'vamos' where checkin_id = 'e2000000-0000-4000-8000-000000000001';
+delete from public.checkin_reactions where checkin_id = 'e2000000-0000-4000-8000-000000000001';
+insert into public.checkin_reactions (checkin_id, user_id, reaction)
+values ('e2000000-0000-4000-8000-000000000001','aaaaaaaa-0000-4000-8000-0000000000a1','choca')
+on conflict (checkin_id, user_id) do update set reaction = excluded.reaction;
+do $$ begin
+  begin
+    update public.checkin_reactions set checkin_id = 'e2000000-0000-4000-8000-000000000002'
+     where checkin_id = 'e2000000-0000-4000-8000-000000000001';
+    raise exception 'FALLO 13b: Ana pasó su reacción a su propio check-in';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-0000000000b2');
+do $$ begin
+  if (select count(*) from public.notifications where kind = 'reaction'
+       and checkin_id = 'e2000000-0000-4000-8000-000000000001') <> 1 then
+    raise exception 'FALLO 13c: a Beto no le llegó un solo aviso de reacción';
+  end if;
+  if (select payload->>'reaction' from public.notifications where kind = 'reaction'
+       and checkin_id = 'e2000000-0000-4000-8000-000000000001') <> 'choca' then
+    raise exception 'FALLO 13d: el aviso no trae la última reacción';
+  end if;
+  -- La de la sección 6 (Ana a Beto en el primer reto) también avisó.
+  if (select count(*) from public.notifications where kind = 'reaction'
+       and checkin_id = 'f0000000-0000-4000-8000-000000000001' and payload->>'reaction' = 'orgullo') <> 1 then
+    raise exception 'FALLO 13e: la primera reacción no avisó';
+  end if;
+end $$;
+
+-- Empujoncitos: a un pal en pausa no; a sí misma ni a quien no está, tampoco.
+update public.challenge_participants set status = 'paused'
+ where challenge_id = 'd0000000-0000-4000-8000-0000000000d1' and user_id = 'bbbbbbbb-0000-4000-8000-0000000000b2';
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+do $$ begin
+  begin
+    insert into public.challenge_nudges (challenge_id, recipient_id, phrase)
+    values ('d0000000-0000-4000-8000-0000000000d1','bbbbbbbb-0000-4000-8000-0000000000b2','tu_puedes');
+    raise exception 'FALLO 13f: Ana le mandó un empujoncito a Beto en pausa';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.challenge_nudges (challenge_id, recipient_id, phrase)
+    values ('d0000000-0000-4000-8000-0000000000d1','aaaaaaaa-0000-4000-8000-0000000000a1','tu_puedes');
+    raise exception 'FALLO 13g: Ana se mandó un empujoncito';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.challenge_nudges (challenge_id, recipient_id, phrase)
+    values ('d0000000-0000-4000-8000-0000000000d1','cccccccc-0000-4000-8000-0000000000c3','tu_puedes');
+    raise exception 'FALLO 13h: Ana le mandó un empujoncito a Caro';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.challenge_nudges (challenge_id, sender_id, recipient_id, phrase)
+    values ('d0000000-0000-4000-8000-0000000000d1','bbbbbbbb-0000-4000-8000-0000000000b2','aaaaaaaa-0000-4000-8000-0000000000a1','racha');
+    raise exception 'FALLO 13i: Ana mandó un empujoncito a nombre de Beto';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-0000000000b2');
+update public.challenge_participants set status = 'active'
+ where challenge_id = 'd0000000-0000-4000-8000-0000000000d1' and user_id = 'bbbbbbbb-0000-4000-8000-0000000000b2';
+
+-- Tres al día; el cuarto lo rechaza la base, aunque se invente otra hora o borre los anteriores.
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+insert into public.challenge_nudges (challenge_id, recipient_id, phrase)
+values ('d0000000-0000-4000-8000-0000000000d1','bbbbbbbb-0000-4000-8000-0000000000b2','tu_puedes');
+insert into public.challenge_nudges (challenge_id, recipient_id, phrase)
+values ('d0000000-0000-4000-8000-0000000000d1','bbbbbbbb-0000-4000-8000-0000000000b2','movimiento');
+insert into public.challenge_nudges (challenge_id, recipient_id, phrase)
+values ('d0000000-0000-4000-8000-0000000000d1','bbbbbbbb-0000-4000-8000-0000000000b2','racha');
+delete from public.challenge_nudges;
+do $$ begin
+  if (select count(*) from public.challenge_nudges) <> 3 then
+    raise exception 'FALLO 13j: Ana no ve sus 3 empujoncitos (o los pudo borrar)';
+  end if;
+  begin
+    insert into public.challenge_nudges (challenge_id, recipient_id, phrase)
+    values ('d0000000-0000-4000-8000-0000000000d1','bbbbbbbb-0000-4000-8000-0000000000b2','tu_puedes');
+    raise exception 'FALLO 13k: pasó el cuarto empujoncito';
+  exception when raise_exception then
+    if sqlerrm <> 'together_nudge_limit' then raise; end if;
+  end;
+  begin
+    insert into public.challenge_nudges (challenge_id, recipient_id, phrase, created_at)
+    values ('d0000000-0000-4000-8000-0000000000d1','bbbbbbbb-0000-4000-8000-0000000000b2','tu_puedes', now() - interval '3 days');
+    raise exception 'FALLO 13l: con otra hora pasó el cuarto empujoncito';
+  exception when raise_exception then null;
+  end;
+  begin
+    update public.challenge_nudges set created_at = now() - interval '3 days';
+    if (select count(*) from public.challenge_nudges where created_at < now() - interval '1 day') <> 0 then
+      raise exception 'FALLO 13m: Ana cambió la hora de un empujoncito';
+    end if;
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- Beto ve los tres avisos pero no la tabla de Ana; luego apaga los empujoncitos y el de Ana ya no le llega.
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-0000000000b2');
+do $$ begin
+  if (select count(*) from public.notifications where kind = 'nudge') <> 3 then
+    raise exception 'FALLO 13n: a Beto no le llegaron los 3 empujoncitos';
+  end if;
+  if (select count(*) from public.notifications where kind = 'nudge' and payload->>'phrase' = 'racha') <> 1 then
+    raise exception 'FALLO 13o: el aviso no trae la frase';
+  end if;
+  if (select count(*) from public.challenge_nudges) <> 0 then
+    raise exception 'FALLO 13p: Beto ve los empujoncitos que mandó Ana';
+  end if;
+end $$;
+update public.together_settings set nudges = false;
+insert into public.challenge_nudges (challenge_id, recipient_id, phrase)
+values ('d0000000-0000-4000-8000-0000000000d1','aaaaaaaa-0000-4000-8000-0000000000a1','tu_puedes');
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+update public.together_settings set nudges = false;
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-0000000000b2');
+insert into public.challenge_nudges (challenge_id, recipient_id, phrase)
+values ('d0000000-0000-4000-8000-0000000000d1','aaaaaaaa-0000-4000-8000-0000000000a1','movimiento');
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+do $$ begin
+  -- El primero llegó (Ana aún los tenía prendidos); el segundo ya no.
+  if (select count(*) from public.notifications where kind = 'nudge') <> 1 then
+    raise exception 'FALLO 13q: con los empujoncitos apagados, le llegó uno a Ana';
+  end if;
+  -- Una reacción sí llega aunque los empujoncitos estén apagados.
+  if (select count(*) from public.notifications where kind = 'reaction') <> 0 then
+    raise exception 'FALLO 13r: Ana tiene una reacción que nadie le dejó';
+  end if;
+end $$;
+
+-- Caro no ve nada de esto.
+select pg_temp.act_as('cccccccc-0000-4000-8000-0000000000c3');
+do $$ begin
+  if (select count(*) from public.challenge_nudges) + (select count(*) from public.checkin_reactions) <> 0 then
+    raise exception 'FALLO 13s: Caro ve empujoncitos o reacciones ajenos';
+  end if;
+  raise notice 'OK 13 · reacciones y empujoncitos';
+end $$;
+
 reset role;
 delete from auth.users where email like '%@together.test';

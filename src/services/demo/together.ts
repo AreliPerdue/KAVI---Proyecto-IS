@@ -9,6 +9,7 @@ import { t } from '@/i18n';
 import { AuthUiError } from '@/lib/auth-errors';
 import { fromDayKey, toDayKey } from '@/lib/dates';
 import { estadoBingo } from '@/lib/together/bingo';
+import { TOPE_DE_EMPUJONCITOS, empujoncitosDeHoy } from '@/lib/together/cheers';
 import { ajustesDeOmision } from '@/lib/together/notifications';
 import { valorEn } from '@/lib/together/progress';
 import type { TogetherApi } from '@/services/contracts';
@@ -21,6 +22,7 @@ import type {
   ChallengeParticipant,
   ChallengePause,
   ChallengeWithPeople,
+  ChallengeNudge,
   CheckinReaction,
   MissionSwap,
   ParticipantStatus,
@@ -34,6 +36,7 @@ const participants: ChallengeParticipant[] = [];
 const pauses: ChallengePause[] = [];
 const checkins: ChallengeCheckin[] = [];
 const reactions: CheckinReaction[] = [];
+const nudges: ChallengeNudge[] = [];
 const swaps: MissionSwap[] = [];
 const boards: Omit<BingoBoard, 'squares'>[] = [];
 const squares: BingoSquare[] = [];
@@ -114,7 +117,12 @@ function avisar(
   const fila = participants.find((p) => p.challenge_id === challengeId && p.user_id === recipient);
   if (!fila || fila.status === 'declined' || fila.status === 'left') return;
   const ajustes = ajustesDe.get(recipient);
-  if (ajustes && kind !== 'invited' && ((actor && ajustes.muted_pals.includes(actor)) || ajustes.muted_challenges.includes(challengeId))) return;
+  if (
+    ajustes &&
+    kind !== 'invited' &&
+    ((actor && ajustes.muted_pals.includes(actor)) || ajustes.muted_challenges.includes(challengeId) || (kind === 'nudge' && !ajustes.nudges))
+  )
+    return;
   const at = extra.at ?? ahora();
   avisos.push({
     id: nextId('aviso'),
@@ -149,6 +157,13 @@ function revisarMetaSemanal(nuevo: ChallengeCheckin): void {
   const antes = valorEn(reto.unit, semana.filter((c) => c.id !== nuevo.id));
   const despues = valorEn(reto.unit, semana);
   if (antes < meta && despues >= meta) avisarAlPal(reto.id, nuevo.user_id, 'pal_week_goal', { checkinId: nuevo.id, payload: { week: desde } });
+}
+
+/** Como `can_cheer`: sigue jugando (activa o en pausa) un reto activo. */
+function puedeAnimar(userId: string, challengeId: string): boolean {
+  const reto = challenges.find((c) => c.id === challengeId);
+  const yo = participants.find((p) => p.challenge_id === challengeId && p.user_id === userId);
+  return !!reto && !!yo && reto.status === 'active' && (yo.status === 'active' || yo.status === 'paused');
 }
 
 // ── Escenario de ejemplo ──
@@ -295,6 +310,8 @@ function sembrar(): void {
     at: addDays(lunes, -2).toISOString(),
     payload: { week: toDayKey(subWeeks(lunes, 1)) },
   });
+  if (mio) avisar(DEMO_USER.id, DEMO_CONTACTS.ana.id, 'reaction', 'reto-ana', { checkinId: mio.id, payload: { reaction: 'vamos' }, at: creado, read: true });
+  avisar(DEMO_USER.id, DEMO_CONTACTS.ana.id, 'nudge', 'reto-ana', { payload: { phrase: 'racha' }, at: addDays(lunes, -1).toISOString(), read: true });
   avisar(DEMO_USER.id, DEMO_CONTACTS.pedro.id, 'invited', 'reto-pedro');
 }
 
@@ -497,6 +514,8 @@ export const demoTogether: TogetherApi = {
     const c = checkins.find((x) => x.id === checkinId);
     if (!c || !esMiembro(userId, c.challenge_id) || c.user_id === userId) throw new AuthUiError(t().errors.noPermission);
     const i = reactions.findIndex((r) => r.checkin_id === checkinId && r.user_id === userId);
+    // Quitarla siempre se puede (como la política de borrado); poner o cambiar, solo mientras se juega.
+    if (reaction !== null && !puedeAnimar(userId, c.challenge_id)) throw new AuthUiError(t().errors.togetherCheerClosed);
     if (reaction === null) {
       if (i >= 0) reactions.splice(i, 1);
     } else if (i >= 0) {
@@ -504,7 +523,36 @@ export const demoTogether: TogetherApi = {
     } else {
       reactions.push({ checkin_id: checkinId, user_id: userId, reaction, created_at: ahora() });
     }
+    // Como `together_notify_reaction`: un aviso por persona y check-in; cambiar de reacción solo lo actualiza.
+    if (reaction !== null) {
+      const aviso = avisos.find((a) => a.kind === 'reaction' && a.actor_id === userId && a.checkin_id === checkinId && a.recipient_id === c.user_id);
+      if (aviso) aviso.payload = { reaction };
+      else avisar(c.user_id, userId, 'reaction', c.challenge_id, { checkinId, payload: { reaction } });
+    }
     emitDataChange();
+  },
+
+  async listNudges(userId, challengeIds) {
+    await delay(60);
+    const desde = addDays(new Date(), -2).toISOString();
+    return nudges
+      .filter((n) => n.sender_id === userId && challengeIds.includes(n.challenge_id) && n.created_at >= desde)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map((n) => ({ ...n }));
+  },
+
+  async sendNudge(userId, challengeId, recipientId, phrase) {
+    await delay(80);
+    const pal = participants.find((p) => p.challenge_id === challengeId && p.user_id === recipientId);
+    if (recipientId === userId || !puedeAnimar(userId, challengeId) || pal?.status !== 'active') {
+      throw new AuthUiError(t().errors.togetherCheerClosed);
+    }
+    if (empujoncitosDeHoy(nudges, challengeId, userId, toDayKey(new Date())) >= TOPE_DE_EMPUJONCITOS) throw new AuthUiError(t().errors.togetherNudgeLimit);
+    const nuevo: ChallengeNudge = { id: nextId('empujon'), challenge_id: challengeId, sender_id: userId, recipient_id: recipientId, phrase, created_at: ahora() };
+    nudges.push(nuevo);
+    avisar(recipientId, userId, 'nudge', challengeId, { payload: { phrase } });
+    emitDataChange();
+    return { ...nuevo };
   },
 
   async listMissionSwaps(userId, challengeIds) {

@@ -1159,3 +1159,15 @@ export type TogetherSettings = {
 
 export type CheckinReactionKind = 'bien' | 'orgullo' | 'vamos' | 'choca';
 export type CheckinReaction = { checkin_id: string; user_id: string; reaction: CheckinReactionKind; created_at: string };
+
+/** Frases de "Mandar ánimo" (RF-TG24); el texto vive en i18n. */
+export type NudgePhrase = 'tu_puedes' | 'movimiento' | 'racha';
+/** Un empujoncito que mandé; lo recibido llega como aviso. */
+export type ChallengeNudge = {
+  id: string;
+  challenge_id: string;
+  sender_id: string;
+  recipient_id: string;
+  phrase: NudgePhrase;
+  created_at: string;
+};

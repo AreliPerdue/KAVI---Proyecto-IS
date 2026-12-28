@@ -80,3 +80,20 @@ it('si falla, ofrece reintentar', async () => {
   await fireEvent.press(screen.getByText(es.common.retry));
   expect(refetch).toHaveBeenCalled();
 });
+
+it('una reacción y un empujoncito dicen cuál fue; sin dato, el texto general (T421)', async () => {
+  const ch = es.together.cheer;
+  mockAvisos = {
+    isPending: false,
+    isError: false,
+    data: [
+      aviso('n1', { kind: 'reaction', payload: { reaction: 'choca' }, checkin_id: 'k1' }),
+      aviso('n2', { kind: 'nudge', payload: { phrase: 'racha' } }),
+      aviso('n3', { kind: 'nudge', payload: { phrase: 'otra-cosa' } }),
+    ],
+  };
+  await render(<Pantalla />);
+  expect(screen.getByText(n.reactionWith('Ana', ch.reactions.choca, 'Moverse juntas'))).toBeTruthy();
+  expect(screen.getByText(n.nudgeWith('Ana', ch.phrases.racha, 'Moverse juntas'))).toBeTruthy();
+  expect(screen.getByText(n.kinds.nudge('Ana', 'Moverse juntas'))).toBeTruthy();
+});
