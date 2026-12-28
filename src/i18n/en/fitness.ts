@@ -238,6 +238,20 @@ export const fitness: Dictionary['fitness'] = {
     isYoursA11y: (titulo, n) => `${titulo}, it’s your KAVI session ${n}. Open it`,
     stepsLastDays: (n) => `Steps, last ${n} days`,
     stepsA11y: (dia, n) => `${dia}: ${n} steps`,
+    help: {
+      title: 'Not seeing your steps?',
+      missingTitle: 'Your steps aren’t coming in yet',
+      missingIntro: 'No app has sent steps to Health Connect this week. Android asks you to turn it on yourself, just once:',
+      intro: 'KAVI reads what your step-counting app sends to Health Connect. Check on your phone:',
+      steps: [
+        'In the app that counts your steps (Samsung Health, Google Fit…), go to Settings → Health Connect and let it write Steps.',
+        'In Health Connect → App permissions → KAVI, allow reading Steps.',
+        'In Health Connect → Data and access → Steps → App priority, put the app that counts your steps on top.',
+      ],
+      account: 'It doesn’t matter if that app uses a different email than KAVI: it all happens on your phone.',
+      open: 'Open Health Connect',
+      stepA11y: (n, texto) => `Step ${n}: ${texto}`,
+    },
   },
   streak: {
     weeks: (n) => `${n} ${n === 1 ? 'week' : 'weeks'}`,

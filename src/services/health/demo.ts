@@ -76,4 +76,6 @@ export const demoHealth: HealthApi = {
   async disconnect() {
     permisos = { ...NO_PERMISSIONS };
   },
+  /** En el demo no hay a dónde ir. */
+  async openSettings() {},
 };

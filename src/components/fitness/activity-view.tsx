@@ -4,6 +4,7 @@ import { Activity as ActivityIcon, ChevronRight, Footprints, Link2, ShieldCheck,
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { HealthConnectHelp } from '@/components/fitness/health-connect-help';
 import { AppText, Banner, Button, LoadingState } from '@/components/ui';
 import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
 import { anyPermission, useDailyTotals, useExternalSessions, useHealthAvailability, useHealthConnection, useHealthPermissions } from '@/hooks/use-health';
@@ -11,6 +12,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useWorkouts } from '@/hooks/use-workouts';
 import { formatDayTitle, formatShortDate, formatTime, formatWeekdayAndDay, fromIso } from '@/lib/dates';
 import { kaviSpan, matchSessions } from '@/lib/health/match';
+import { faltanPasos } from '@/lib/health/steps-help';
 import { HEALTH_METRICS, type DailyTotals, type HealthSourceId } from '@/services/health';
 import { formatNumber, type Language, useLanguage, useT } from '@/i18n';
 
@@ -108,6 +110,9 @@ function Conectado({ source, permisos }: { source: HealthSourceId; permisos: Non
   }, [relacion, workouts.data, a]);
 
   if (totales.isPending) return <LoadingState />;
+  // Health Connect solo existe en Android; con HealthKit la ayuda sería otra.
+  const ayudaHC = source !== 'healthkit';
+  const faltan = faltanPasos(permisos, totales.data);
 
   return (
     <View style={styles.pila}>
@@ -128,6 +133,9 @@ function Conectado({ source, permisos }: { source: HealthSourceId; permisos: Non
           nota={permisos.active_calories ? null : a.noPermission}
         />
       </View>
+
+      {/* RF-H9: si no llega ni un paso, la ayuda sale sola aquí arriba; si llegan, queda al final por si no cuadran. */}
+      {ayudaHC && faltan ? <HealthConnectHelp faltan /> : null}
 
       {permisos.steps && totales.data ? <PasosSemana dias={totales.data} /> : null}
 
@@ -187,6 +195,7 @@ function Conectado({ source, permisos }: { source: HealthSourceId; permisos: Non
             })
         )}
       </View>
+      {ayudaHC && !faltan ? <HealthConnectHelp faltan={false} /> : null}
     </View>
   );
 }

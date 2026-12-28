@@ -21,4 +21,5 @@ export const platformHealth: HealthApi = {
     return [];
   },
   async disconnect() {},
+  async openSettings() {},
 };

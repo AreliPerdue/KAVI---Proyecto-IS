@@ -40,6 +40,13 @@ presenta como medición si es un cálculo (RF-F65).
   y se pueden abrir para ver detalle, pero no se convierten en sesiones de KAVI.
 - **RF-H8. Desconectar.** En Fitness → ⚙ Ajustes (RF-F67 de la spec 07), "Datos de salud" muestra qué está conectado, lleva a los
   ajustes de la plataforma para quitar permisos y borra lo que KAVI tenga guardado en el dispositivo.
+- **RF-H9. Ayuda para que lleguen los pasos (pedida por Areli el 28 dic 2026).** Android no deja que KAVI prenda
+  el permiso de otra app: que Samsung Health (o la app que cuente pasos) escriba en Health Connect lo activa la
+  persona, una vez. KAVI lo detecta solo: si ya puede leer pasos y en los últimos 7 días no llegó ninguno, Actividad
+  muestra arriba, sin que nadie la busque, la tarjeta "Todavía no llegan tus pasos" con lo que falta (dejar que esa
+  app escriba Pasos y ponerla primero en la prioridad de Health Connect) y el botón **"Abrir Health Connect"**. Si
+  los pasos sí llegan, queda al final una fila "¿No ves tus pasos?" que se despliega con los mismos pasos. Aclara
+  que no importa si esa app usa otro correo que KAVI: todo pasa dentro del teléfono.
 
 ## 3. Privacidad y almacenamiento (decisión S4: solo en el dispositivo)
 

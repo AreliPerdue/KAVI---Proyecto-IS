@@ -239,6 +239,20 @@ export const fitness = {
     isYoursA11y: (titulo: string, n: string) => `${titulo}, es tu sesión ${n} de KAVI. Abrirla`,
     stepsLastDays: (n: number) => `Pasos, últimos ${n} días`,
     stepsA11y: (dia: string, n: number) => `${dia}: ${n} pasos`,
+    help: {
+      title: '¿No ves tus pasos?',
+      missingTitle: 'Todavía no llegan tus pasos',
+      missingIntro: 'Ninguna app le ha mandado pasos a Health Connect esta semana. Android pide que lo actives tú, una sola vez:',
+      intro: 'KAVI lee lo que la app que cuenta tus pasos manda a Health Connect. Revisa en tu teléfono:',
+      steps: [
+        'En la app que cuenta tus pasos (Samsung Health, Google Fit…), entra a Ajustes → Health Connect y deja que escriba Pasos.',
+        'En Health Connect → Permisos de apps → KAVI, permite leer Pasos.',
+        'En Health Connect → Datos y acceso → Pasos → Prioridad de las apps, pon arriba la que cuenta tus pasos.',
+      ],
+      account: 'No importa si esa app usa otro correo que KAVI: todo pasa dentro de tu teléfono.',
+      open: 'Abrir Health Connect',
+      stepA11y: (n: number, texto: string) => `Paso ${n}: ${texto}`,
+    },
   },
   streak: {
     weeks: (n: number) => `${n} ${n === 1 ? 'semana' : 'semanas'}`,

@@ -80,4 +80,6 @@ export interface HealthApi {
   exerciseSessions(fromIso: string, toIso: string): Promise<ExternalSession[]>;
   /** Olvida lo leído y, donde la plataforma lo permite, los permisos (RF-H8). */
   disconnect(): Promise<void>;
+  /** Abre la pantalla de la plataforma (Health Connect) para revisar permisos y prioridad (RF-H9). */
+  openSettings(): Promise<void>;
 }

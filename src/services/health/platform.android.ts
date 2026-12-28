@@ -5,6 +5,7 @@ import {
   getGrantedPermissions,
   getSdkStatus,
   initialize,
+  openHealthConnectSettings,
   readRecords,
   requestPermission,
   revokeAllPermissions,
@@ -191,5 +192,13 @@ export const platformHealth: HealthApi = {
   async disconnect() {
     await storage.setItem(DESCONECTADO, '1');
     await revokeAllPermissions().catch(() => undefined);
+  },
+
+  async openSettings() {
+    try {
+      openHealthConnectSettings();
+    } catch {
+      // Sin Health Connect no hay pantalla que abrir; Actividad ya explica cómo instalarlo.
+    }
   },
 };

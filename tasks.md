@@ -839,6 +839,8 @@ Plan y decisiones en `docs/gym/AUDITORIA.md`. Cada fase cierra con typecheck, li
   en Play Console** antes de publicar en Google Play (hasta 7 días + 5–7 hábiles, spec 11 §5).
 - [x] T261b Los pasos se quedaban viejos en el APK (Samsung Health): Actividad relee Health Connect al volver a la
   app, al cambiar de día y cada 5 minutos a la vista; también relee los permisos. (spec 11 §3) Dep: T261
+- [x] T261c Ayuda de Health Connect en Actividad: sale sola si KAVI puede leer pasos y no llegó ninguno en la
+  semana, con lo que falta y "Abrir Health Connect"; si llegan, fila "¿No ves tus pasos?". (RF-H9) Dep: T261b
 - [ ] T262 Adaptador de HealthKit en iOS, cuando exista la cuenta de Apple Developer. Dep: T261
 - [x] T263 **Eliminar cuenta** desde la app y con un enlace web (RF-A12, aprobada el 5 oct 2026): migración
   `delete_my_account`, contrato en los dos backends, hoja en Perfil y página pública `/eliminar-cuenta`.

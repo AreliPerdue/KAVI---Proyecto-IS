@@ -73,6 +73,11 @@ export function useExternalSessions(days: number, enabled: boolean) {
   return useQuery<ExternalSession[]>({ queryKey: healthKeys.sessions(from, to), queryFn: () => healthApi.exerciseSessions(from, to), enabled, staleTime: 60_000 });
 }
 
+/** Abre Health Connect para revisar permisos y prioridad (RF-H9). */
+export function useOpenHealthSettings() {
+  return () => healthApi.openSettings();
+}
+
 export function useHealthConnection() {
   const qc = useQueryClient();
   return {
