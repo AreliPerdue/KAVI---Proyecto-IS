@@ -989,6 +989,8 @@ Plan y decisiones en `docs/gym/AUDITORIA.md`. Cada fase cierra con typecheck, li
   que genera Expo trae Gradle 9.3.1. El build no usa `kotlin-dsl` (lo único en riesgo según el aviso), pero el plugin
   `plugins/with-gradle-version.js` lo sube a 9.9.4 (misma versión mayor, AGP 8.12) con su `distributionSha256Sum`.
   Probado con `expo prebuild`; se confirma compilando el siguiente APK.
+  **28 dic 2026:** el APK falló con 9.9.4 (su Kotlin 2.4 rompe los plugins de Gradle de React Native 0.86 y Expo, que
+  compilan con Kotlin 2.1). Se cambia a **8.14.9**, la otra versión con el arreglo; probado en local con JDK 17.
 - [x] T398 **Recuperar la contraseña no funcionaba** (20 dic 2026, reporte de Areli desde la web). El correo traía un
   enlace a `/reset-password`, una página que la app no tiene, y Supabase tenía como sitio `http://localhost:3000` sin
   direcciones permitidas: el enlace terminaba en localhost. Arreglo: la recuperación va con código de 6 dígitos como el
