@@ -19,6 +19,8 @@ export type RecurrenceRule = {
 
 export const RECURRENCE_HORIZON_DAYS = 90;
 export const RECURRENCE_EXTEND_THRESHOLD_DAYS = 60;
+/** Tope de una serie con fecha de fin: así una diaria a varios años no crea miles de filas de golpe. */
+export const RECURRENCE_MAX_DAYS = 366;
 
 const BYDAY_CODES = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const;
 
@@ -136,6 +138,25 @@ export function describeRecurrence(rule: RecurrenceRule | null, lang: Language =
 
 export function horizonEnd(from = new Date()): Date {
   return addDays(startOfDay(from), RECURRENCE_HORIZON_DAYS);
+}
+
+/**
+ * Hasta dónde se materializa una serie (RF-C8): con fecha de fin, hasta esa fecha (con tope de un año, que se
+ * recorre solo al pasar el tiempo); sin fin, el horizonte de 90 días. Antes toda serie se cortaba a 90 días, así
+ * que una que terminaba en mayo se veía solo hasta marzo.
+ */
+export function seriesEnd(rule: RecurrenceRule, from = new Date()): Date {
+  if (!rule.until) return horizonEnd(from);
+  const tope = addDays(startOfDay(from), RECURRENCE_MAX_DAYS);
+  const fin = addDays(startOfDay(fromDayKey(rule.until)), 1);
+  return fin < tope ? fin : tope;
+}
+
+/** ¿Le faltan fechas a la serie? Sin fin, cuando se acerca el horizonte; con fin, mientras no llegue a él. */
+export function needsMoreOccurrences(rule: RecurrenceRule, lastStartIso: string, now = new Date()): boolean {
+  const last = fromIso(lastStartIso);
+  if (!rule.until) return last < addDays(now, RECURRENCE_EXTEND_THRESHOLD_DAYS);
+  return toDayKey(last) < rule.until && last < addDays(startOfDay(now), RECURRENCE_MAX_DAYS - 1);
 }
 
 /**

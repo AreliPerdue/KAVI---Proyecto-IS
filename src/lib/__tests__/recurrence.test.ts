@@ -6,6 +6,8 @@ import { addDays, startOfDay } from 'date-fns';
 
 import { toIso } from '@/lib/dates';
 import {
+  needsMoreOccurrences,
+  seriesEnd,
   describeRecurrence,
   expandOccurrences,
   parseRRule,
@@ -146,5 +148,32 @@ describe('describeRecurrence', () => {
 
   it('anade el limite en formato dd/mm/aaaa', () => {
     expect(describeRecurrence(rule({ until: '2026-09-30' }))).toBe('Cada día · hasta 30/09/2026');
+  });
+});
+
+describe('hasta dónde llega una serie (RF-C8)', () => {
+  const hoy = new Date(2026, 11, 28, 2, 0);
+  const lunes = new Date(2027, 2, 15, 17, 0).toISOString();
+
+  it('con fecha de fin llega hasta esa fecha, aunque pase de 90 días (reporte del 28 dic: una serie a mayo se cortaba en marzo)', () => {
+    const regla = { freq: 'WEEKLY' as const, byDay: [0, 1, 2, 3, 4], until: '2027-05-14' };
+    expect(seriesEnd(regla, hoy)).toEqual(new Date(2027, 4, 15));
+    const fechas = expandOccurrences(regla, lunes, new Date(lunes), seriesEnd(regla, hoy));
+    expect(fechas.at(-1)?.getMonth()).toBe(4);
+    expect(fechas.at(-1)?.getDate()).toBe(14);
+  });
+
+  it('sin fin sigue siendo el horizonte de 90 días, y una fecha de fin lejana se topa a un año', () => {
+    expect(seriesEnd({ freq: 'DAILY', byDay: [], until: null }, hoy)).toEqual(addDays(startOfDay(hoy), 90));
+    expect(seriesEnd({ freq: 'DAILY', byDay: [], until: '2031-01-01' }, hoy)).toEqual(addDays(startOfDay(hoy), 366));
+  });
+
+  it('una serie con fin a la que le faltan fechas se completa al abrir el calendario; la que ya llegó, no', () => {
+    const regla = { freq: 'WEEKLY' as const, byDay: [0, 1, 2, 3, 4], until: '2027-05-14' };
+    expect(needsMoreOccurrences(regla, new Date(2027, 2, 26, 17).toISOString(), hoy)).toBe(true);
+    expect(needsMoreOccurrences(regla, new Date(2027, 4, 14, 17).toISOString(), hoy)).toBe(false);
+    const sinFin = { freq: 'DAILY' as const, byDay: [], until: null };
+    expect(needsMoreOccurrences(sinFin, addDays(hoy, 30).toISOString(), hoy)).toBe(true);
+    expect(needsMoreOccurrences(sinFin, addDays(hoy, 80).toISOString(), hoy)).toBe(false);
   });
 });

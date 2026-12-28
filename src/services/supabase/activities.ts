@@ -3,11 +3,11 @@ import { addDays } from 'date-fns';
 import { AuthUiError } from '@/lib/auth-errors';
 import { durationMinutes, fromIso, localTimeZone, toDayKey, toIso } from '@/lib/dates';
 import {
-  horizonEnd,
+  needsMoreOccurrences,
   missingOccurrences,
   parseRRule,
-  RECURRENCE_EXTEND_THRESHOLD_DAYS,
   type RecurrenceRule,
+  seriesEnd,
   toRRule,
   withExdate,
 } from '@/lib/recurrence';
@@ -43,7 +43,7 @@ async function materialize(parent: Activity, rule: RecurrenceRule, after: Date):
   ) as { start_at: string }[];
 
   const rows = [];
-  const faltan = missingOccurrences(rule, parent.start_at, after, horizonEnd(), existing.map((r) => r.start_at), parent.recurrence_exdates ?? []);
+  const faltan = missingOccurrences(rule, parent.start_at, after, seriesEnd(rule), existing.map((r) => r.start_at), parent.recurrence_exdates ?? []);
   for (const start of faltan) {
     const startIso = toIso(start);
     rows.push({
@@ -327,7 +327,6 @@ export const supabaseActivities: ActivitiesApi = {
     ) as Activity[];
     if (roots.length === 0) return;
 
-    const threshold = addDays(new Date(), RECURRENCE_EXTEND_THRESHOLD_DAYS);
     for (const root of roots) {
       const rule = parseRRule(root.recurrence_rule);
       if (!rule) continue;
@@ -352,7 +351,7 @@ export const supabaseActivities: ActivitiesApi = {
           .limit(1),
       ) as { start_at: string }[];
       const lastStart = last[0]?.start_at ?? root.start_at;
-      if (fromIso(lastStart) < threshold) await materialize(root, rule, fromIso(lastStart));
+      if (needsMoreOccurrences(rule, lastStart)) await materialize(root, rule, fromIso(lastStart));
     }
   },
 };

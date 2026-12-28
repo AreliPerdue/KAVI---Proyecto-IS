@@ -923,6 +923,7 @@ Plan y decisiones en `docs/gym/AUDITORIA.md`. Cada fase cierra con typecheck, li
   con fin, queda como hueco y se recrea. Arreglo: guardar las fechas excluidas en la madre
   (equivalente a `EXDATE`) y que `materialize` las respete en los dos backends; confirmar con
   una prueba que reproduzca el caso exacto antes de tocar nada. (RF-C8) Dep: —
+- [x] T249a **Una serie con fecha de fin se cortaba a 90 días.** Reporte del 28 dic 2026: dos series hasta el 14 de mayo se veían solo hasta el 27 de marzo. RF-C8 dice que el horizonte de 90 días es para las series sin fin; ahora con fecha de fin se generan hasta esa fecha (tope de un año, que avanza solo), y al abrir el calendario se completan las que ya existían. (RF-C8)
 - [x] T378 **Club de lectura en vivo: pasar el mando no lo pasaba, salir no se veía sin recargar, pasar hojas
   rápido le quitaba el mando a quien dirigía y la barra tapaba la página** (prueba con dos cuentas, 30 nov 2026).
   - **Causas:** al pasar el mando, mi "ya no dirijo" llegaba antes de que la otra persona lo tomara, y como

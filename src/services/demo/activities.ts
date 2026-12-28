@@ -3,11 +3,11 @@ import { addDays } from 'date-fns';
 import { AuthUiError } from '@/lib/auth-errors';
 import { durationMinutes, fromIso, localTimeZone, toDayKey, toIso } from '@/lib/dates';
 import {
-  horizonEnd,
+  needsMoreOccurrences,
   missingOccurrences,
   parseRRule,
-  RECURRENCE_EXTEND_THRESHOLD_DAYS,
   type RecurrenceRule,
+  seriesEnd,
   toRRule,
   withExdate,
 } from '@/lib/recurrence';
@@ -46,7 +46,7 @@ function excluirDia(instance: Activity) {
 function materialize(parent: Activity, rule: RecurrenceRule, after: Date) {
   const duration = durationMinutes(parent.start_at, parent.end_at);
   const existing = demoState.activities.filter((a) => a.recurrence_parent_id === parent.id).map((a) => a.start_at);
-  for (const start of missingOccurrences(rule, parent.start_at, after, horizonEnd(), existing, parent.recurrence_exdates ?? [])) {
+  for (const start of missingOccurrences(rule, parent.start_at, after, seriesEnd(rule), existing, parent.recurrence_exdates ?? [])) {
     const startIso = toIso(start);
     demoState.activities.push({
       ...parent,
@@ -224,14 +224,13 @@ export const demoActivities: ActivitiesApi = {
   },
 
   async extendRecurrenceHorizon(userId) {
-    const threshold = addDays(new Date(), RECURRENCE_EXTEND_THRESHOLD_DAYS);
     for (const root of demoState.activities.filter((a) => a.owner_id === userId && a.recurrence_rule)) {
       const rule = parseRRule(root.recurrence_rule);
       if (!rule) continue;
       const last = demoState.activities
         .filter((a) => a.recurrence_parent_id === root.id)
         .reduce((max, a) => (a.start_at > max ? a.start_at : max), root.start_at);
-      if (fromIso(last) < threshold) materialize(root, rule, fromIso(last));
+      if (needsMoreOccurrences(rule, last)) materialize(root, rule, fromIso(last));
     }
   },
 };
