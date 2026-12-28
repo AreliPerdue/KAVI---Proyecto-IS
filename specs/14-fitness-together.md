@@ -73,9 +73,11 @@ nada aparece todo junto en la misma pantalla (P2).
 - **RF-TG14. La racha juntos es por semanas.** Igual que la Racha de Hierro (RF-F58): la unidad es la semana,
   porque una racha diaria castiga el descanso. La **racha juntos** suma una semana cuando **los dos** cumplieron
   su meta de esa semana.
-- **RF-TG15. No se pierde sola.** Si alguien no cumplió, la racha queda **en pausa**, no en cero. Cada reto trae
-  **una semana de gracia por mes**, que se usa sola y se avisa ("Usaron su semana de gracia"). Sin gracia, la
-  racha se reinicia, pero **lo logrado no se borra**: la mejor racha queda guardada.
+- **RF-TG15. No se pierde por un tropiezo.** La semana en curso nunca rompe: suma en cuanto los dos cumplen. Una
+  semana pasada sin cumplir usa la **semana de gracia del mes** (una por mes, se usa sola y se avisa: "Usaron su
+  semana de gracia"), y la racha sigue sin sumar esa semana. Si ese mes ya la usaron, la racha vuelve a cero,
+  pero **lo logrado no se borra**: la mejor racha queda guardada. Las semanas con pausa se congelan (ni suman ni
+  gastan gracia) y las semanas incompletas del principio o del final suman si cumplen y no rompen si no.
 - **RF-TG16. Se calcula, no se guarda.** Como en el Gym Tracker, la racha y el progreso se calculan de los
   check-ins; solo se guardan las decisiones (pausas, gracia usada).
 
@@ -171,8 +173,9 @@ Tablas nuevas, todas con RLS en la misma migración (P4) y con su versión en el
 - *Dado* un reto activo de entrenos, *cuando* termino una sesión en el Gym Tracker, *entonces* cuenta en el reto
   sin registrar nada más, y Ana ve "1 entreno · 50 min", pero no mis series ni pesos.
 - *Dado* que el mismo entreno cuenta en dos retos, *cuando* veo cada reto, *entonces* suma una vez en cada uno.
-- *Dado* que yo cumplí la semana y Ana no, *cuando* empieza la siguiente semana, *entonces* la racha juntos queda
-  en pausa (o usa la gracia del mes, con aviso), no en cero, y la mejor racha sigue guardada.
+- *Dado* que yo cumplí la semana y Ana no, *cuando* empieza la siguiente semana, *entonces* la racha juntos usa la
+  gracia del mes (con aviso) y no vuelve a cero; *y si* ya la usamos ese mes, vuelve a cero, pero la mejor racha
+  sigue guardada.
 - *Dado* un VS donde mi meta es 4 días y la de Ana 2, *cuando* yo hago 3 y ella 2, *entonces* Ana va arriba
   (100 % contra 75 %).
 - *Dado* un bingo 4×4 compartido, *cuando* entre los dos completamos una línea, *entonces* el bingo se marca

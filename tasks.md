@@ -1765,7 +1765,7 @@ diario visual, el álbum de stickers, los demás juegos y los grupos van en spec
   `challenge_checkins` y `checkin_reactions`, todas con RLS (solo participantes; el check-in lo escribe su
   dueño; índice único reto + entreno), pruebas en PGlite; contratos en `services/together`, Supabase y demo.
   (spec 14 §8) Dep: T412
-- [ ] T414 Cálculos puros en `lib/together/`: avance por semana en la zona de cada quien, porcentaje de la meta,
+- [x] T414 Cálculos puros en `lib/together/`: avance por semana en la zona de cada quien, porcentaje de la meta,
   VS por porcentaje, racha juntos por semanas con pausa, gracia mensual y mejor racha; con pruebas.
   (RF-TG6, RF-TG13 – RF-TG16) Dep: T413
 - [ ] T415 Together en Fitness: retos activos y terminados, "Nuevo reto" en 4 pasos (tipo → pal → meta →
