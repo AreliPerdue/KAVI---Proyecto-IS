@@ -17,6 +17,7 @@ import type {
   ChallengePause,
   ChallengeWithPeople,
   CheckinReaction,
+  MissionSwap,
   ParticipantStatus,
 } from '@/types/domain';
 
@@ -25,6 +26,7 @@ const participants: ChallengeParticipant[] = [];
 const pauses: ChallengePause[] = [];
 const checkins: ChallengeCheckin[] = [];
 const reactions: CheckinReaction[] = [];
+const swaps: MissionSwap[] = [];
 
 function ahora(): string {
   return new Date().toISOString();
@@ -101,7 +103,7 @@ function sembrar(): void {
     cadence: 'week',
     mode: 'personal',
     vs: false,
-    game: 'none',
+    game: 'mission',
     shared_target: null,
     exercise_ids: [],
     starts_on: toDayKey(inicio),
@@ -337,5 +339,20 @@ export const demoTogether: TogetherApi = {
       reactions.push({ checkin_id: checkinId, user_id: userId, reaction, created_at: ahora() });
     }
     emitDataChange();
+  },
+
+  async listMissionSwaps(userId, challengeIds) {
+    await delay(60);
+    return swaps.filter((s) => challengeIds.includes(s.challenge_id) && esMiembro(userId, s.challenge_id)).map((s) => ({ ...s }));
+  },
+
+  async swapMission(userId, challengeId, day) {
+    await delay(80);
+    if (retoDe(challengeId).game !== 'mission' || !puedeRegistrar(userId, challengeId, day)) throw new AuthUiError(t().errors.togetherClosedDay);
+    if (swaps.some((s) => s.challenge_id === challengeId && s.day === day)) throw new AuthUiError(t().errors.togetherMissionSwapped);
+    const nuevo: MissionSwap = { challenge_id: challengeId, day, swapped_by: userId, created_at: ahora() };
+    swaps.push(nuevo);
+    emitDataChange();
+    return { ...nuevo };
   },
 };

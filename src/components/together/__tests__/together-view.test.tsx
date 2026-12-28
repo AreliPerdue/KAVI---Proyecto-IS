@@ -10,6 +10,7 @@ jest.mock('@/hooks/use-connections', () => ({ usePeopleColors: () => new Map() }
 jest.mock('@/hooks/use-together', () => ({
   useChallenges: () => mockRetos,
   useChallengeCheckins: () => ({ data: [] }),
+  useMissionSwaps: () => ({ data: [] }),
   usePeopleInChallenges: () => (id: string) => ({ id, nombre: id === 'ana' ? 'Ana Torres' : '', avatar_url: null, username: id }),
   useSyncWorkoutCheckins: () => mockSync,
   useMoveMutations: () => ({ register: { mutate: jest.fn() }, update: { mutate: jest.fn() }, remove: { mutate: jest.fn() } }),
@@ -80,5 +81,13 @@ describe('TogetherView', () => {
     mockRetos = { data: [reto('a', 'Invitación', 'invited')], isPending: false, isError: false };
     await render(<TogetherView />);
     expect(screen.queryByText(g.move.button)).toBeNull();
+  });
+
+  it('la tarjeta dice la misión de hoy si el reto la juega', async () => {
+    mockRetos = { data: [reto('b', 'Con misión', 'active', { game: 'mission' })], isPending: false, isError: false };
+    await render(<TogetherView />);
+    const { misionDelDia } = jest.requireActual<typeof import('@/lib/together/mission')>('@/lib/together/mission');
+    const hoy = jest.requireActual<typeof import('@/lib/dates')>('@/lib/dates').toDayKey(new Date());
+    expect(screen.getByText(g.mission.today(g.activities[misionDelDia('b', hoy, false).id]))).toBeTruthy();
   });
 });

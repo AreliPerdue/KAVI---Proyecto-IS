@@ -135,3 +135,25 @@ describe('check-ins y reacciones', () => {
     expect(mockSb.argsDe('upsert')).toEqual([{ checkin_id: 'c1', user_id: 'u1', reaction: 'orgullo' }, { onConflict: 'checkin_id,user_id' }]);
   });
 });
+
+describe('Misión del día (T418)', () => {
+  it('lista los cambios con columnas explícitas y cambia insertando a mi nombre', async () => {
+    mockSb.responder({ data: [], error: null });
+    await supabaseTogether.listMissionSwaps('u1', ['r1']);
+    expect(String(mockSb.argsDe('select')?.[0])).toBe('challenge_id, day, swapped_by, created_at');
+    mockSb.llamadas.length = 0;
+    mockSb.responder({ data: { challenge_id: 'r1', day: '2027-01-04', swapped_by: 'u1', created_at: '' }, error: null });
+    await supabaseTogether.swapMission('u1', 'r1', '2027-01-04');
+    expect(mockSb.argsDe('insert')?.[0]).toEqual({ challenge_id: 'r1', day: '2027-01-04', swapped_by: 'u1' });
+  });
+
+  it('el segundo cambio del día se explica', async () => {
+    mockSb.responder({ data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "challenge_mission_swaps_pkey"' } });
+    await expect(supabaseTogether.swapMission('u1', 'r1', '2027-01-04')).rejects.toThrow('La misión de hoy ya se cambió');
+  });
+
+  it('sin ids no consulta', async () => {
+    expect(await supabaseTogether.listMissionSwaps('u1', [])).toEqual([]);
+    expect(mockSb.llamadas).toEqual([]);
+  });
+});

@@ -15,19 +15,32 @@ import {
   endChallenge,
   listChallenges,
   listCheckins,
+  listMissionSwaps,
   respondToInvitation,
   saveCheckins,
   setMyChallengeStatus,
   setMyChallengeTarget,
+  swapMission,
 } from '@/services/together';
 import { getWorkout, listWorkouts } from '@/services/workouts';
-import type { ChallengeCheckin, ChallengeWithPeople, NewChallengeInput } from '@/types/domain';
+import type { ChallengeCheckin, ChallengeWithPeople, MissionSwap, NewChallengeInput } from '@/types/domain';
 
 export const togetherKeys = {
   all: ['together'] as const,
   challenges: (userId: string | null) => ['together', 'challenges', userId] as const,
   checkins: (userId: string | null, ids: readonly string[]) => ['together', 'checkins', userId, [...ids].sort().join(',')] as const,
+  swaps: (userId: string | null, ids: readonly string[]) => ['together', 'swaps', userId, [...ids].sort().join(',')] as const,
 };
+
+/** Cambios de la Misión del día en esos retos (RF-TG21). */
+export function useMissionSwaps(challengeIds: readonly string[]) {
+  const { userId } = useAuth();
+  return useQuery<MissionSwap[]>({
+    queryKey: togetherKeys.swaps(userId, challengeIds),
+    queryFn: () => listMissionSwaps(userId as string, challengeIds),
+    enabled: !!userId && challengeIds.length > 0,
+  });
+}
 
 /** Mis retos (spec 14, RF-TG1). Realtime los recarga cuando el pal acepta, registra o reacciona. */
 export function useChallenges() {
@@ -92,6 +105,10 @@ export function useTogetherMutations() {
     }),
     end: useMutation({ mutationFn: (id: string) => endChallenge(yo, id), onSuccess: recargar }),
     cancel: useMutation({ mutationFn: (id: string) => cancelChallenge(yo, id), onSuccess: recargar }),
+    swapMission: useMutation({
+      mutationFn: ({ id, day }: { id: string; day: string }) => swapMission(yo, id, day),
+      onSuccess: recargar,
+    }),
   };
 }
 
@@ -156,9 +173,10 @@ export function useMoveMutations() {
   };
 
   return {
+    /** `sourceId` fijo para lo que no debe contar dos veces aunque se marque dos (la Misión del día). */
     register: useMutation({
-      mutationFn: ({ retos, movimiento }: { retos: readonly ChallengeWithPeople[]; movimiento: Movimiento }) =>
-        saveCheckins(yo, checkinsDeMovimiento(movimiento, retos, yo, uuidv4())),
+      mutationFn: ({ retos, movimiento, sourceId }: { retos: readonly ChallengeWithPeople[]; movimiento: Movimiento; sourceId?: string }) =>
+        saveCheckins(yo, checkinsDeMovimiento(movimiento, retos, yo, sourceId ?? uuidv4())),
       onSuccess: recargar,
     }),
     update: useMutation({

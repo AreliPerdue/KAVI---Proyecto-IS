@@ -246,5 +246,78 @@ do $$ begin
   raise notice 'OK 9 · modos';
 end $$;
 
+-- ═══ 10. Misión del día (T418): un cambio al día por reto, para los dos, solo en retos con misión ═══
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+insert into public.challenges (id, created_by, name, kind, unit, game, starts_on)
+values ('d0000000-0000-4000-8000-000000000010','aaaaaaaa-0000-4000-8000-0000000000a1','Misiones','active_days','days','mission',
+        (now() at time zone 'utc')::date - 3);
+insert into public.challenges (id, created_by, name, kind, unit, starts_on)
+values ('d0000000-0000-4000-8000-000000000011','aaaaaaaa-0000-4000-8000-0000000000a1','Sin juego','active_days','days',
+        (now() at time zone 'utc')::date - 3);
+insert into public.challenge_participants (challenge_id, user_id, role, status, target)
+values ('d0000000-0000-4000-8000-000000000010','aaaaaaaa-0000-4000-8000-0000000000a1','owner','active',3),
+       ('d0000000-0000-4000-8000-000000000010','bbbbbbbb-0000-4000-8000-0000000000b2','member','invited',3),
+       ('d0000000-0000-4000-8000-000000000011','aaaaaaaa-0000-4000-8000-0000000000a1','owner','active',3);
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-0000000000b2');
+update public.challenge_participants set status = 'active'
+where challenge_id = 'd0000000-0000-4000-8000-000000000010' and user_id = 'bbbbbbbb-0000-4000-8000-0000000000b2';
+-- Beto cambia la misión de hoy.
+insert into public.challenge_mission_swaps (challenge_id, day)
+values ('d0000000-0000-4000-8000-000000000010', (now() at time zone 'utc')::date);
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+do $$ begin
+  if (select swapped_by from public.challenge_mission_swaps
+      where challenge_id = 'd0000000-0000-4000-8000-000000000010') <> 'bbbbbbbb-0000-4000-8000-0000000000b2' then
+    raise exception 'FALLO 10: Ana no ve el cambio de Beto';
+  end if;
+  -- Ya se cambió hoy: Ana no puede cambiarla otra vez.
+  begin
+    insert into public.challenge_mission_swaps (challenge_id, day)
+    values ('d0000000-0000-4000-8000-000000000010', (now() at time zone 'utc')::date);
+    raise exception 'FALLO 10b: dos cambios el mismo día';
+  exception when unique_violation then null;
+  end;
+  -- Nadie firma por otra persona.
+  begin
+    insert into public.challenge_mission_swaps (challenge_id, day, swapped_by)
+    values ('d0000000-0000-4000-8000-000000000010', (now() at time zone 'utc')::date - 1, 'bbbbbbbb-0000-4000-8000-0000000000b2');
+    raise exception 'FALLO 10c: Ana cambió a nombre de Beto';
+  exception when insufficient_privilege then null;
+  end;
+  -- Un reto sin Misión del día no guarda cambios.
+  begin
+    insert into public.challenge_mission_swaps (challenge_id, day)
+    values ('d0000000-0000-4000-8000-000000000011', (now() at time zone 'utc')::date);
+    raise exception 'FALLO 10d: cambio en un reto sin misión';
+  exception when insufficient_privilege then null;
+  end;
+  -- Días cerrados, no.
+  begin
+    insert into public.challenge_mission_swaps (challenge_id, day)
+    values ('d0000000-0000-4000-8000-000000000010', (now() at time zone 'utc')::date - 3);
+    raise exception 'FALLO 10e: cambio en un día cerrado';
+  exception when insufficient_privilege then null;
+  end;
+  -- El cambio del día no se deshace.
+  delete from public.challenge_mission_swaps where challenge_id = 'd0000000-0000-4000-8000-000000000010';
+  if (select count(*) from public.challenge_mission_swaps where challenge_id = 'd0000000-0000-4000-8000-000000000010') <> 1 then
+    raise exception 'FALLO 10f: se borró el cambio';
+  end if;
+end $$;
+-- Quien no está en el reto no ve nada.
+select pg_temp.act_as('cccccccc-0000-4000-8000-0000000000c3');
+do $$ begin
+  if (select count(*) from public.challenge_mission_swaps) <> 0 then
+    raise exception 'FALLO 10g: Caro ve cambios de un reto ajeno';
+  end if;
+  begin
+    insert into public.challenge_mission_swaps (challenge_id, day)
+    values ('d0000000-0000-4000-8000-000000000010', (now() at time zone 'utc')::date - 1);
+    raise exception 'FALLO 10h: Caro cambió la misión de un reto ajeno';
+  exception when insufficient_privilege then null;
+  end;
+  raise notice 'OK 10 · misión del día';
+end $$;
+
 reset role;
 delete from auth.users where email like '%@together.test';

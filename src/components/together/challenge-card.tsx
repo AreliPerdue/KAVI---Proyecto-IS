@@ -1,4 +1,4 @@
-import { ChevronRight, Flame } from 'lucide-react-native';
+import { Check, ChevronRight, Flame, Target } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { FilaDeAvance, metaEnTexto, nombreEnReto } from '@/components/together/challenge-parts';
@@ -9,8 +9,9 @@ import { useTheme } from '@/hooks/use-theme';
 import type { Persona } from '@/hooks/use-together';
 import { useLanguage, useT } from '@/i18n';
 import { formatShortDate } from '@/lib/dates';
+import { cambioDelDia, misionDelDia, misionHecha } from '@/lib/together/mission';
 import { avanceDe, marcadorVs, medidor, quienesJuegan, rachaJuntos } from '@/lib/together/progress';
-import type { ChallengeCheckin, ChallengeWithPeople } from '@/types/domain';
+import type { ChallengeCheckin, ChallengeWithPeople, MissionSwap } from '@/types/domain';
 
 /**
  * Tarjeta de un reto en Together (spec 14, RF-TG1): nombre, meta, el avance de cada quien en su color de persona
@@ -23,10 +24,13 @@ export function ChallengeCard({
   persona,
   colorDe,
   hoy,
+  swaps = [],
   onPress,
 }: {
   reto: ChallengeWithPeople;
   checkins: readonly ChallengeCheckin[];
+  /** Cambios de la Misión del día, para mostrar la de hoy. */
+  swaps?: readonly MissionSwap[];
   yo: string;
   persona: (id: string) => Persona;
   colorDe: (id: string) => string;
@@ -43,10 +47,14 @@ export function ChallengeCard({
   const creador = nombreEnReto(tx, persona(reto.created_by), reto.created_by === yo);
   const juegan = quienesJuegan(reto);
   const racha = reto.status === 'active' && juegan.length === 2 ? rachaJuntos(reto, checkins, hoy) : null;
-  const enJuego = juegan.length > 0 && reto.status === 'active';
+  // Mientras no acepto una invitación no hay avance que mostrar: primero se decide.
+  const enJuego = juegan.length > 0 && reto.status === 'active' && mio?.status !== 'invited';
   const lleno = enJuego ? medidor(reto, checkins, hoy) : null;
   const vs = enJuego && juegan.length === 2 ? marcadorVs(reto, checkins, hoy) : null;
   const nombreDe = (id: string) => nombreEnReto(tx, persona(id), id === yo);
+  const conMision = enJuego && reto.game === 'mission' && mio?.status === 'active' && pal?.status !== 'invited';
+  const mision = conMision ? misionDelDia(reto.id, hoy, !!cambioDelDia(swaps, reto.id, hoy)) : null;
+  const misionLista = conMision ? misionHecha(checkins, reto.id, hoy, yo) : false;
 
   let aviso: string | null = null;
   if (reto.status === 'ended') aviso = c.endedOn(formatShortDate(new Date(reto.ended_at ?? reto.created_at), lang));
@@ -106,6 +114,19 @@ export function ChallengeCard({
           })}
         </View>
       ) : null}
+      {mision ? (
+        <View style={styles.racha}>
+          {misionLista ? (
+            <Check size={16} strokeWidth={IconStroke} color={theme.success} />
+          ) : (
+            <Target size={16} strokeWidth={IconStroke} color={theme.textSecondary} />
+          )}
+          <AppText variant="caption" color="textSecondary" style={styles.flex}>
+            {tx.together.mission.today(tx.together.activities[mision.id])}
+            {misionLista ? ` · ${tx.together.mission.isDone}` : ''}
+          </AppText>
+        </View>
+      ) : null}
       {lleno ? (
         <View style={styles.avances}>
           <AppText variant="caption" color="textTertiary">
@@ -137,4 +158,5 @@ const styles = StyleSheet.create({
   titulos: { flex: 1, gap: 2 },
   avances: { gap: Spacing.sm },
   racha: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+  flex: { flex: 1 },
 });

@@ -6,13 +6,14 @@ import { StyleSheet, View } from 'react-native';
 import { ModalHeader } from '@/components/modal-header';
 import { FilaDeAvance, metaEnTexto, nombreEnReto } from '@/components/together/challenge-parts';
 import { CheckinLog } from '@/components/together/checkin-log';
+import { MissionCard } from '@/components/together/mission-card';
 import { MoveSheet } from '@/components/together/move-sheet';
 import { SharedMeter, VsBoard } from '@/components/together/shared-meter';
 import { ActionRow, AppText, Button, EmptyState, ErrorState, LoadingState, Screen } from '@/components/ui';
 import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
 import { usePeopleColors } from '@/hooks/use-connections';
 import { useTheme } from '@/hooks/use-theme';
-import { useChallengeCheckins, useChallenges, usePeopleInChallenges, useTogetherMutations } from '@/hooks/use-together';
+import { useChallengeCheckins, useChallenges, useMissionSwaps, usePeopleInChallenges, useTogetherMutations } from '@/hooks/use-together';
 import { useLanguage, useT } from '@/i18n';
 import { formatShortDate, fromDayKey, toDayKey } from '@/lib/dates';
 import { retosDondeCuenta } from '@/lib/together/checkins';
@@ -35,6 +36,7 @@ export default function ChallengeScreen() {
   const reto = retos.data?.find((r) => r.id === id) ?? null;
   const ids = useMemo(() => (reto ? [reto.id] : []), [reto]);
   const checkins = useChallengeCheckins(ids);
+  const swaps = useMissionSwaps(reto?.game === 'mission' ? ids : []);
   const persona = usePeopleInChallenges();
   const colores = usePeopleColors();
   const m = useTogetherMutations();
@@ -104,6 +106,7 @@ export default function ChallengeScreen() {
     }
   }
   if (reto.vs) reglas.push(`${tx.together.vs}: ${tx.together.vsHint}`);
+  if (reto.game === 'mission') reglas.push(`${tx.together.games.mission.name}: ${tx.together.games.mission.hint}`);
   reglas.push(
     d.dates(formatShortDate(fromDayKey(reto.starts_on), lang), reto.ends_on ? formatShortDate(fromDayKey(reto.ends_on), lang) : null),
   );
@@ -138,6 +141,19 @@ export default function ChallengeScreen() {
 
       {!activo ? <AppText color="textSecondary">{d.ended}</AppText> : null}
       {activo && pal?.status === 'invited' ? <AppText color="textSecondary">{d.pending}</AppText> : null}
+
+      {reto.game === 'mission' && puedoMoverme ? (
+        <MissionCard
+          reto={reto}
+          retos={retos.data ?? []}
+          checkins={lista}
+          swaps={swaps.data ?? []}
+          yo={yo}
+          palId={pal?.joined_at && pal.status !== 'left' ? pal.user_id : null}
+          nombre={nombre}
+          hoy={hoy}
+        />
+      ) : null}
 
       {reto.mode === 'personal' && juegan.length > 0 ? (
         <View style={styles.seccion}>

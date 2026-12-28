@@ -70,6 +70,7 @@ export default function NewChallengeScreen() {
   const [cadence, setCadence] = useState<ChallengeCadence>('week');
   const [mode, setMode] = useState<ChallengeMode>('personal');
   const [vs, setVs] = useState(false);
+  const [juego, setJuego] = useState<'none' | 'mission'>('none');
   const [miMeta, setMiMeta] = useState(3);
   const [metaPal, setMetaPal] = useState(3);
   const [metaJuntos, setMetaJuntos] = useState(6);
@@ -112,7 +113,7 @@ export default function NewChallengeScreen() {
       cadence,
       mode,
       vs: juntos ? false : vs,
-      game: 'none',
+      game: juego,
       shared_target: juntos ? metaJuntos : null,
       starts_on: toDayKey(inicio),
       ends_on: fechaFin ? toDayKey(fechaFin) : null,
@@ -156,9 +157,13 @@ export default function NewChallengeScreen() {
             elegida={mode === 'together'}
             onPress={() => setMode(mode === 'together' ? 'personal' : 'together')}
           />
-          {(['mission', 'bingo'] as const).map((g) => (
-            <Opcion key={g} titulo={tx.together.games[g].name} detalle={`${tx.together.soon} · ${tx.together.games[g].hint}`} elegida={false} deshabilitada />
-          ))}
+          <Opcion
+            titulo={tx.together.games.mission.name}
+            detalle={tx.together.games.mission.hint}
+            elegida={juego === 'mission'}
+            onPress={() => setJuego(juego === 'mission' ? 'none' : 'mission')}
+          />
+          <Opcion titulo={tx.together.games.bingo.name} detalle={`${tx.together.soon} · ${tx.together.games.bingo.hint}`} elegida={false} deshabilitada />
         </View>
       ) : null}
 
@@ -267,6 +272,7 @@ export default function NewChallengeScreen() {
             <AppText>
               {tx.together.kinds[kind].name} · {tx.together.modes[mode].name}
               {mode === 'personal' && vs ? ` · ${tx.together.vs}` : ''}
+              {juego === 'mission' ? ` · ${tx.together.games.mission.name}` : ''}
             </AppText>
             {mode === 'personal' ? (
               <>

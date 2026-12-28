@@ -75,6 +75,7 @@ import type {
   CheckinInput,
   CheckinReaction,
   CheckinReactionKind,
+  MissionSwap,
   NewChallengeInput,
 } from '@/types/domain';
 
@@ -727,4 +728,8 @@ export interface TogetherApi {
   listReactions(userId: string, checkinIds: readonly string[]): Promise<CheckinReaction[]>;
   /** Una reacción por persona y check-in; `null` la quita (RF-TG23). */
   setReaction(userId: string, checkinId: string, reaction: CheckinReactionKind | null): Promise<void>;
+  /** Cambios de la Misión del día en esos retos (RF-TG21). */
+  listMissionSwaps(userId: string, challengeIds: readonly string[]): Promise<MissionSwap[]>;
+  /** Cambia la misión de ese día para los dos; una sola vez por reto y día. */
+  swapMission(userId: string, challengeId: string, day: string): Promise<MissionSwap>;
 }

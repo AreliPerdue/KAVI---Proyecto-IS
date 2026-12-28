@@ -149,6 +149,7 @@ Tablas nuevas, todas con RLS en la misma migración (P4) y con su versión en el
 | `challenge_participants` | reto, persona, meta propia, estado (invitada, activa, pausada, salió), fecha de unión | los participantes |
 | `challenge_checkins` | reto, persona, día local, tipo, minutos, reps, nota, origen (`kavi`, `manual` o `route`) y `source_id` (el entreno, movimiento o ruta) | los participantes; solo el dueño escribe, y solo mientras está activo en un reto activo y el día sigue abierto |
 | `challenge_pauses` | tramos en que alguien pausó (los escribe un trigger al pausar y seguir) | los participantes; nadie los escribe desde el cliente |
+| `challenge_mission_swaps` | reto, día, quién cambió la Misión del día (una vez por reto y día; la misión sale de una fórmula con el reto y el día, no se guarda) | los participantes; cambia quien está activo con el día abierto, solo en retos con misión, y no se deshace |
 | `bingo_boards` / `bingo_squares` | tamaño, condición, compartido o no; casilla, actividad, posición, check-in que la marcó | los participantes |
 | `checkin_reactions` | check-in, persona, reacción | los participantes |
 | `notifications` | destinatario, quien envía, tipo, objeto relacionado, leído, fecha | solo el destinatario; nadie la inserta desde el cliente |
@@ -169,6 +170,8 @@ Tablas nuevas, todas con RLS en la misma migración (P4) y con su versión en el
   corrigen editando el entreno. Un "Me moví" usa el mismo `source_id` en todos los retos donde cuenta, y corregirlo o
   borrarlo lo cambia en todos. Un Rep bank sin ejercicios elegidos suma las repeticiones de todo el entreno (series
   hechas, sin calentamiento).
+- "La hice" de la Misión del día es un check-in de hoy en los retos donde cuenta, con un `source_id` fijo por reto, día
+  y persona: marcarla dos veces no cuenta doble y así se sabe si cada quien ya la hizo. Ya hecha, no se cambia.
 - Los envíos (avisos y push) viven en `api/` de Vercel, como la función del correo al adulto, con la llave de
   servicio solo en el servidor. La tarea programada es un cron de Vercel.
 

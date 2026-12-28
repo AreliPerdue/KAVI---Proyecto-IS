@@ -13,3 +13,5 @@ export const saveCheckins = togetherApi.saveCheckins;
 export const deleteCheckin = togetherApi.deleteCheckin;
 export const listCheckinReactions = togetherApi.listReactions;
 export const setCheckinReaction = togetherApi.setReaction;
+export const listMissionSwaps = togetherApi.listMissionSwaps;
+export const swapMission = togetherApi.swapMission;

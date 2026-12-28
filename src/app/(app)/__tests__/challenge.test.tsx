@@ -7,7 +7,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { es } from '@/i18n/es';
 import { toDayKey } from '@/lib/dates';
-import type { ChallengeCheckin, ChallengeWithPeople, Contact } from '@/types/domain';
+import { idDeMision, misionDelDia } from '@/lib/together/mission';
+import type { ChallengeCheckin, ChallengeWithPeople, Contact, MissionSwap } from '@/types/domain';
 
 const YO = 'yo';
 const ANA = 'ana';
@@ -20,6 +21,8 @@ const mockRegister = { mutate: jest.fn(), isPending: false };
 const mockUpdate = { mutate: jest.fn(), isPending: false };
 const mockRemove = { mutate: jest.fn(), isPending: false };
 let mockCheckins: ChallengeCheckin[] = [];
+const mockSwap = { mutate: jest.fn(), isPending: false };
+let mockSwaps: MissionSwap[] = [];
 const mockSnackbar = jest.fn();
 const mockConfirm = jest.fn();
 let mockContactos: { data?: Contact[]; isPending: boolean };
@@ -33,8 +36,9 @@ jest.mock('@/hooks/use-together', () => ({
   useChallenges: () => mockRetos,
   useChallengeCheckins: () => ({ data: mockCheckins }),
   useMoveMutations: () => ({ register: mockRegister, update: mockUpdate, remove: mockRemove }),
+  useMissionSwaps: () => ({ data: mockSwaps }),
   usePeopleInChallenges: () => (id: string) => ({ id, nombre: id === 'ana' ? 'Ana Torres' : 'Demo', avatar_url: null, username: id }),
-  useTogetherMutations: () => ({ create: mockCreate, respond: mockRespond, setStatus: mockSetStatus, setTarget: { mutate: jest.fn() }, end: mockEnd, cancel: mockCancel }),
+  useTogetherMutations: () => ({ create: mockCreate, respond: mockRespond, setStatus: mockSetStatus, setTarget: { mutate: jest.fn() }, end: mockEnd, cancel: mockCancel, swapMission: mockSwap }),
 }));
 jest.mock('@/providers', () => ({ useAuth: () => ({ userId: 'yo' }), useSnackbar: () => mockSnackbar, useConfirm: () => mockConfirm }));
 
@@ -84,8 +88,9 @@ function reto(extra: Partial<ChallengeWithPeople> = {}, estados: [string, string
 }
 
 beforeEach(() => {
-  for (const m of [mockCreate, mockRespond, mockSetStatus, mockEnd, mockCancel, mockRegister, mockUpdate, mockRemove]) m.mutate.mockReset();
+  for (const m of [mockCreate, mockRespond, mockSetStatus, mockEnd, mockCancel, mockRegister, mockUpdate, mockRemove, mockSwap]) m.mutate.mockReset();
   mockCheckins = [];
+  mockSwaps = [];
   mockSnackbar.mockReset();
   mockConfirm.mockReset();
   mockContactos = { data: [contacto(ANA, 'Ana Torres')], isPending: false };
@@ -145,6 +150,18 @@ describe('Nuevo reto (RF-TG4)', () => {
     await fireEvent.press(screen.getByText(w.next));
     await fireEvent.press(screen.getByText(w.send));
     expect(mockCreate.mutate.mock.calls[0][0]).toEqual(expect.objectContaining({ mode: 'together', shared_target: 6, game: 'none' }));
+  });
+
+  it('la Misión del día se elige como juego (RF-TG21)', async () => {
+    await render(<Nuevo />);
+    await fireEvent.press(screen.getByRole('radio', { name: new RegExp(es.together.games.mission.name) }));
+    await fireEvent.press(screen.getByText(w.next));
+    await fireEvent.press(screen.getByRole('radio', { name: /Ana Torres/ }));
+    await fireEvent.press(screen.getByText(w.next));
+    await fireEvent.press(screen.getByText(w.next));
+    expect(screen.getByText(new RegExp(es.together.games.mission.name))).toBeTruthy();
+    await fireEvent.press(screen.getByText(w.send));
+    expect(mockCreate.mutate.mock.calls[0][0]).toEqual(expect.objectContaining({ game: 'mission', mode: 'personal' }));
   });
 
   it('sin contactos invita a agregar uno', async () => {
@@ -293,5 +310,59 @@ describe('Me moví y registros (RF-TG9 – RF-TG13)', () => {
     expect(screen.getByText(mv.fromKaviHint)).toBeTruthy();
     expect(screen.queryByText(mv.type)).toBeNull();
     expect(screen.queryByText(mv.delete)).toBeNull();
+  });
+});
+
+describe('Misión del día (RF-TG21)', () => {
+  const ms = es.together.mission;
+  beforeEach(() => {
+    mockRetos = { data: [reto({ game: 'mission' })], isPending: false, isError: false };
+  });
+
+  it('propone la misma misión para los dos y "La hice" cuenta sin repetir', async () => {
+    const mision = misionDelDia('r1', HOY, false);
+    await render(<Detalle />);
+    expect(screen.getByText(ms.title)).toBeTruthy();
+    expect(screen.getByText(es.together.activities[mision.id])).toBeTruthy();
+    expect(screen.getByText(ms.palPending('Ana Torres'))).toBeTruthy();
+    expect(screen.getByText(ms.noPressure)).toBeTruthy();
+    await fireEvent.press(screen.getByText(ms.done));
+    expect(mockRegister.mutate).toHaveBeenCalledWith(
+      { retos: mockRetos.data, movimiento: { tipo: mision.tipo, minutos: mision.minutos, day: HOY }, sourceId: idDeMision('r1', HOY, YO) },
+      expect.anything(),
+    );
+  });
+
+  it('se cambia una vez al día', async () => {
+    await render(<Detalle />);
+    await fireEvent.press(screen.getByText(ms.swap));
+    expect(mockSwap.mutate).toHaveBeenCalledWith({ id: 'r1', day: HOY }, expect.anything());
+  });
+
+  it('si Ana ya la cambió, se ve la nueva y no se puede cambiar otra vez', async () => {
+    mockSwaps = [{ challenge_id: 'r1', day: HOY, swapped_by: ANA, created_at: '' }];
+    await render(<Detalle />);
+    expect(screen.getByText(es.together.activities[misionDelDia('r1', HOY, true).id])).toBeTruthy();
+    expect(screen.getByText(ms.swappedBy('Ana Torres'))).toBeTruthy();
+    expect(screen.queryByText(ms.swap)).toBeNull();
+  });
+
+  it('hecha por las dos', async () => {
+    mockCheckins = [
+      chk({ id: 'a', source: 'manual', source_id: idDeMision('r1', HOY, YO) }),
+      chk({ id: 'b', user_id: ANA, source: 'manual', source_id: idDeMision('r1', HOY, ANA) }),
+    ];
+    await render(<Detalle />);
+    expect(screen.getByLabelText(`${ms.title}: ${ms.isDone}`)).toBeTruthy();
+    expect(screen.queryByText(ms.done)).toBeNull();
+    expect(screen.getByText(ms.palDone('Ana Torres'))).toBeTruthy();
+    // Ya hecha no se cambia.
+    expect(screen.queryByText(ms.swap)).toBeNull();
+  });
+
+  it('sin misión en el reto no aparece', async () => {
+    mockRetos = { data: [reto()], isPending: false, isError: false };
+    await render(<Detalle />);
+    expect(screen.queryByText(ms.title)).toBeNull();
   });
 });

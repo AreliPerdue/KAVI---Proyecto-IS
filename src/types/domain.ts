@@ -1084,5 +1084,8 @@ export type CheckinInput = {
   source_id: string;
 };
 
+/** Alguien cambió la Misión del día (RF-TG21): una vez por reto y día, y vale para los dos. */
+export type MissionSwap = { challenge_id: string; day: string; swapped_by: string; created_at: string };
+
 export type CheckinReactionKind = 'bien' | 'orgullo' | 'vamos' | 'choca';
 export type CheckinReaction = { checkin_id: string; user_id: string; reaction: CheckinReactionKind; created_at: string };

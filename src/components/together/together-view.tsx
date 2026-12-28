@@ -10,7 +10,7 @@ import { AppText, Button, EmptyState, ErrorState, LoadingState } from '@/compone
 import { IconSize, IconStroke, Spacing } from '@/constants/theme';
 import { usePeopleColors } from '@/hooks/use-connections';
 import { useTheme } from '@/hooks/use-theme';
-import { useChallengeCheckins, useChallenges, usePeopleInChallenges, useSyncWorkoutCheckins } from '@/hooks/use-together';
+import { useChallengeCheckins, useChallenges, useMissionSwaps, usePeopleInChallenges, useSyncWorkoutCheckins } from '@/hooks/use-together';
 import { useT } from '@/i18n';
 import { toDayKey } from '@/lib/dates';
 import { retosDondeCuenta } from '@/lib/together/checkins';
@@ -29,6 +29,8 @@ export function TogetherView() {
   const retos = useChallenges();
   const ids = useMemo(() => (retos.data ?? []).map((r) => r.id), [retos.data]);
   const checkins = useChallengeCheckins(ids);
+  const idsConMision = useMemo(() => (retos.data ?? []).filter((r) => r.game === 'mission' && r.status === 'active').map((r) => r.id), [retos.data]);
+  const swaps = useMissionSwaps(idsConMision);
   const persona = usePeopleInChallenges();
   const colores = usePeopleColors();
   const hoy = toDayKey(new Date());
@@ -69,6 +71,7 @@ export function TogetherView() {
             persona={persona}
             colorDe={colorDe}
             hoy={hoy}
+            swaps={swaps.data ?? []}
             onPress={() => abrir(r.id)}
           />
         ))}

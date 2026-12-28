@@ -49,7 +49,7 @@ export function toError(error: { message: string; code?: string; details?: strin
     if (/library_club_members/.test(error.message)) return new AuthUiError(t().errors.clubOnlyContacts, error);
     // Invitar a un reto a quien no es contacto, o registrar en un día cerrado (spec 14, T413).
     if (/challenge_participants/.test(error.message)) return new AuthUiError(t().errors.togetherOnlyContacts, error);
-    if (/challenge_checkins/.test(error.message)) return new AuthUiError(t().errors.togetherClosedDay, error);
+    if (/challenge_checkins|challenge_mission_swaps/.test(error.message)) return new AuthUiError(t().errors.togetherClosedDay, error);
     return new AuthUiError(t().errors.noPermission, error);
   }
   // 22023 lo usan las funciones de la base que ya traen el mensaje en español para la persona
@@ -58,6 +58,8 @@ export function toError(error: { message: string; code?: string; details?: strin
     return new AuthUiError(traducirDeLaBase(error.message), error);
   }
   if (error.code === '23505') {
+    // Misión del día (RF-TG21): solo un cambio por reto y día.
+    if (/challenge_mission_swaps/.test(error.message)) return new AuthUiError(t().errors.togetherMissionSwapped, error);
     return new AuthUiError(t().errors.alreadyExists, error);
   }
   // El tope de 500 MB por persona de KAVI Library (B2) lo impone la base con este aviso.

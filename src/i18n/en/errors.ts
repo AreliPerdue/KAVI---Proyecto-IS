@@ -70,6 +70,7 @@ export const errors: Dictionary['errors'] = {
   togetherOnlyContacts: 'You can only invite your contacts.',
   togetherClosedDay: 'That day is already closed for the challenge. Your workout is still in your history.',
   togetherGone: 'That challenge is gone.',
+  togetherMissionSwapped: "Today's mission was already changed. There's a new one tomorrow.",
   clubNoBook: 'That club’s book is gone: its host deleted it.',
   libraryFilesUnavailable: 'Library files aren’t available right now. Try again later.',
   libraryFilesFailed: 'Couldn’t finish with the library files. Check your connection and try again.',

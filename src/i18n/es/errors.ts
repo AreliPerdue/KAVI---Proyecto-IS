@@ -69,6 +69,7 @@ export const errors = {
   togetherOnlyContacts: 'Solo puedes invitar a tus contactos.',
   togetherClosedDay: 'Ese día ya cerró para el reto. Tu entreno sigue en tu historial.',
   togetherGone: 'Ese reto ya no está.',
+  togetherMissionSwapped: 'La misión de hoy ya se cambió. Mañana hay otra.',
   clubNoBook: 'El libro de ese club ya no está: quien lo dirige lo borró.',
   libraryFileTooBig: 'El archivo pesa más de 50 MB, que es el máximo por libro.',
   libraryFilesUnavailable: 'Los archivos de la biblioteca no están disponibles por ahora. Inténtalo más tarde.',

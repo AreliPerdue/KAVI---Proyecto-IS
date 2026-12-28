@@ -174,3 +174,23 @@ describe('reacciones (RF-TG23)', () => {
     expect(await api.listReactions(YO, [mio.id])).toEqual([]);
   });
 });
+
+describe('Misión del día (T418)', () => {
+  it('se cambia una vez al día y vale para los dos', async () => {
+    const api = fresh();
+    const cambio = await api.swapMission(YO, 'reto-ana', hoy());
+    expect(cambio).toEqual(expect.objectContaining({ challenge_id: 'reto-ana', day: hoy(), swapped_by: YO }));
+    expect(await api.listMissionSwaps(ANA, ['reto-ana'])).toHaveLength(1);
+    await expect(api.swapMission(ANA, 'reto-ana', hoy())).rejects.toThrow('ya se cambió');
+  });
+
+  it('solo en retos con misión, en días abiertos y entre quienes juegan', async () => {
+    const api = fresh();
+    const otro = await api.createChallenge(YO, reto());
+    await expect(api.swapMission(YO, otro.id, hoy())).rejects.toThrow('cerró');
+    await expect(api.swapMission(YO, 'reto-ana', toDayKey(addDays(new Date(), -5)))).rejects.toThrow('cerró');
+    await expect(api.swapMission(LUIS, 'reto-ana', hoy())).rejects.toThrow('cerró');
+    await api.swapMission(YO, 'reto-ana', hoy());
+    expect(await api.listMissionSwaps(LUIS, ['reto-ana'])).toEqual([]);
+  });
+});

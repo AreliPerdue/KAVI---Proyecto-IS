@@ -248,6 +248,7 @@ const WATCHED = [
   'challenge_participants',
   'challenge_checkins',
   'checkin_reactions',
+  'challenge_mission_swaps',
 ] as const;
 
 export const supabaseRealtime: RealtimeApi = {

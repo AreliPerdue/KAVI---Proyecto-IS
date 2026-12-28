@@ -5,7 +5,7 @@
 import { getSupabase } from '@/lib/supabase';
 import type { TogetherApi } from '@/services/contracts';
 import { toError, unwrap } from '@/services/supabase/errors';
-import type { ChallengeCheckin, ChallengeWithPeople, CheckinReaction } from '@/types/domain';
+import type { ChallengeCheckin, ChallengeWithPeople, CheckinReaction, MissionSwap } from '@/types/domain';
 
 const COLUMNAS_RETO =
   'id, created_by, name, description, kind, unit, cadence, mode, vs, game, shared_target, exercise_ids, starts_on, ends_on, status, ended_at, created_at';
@@ -15,6 +15,7 @@ const SELECT_RETO = `${COLUMNAS_RETO}, participants:challenge_participants(${COL
 const COLUMNAS_CHECKIN =
   'id, challenge_id, user_id, day, activity_type, minutes, reps, note, source, source_id, created_at, updated_at';
 const COLUMNAS_REACCION = 'checkin_id, user_id, reaction, created_at';
+const COLUMNAS_CAMBIO = 'challenge_id, day, swapped_by, created_at';
 
 /** `numeric` llega como número o como texto según el driver; se normaliza. */
 function aNumero(v: unknown): number | null {
@@ -178,5 +179,24 @@ export const supabaseTogether: TogetherApi = {
         ? await db.delete().eq('checkin_id', checkinId).eq('user_id', userId)
         : await db.upsert({ checkin_id: checkinId, user_id: userId, reaction }, { onConflict: 'checkin_id,user_id' });
     if (error) throw toError(error);
+  },
+
+  async listMissionSwaps(_userId, challengeIds) {
+    if (challengeIds.length === 0) return [];
+    const filas = unwrap(
+      await getSupabase().from('challenge_mission_swaps').select(COLUMNAS_CAMBIO).in('challenge_id', [...challengeIds]),
+    );
+    return filas as unknown as MissionSwap[];
+  },
+
+  async swapMission(userId, challengeId, day) {
+    const fila = unwrap(
+      await getSupabase()
+        .from('challenge_mission_swaps')
+        .insert({ challenge_id: challengeId, day, swapped_by: userId })
+        .select(COLUMNAS_CAMBIO)
+        .single(),
+    );
+    return fila as unknown as MissionSwap;
   },
 };
