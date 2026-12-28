@@ -243,6 +243,11 @@ const WATCHED = [
   // Club de lectura (13f, T306): invitaciones y miembros.
   'library_clubs',
   'library_club_members',
+  // Fitness Together (spec 14, T415): retos, avance y reacciones del pal.
+  'challenges',
+  'challenge_participants',
+  'challenge_checkins',
+  'checkin_reactions',
 ] as const;
 
 export const supabaseRealtime: RealtimeApi = {

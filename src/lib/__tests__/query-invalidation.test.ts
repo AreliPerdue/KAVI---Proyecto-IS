@@ -23,21 +23,22 @@ function clienteFalso() {
 }
 
 describe('invalidateSharedData', () => {
-  it('invalida las siete familias afectadas', () => {
+  it('invalida las ocho familias afectadas', () => {
     const { client, llamadas } = clienteFalso();
     invalidateSharedData(client);
-    expect(llamadas).toHaveLength(7);
+    expect(llamadas).toHaveLength(8);
   });
 
   // Lists entró al compartir con la fase 2 (RF-L16): una lista compartida que cambia
   // en otro dispositivo deja obsoletos la tarjeta, el detalle y la franja del día.
   // Los clubes de lectura (13f, T306) dependen de con quién compartes: invitaciones de contactos.
-  it('cubre contactos, actividades, shares, recordatorios, disponibilidad, listas y clubes', () => {
+  // Los retos de Fitness Together (spec 14, T415) también: el pal es un contacto.
+  it('cubre contactos, actividades, shares, recordatorios, disponibilidad, listas, clubes y retos', () => {
     const { client, llamadas } = clienteFalso();
     invalidateSharedData(client);
     const claves = llamadas.map((l) => (l as { queryKey: string[] }).queryKey.join('/'));
     expect(new Set(claves)).toEqual(
-      new Set(['connections', 'activities', 'shares', 'reminders', 'availability', 'lists', 'library/clubs']),
+      new Set(['connections', 'activities', 'shares', 'reminders', 'availability', 'lists', 'library/clubs', 'together']),
     );
   });
 

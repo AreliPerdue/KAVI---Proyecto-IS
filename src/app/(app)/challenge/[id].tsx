@@ -1,0 +1,232 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Ban, CirclePause, CirclePlay, DoorOpen, Flag, Flame, Users } from 'lucide-react-native';
+import { useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { ModalHeader } from '@/components/modal-header';
+import { FilaDeAvance, metaEnTexto, nombreEnReto } from '@/components/together/challenge-parts';
+import { ActionRow, AppText, Button, EmptyState, ErrorState, LoadingState, Screen } from '@/components/ui';
+import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
+import { usePeopleColors } from '@/hooks/use-connections';
+import { useTheme } from '@/hooks/use-theme';
+import { useChallengeCheckins, useChallenges, usePeopleInChallenges, useTogetherMutations } from '@/hooks/use-together';
+import { useLanguage, useT } from '@/i18n';
+import { formatShortDate, fromDayKey, toDayKey } from '@/lib/dates';
+import { avanceDe, quienesJuegan, rachaJuntos } from '@/lib/together/progress';
+import { useAuth, useConfirm } from '@/providers';
+
+/** Detalle de un reto (spec 14, RF-TG5 – RF-TG8, RF-TG14 – RF-TG16). */
+export default function ChallengeScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const theme = useTheme();
+  const tx = useT();
+  const lang = useLanguage();
+  const d = tx.together.detail;
+  const router = useRouter();
+  const confirm = useConfirm();
+  const { userId } = useAuth();
+  const yo = userId ?? '';
+  const retos = useChallenges();
+  const reto = retos.data?.find((r) => r.id === id) ?? null;
+  const ids = useMemo(() => (reto ? [reto.id] : []), [reto]);
+  const checkins = useChallengeCheckins(ids);
+  const persona = usePeopleInChallenges();
+  const colores = usePeopleColors();
+  const m = useTogetherMutations();
+  const hoy = toDayKey(new Date());
+
+  if (retos.isError) {
+    return (
+      <Screen modal>
+        <ModalHeader back title={tx.together.tab} />
+        <ErrorState message={retos.error.message} onRetry={() => retos.refetch()} />
+      </Screen>
+    );
+  }
+  if (retos.isPending) {
+    return (
+      <Screen modal>
+        <ModalHeader back title={tx.together.tab} />
+        <LoadingState />
+      </Screen>
+    );
+  }
+  if (!reto) {
+    return (
+      <Screen modal>
+        <ModalHeader back title={tx.together.tab} />
+        <EmptyState icon={<Users size={32} strokeWidth={IconStroke} color={theme.textTertiary} />} title={d.gone} />
+      </Screen>
+    );
+  }
+
+  const mio = reto.participants.find((p) => p.user_id === yo);
+  const pal = reto.participants.find((p) => p.user_id !== yo);
+  const soyCreadora = reto.created_by === yo;
+  const activo = reto.status === 'active';
+  const juegan = quienesJuegan(reto);
+  const lista = checkins.data ?? [];
+  const racha = juegan.length === 2 ? rachaJuntos(reto, lista, hoy) : null;
+  const nombre = (uid: string) => nombreEnReto(tx, persona(uid), uid === yo);
+  const color = (uid: string) => colores.get(uid) ?? theme.neutralActivity;
+  const ocupado = Object.values(m).some((x) => x.isPending);
+
+  const salir = async () => {
+    if (await confirm({ title: d.leave, message: d.leaveConfirm, confirmLabel: d.leave, destructive: true })) {
+      m.setStatus.mutate({ id: reto.id, status: 'left' });
+    }
+  };
+  const terminar = async () => {
+    if (await confirm({ title: d.end, message: d.endConfirm, confirmLabel: d.end, destructive: true })) m.end.mutate(reto.id);
+  };
+  const cancelar = async () => {
+    if (await confirm({ title: d.cancel, message: d.cancelConfirm, confirmLabel: d.cancel, destructive: true })) {
+      m.cancel.mutate(reto.id, { onSuccess: () => router.back() });
+    }
+  };
+  const responder = (accept: boolean) => m.respond.mutate({ id: reto.id, accept }, { onSuccess: () => (accept ? undefined : router.back()) });
+
+  const reglas: string[] = [tx.together.kinds[reto.kind].name];
+  if (reto.mode === 'together' && reto.shared_target) {
+    reglas.push(d.sharedGoal(metaEnTexto(tx, reto.unit, reto.cadence, reto.shared_target)));
+  } else {
+    for (const p of reto.participants) {
+      if (p.target) reglas.push(d.goal(nombre(p.user_id), metaEnTexto(tx, reto.unit, reto.cadence, p.target)));
+    }
+  }
+  if (reto.vs) reglas.push(`${tx.together.vs}: ${tx.together.vsHint}`);
+  reglas.push(
+    d.dates(formatShortDate(fromDayKey(reto.starts_on), lang), reto.ends_on ? formatShortDate(fromDayKey(reto.ends_on), lang) : null),
+  );
+  if (reto.cadence === 'week') reglas.push(d.grace);
+  reglas.push(tx.together.wizard.noEvidence);
+
+  return (
+    <Screen modal scroll maxWidth={720} contentStyle={styles.contenido}>
+      <ModalHeader back title={reto.name} />
+      {reto.description ? <AppText color="textSecondary">{reto.description}</AppText> : null}
+
+      {mio?.status === 'invited' && activo ? (
+        <View style={[styles.caja, { borderColor: theme.border, backgroundColor: theme.surface }]}>
+          <AppText variant="bodyStrong">{tx.together.card.invitedBy(nombre(reto.created_by))}</AppText>
+          <View style={styles.botones}>
+            <Button title={d.accept} onPress={() => responder(true)} loading={m.respond.isPending} style={styles.boton} />
+            <Button title={d.decline} variant="secondary" onPress={() => responder(false)} disabled={ocupado} style={styles.boton} />
+          </View>
+        </View>
+      ) : null}
+
+      <View style={styles.seccion}>
+        <AppText variant="label" color="textSecondary" accessibilityRole="header">
+          {d.rules}
+        </AppText>
+        <View style={[styles.caja, { borderColor: theme.border, backgroundColor: theme.surface }]}>
+          {reglas.map((r) => (
+            <AppText key={r}>{r}</AppText>
+          ))}
+        </View>
+      </View>
+
+      {!activo ? <AppText color="textSecondary">{d.ended}</AppText> : null}
+      {activo && pal?.status === 'invited' ? <AppText color="textSecondary">{d.pending}</AppText> : null}
+
+      {reto.mode === 'personal' && juegan.length > 0 ? (
+        <View style={styles.seccion}>
+          <AppText variant="label" color="textSecondary" accessibilityRole="header">
+            {d.progress} · {reto.cadence === 'week' ? tx.together.card.thisWeek : tx.together.card.total}
+          </AppText>
+          <View style={[styles.caja, { borderColor: theme.border, backgroundColor: theme.surface }]}>
+            {juegan.map((p) => {
+              const av = avanceDe(reto, lista, p.user_id, hoy);
+              const hecho = tx.together.units[reto.unit](av.valor);
+              return (
+                <FilaDeAvance
+                  key={p.user_id}
+                  persona={persona(p.user_id)}
+                  nombre={nombre(p.user_id)}
+                  avance={av}
+                  texto={av.meta ? tx.together.card.progressA11y(hecho, metaEnTexto(tx, reto.unit, reto.cadence, av.meta)) : hecho}
+                  color={color(p.user_id)}
+                />
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
+
+      {racha ? (
+        <View style={styles.seccion}>
+          <AppText variant="label" color="textSecondary" accessibilityRole="header">
+            {d.streak}
+          </AppText>
+          <View style={[styles.caja, { borderColor: theme.border, backgroundColor: theme.surface }]}>
+            <View style={styles.renglon}>
+              <Flame size={IconSize.action} strokeWidth={IconStroke} color={theme.text} />
+              <AppText variant="heading" tabular>
+                {d.weeks(racha.actual)}
+              </AppText>
+            </View>
+            <AppText variant="caption" color="textSecondary">
+              {d.bestStreak(racha.mejor)}
+            </AppText>
+            <View style={styles.semanas}>
+              {racha.semanas.slice(-8).map((s) => (
+                <View key={s.semana} style={[styles.semana, { borderColor: theme.border, backgroundColor: s.estado === 'cumplida' ? theme.surfaceAlt : 'transparent' }]}>
+                  <AppText variant="caption" color="textSecondary" tabular>
+                    {formatShortDate(fromDayKey(s.semana), lang)}
+                  </AppText>
+                  <AppText variant="caption">{d.weekStates[s.estado]}</AppText>
+                </View>
+              ))}
+            </View>
+          </View>
+        </View>
+      ) : null}
+
+      {activo && mio && mio.status !== 'invited' && mio.status !== 'left' && mio.status !== 'declined' ? (
+        <View style={styles.seccion}>
+          {pal?.status === 'invited' ? null : mio.status === 'active' ? (
+            <>
+              <ActionRow
+                icon={<CirclePause size={IconSize.action} strokeWidth={IconStroke} color={theme.text} />}
+                label={d.pause}
+                onPress={() => m.setStatus.mutate({ id: reto.id, status: 'paused' })}
+                disabled={ocupado}
+              />
+              <AppText variant="caption" color="textTertiary">
+                {d.pauseHint}
+              </AppText>
+            </>
+          ) : (
+            <ActionRow
+              icon={<CirclePlay size={IconSize.action} strokeWidth={IconStroke} color={theme.text} />}
+              label={d.resume}
+              onPress={() => m.setStatus.mutate({ id: reto.id, status: 'active' })}
+              disabled={ocupado}
+            />
+          )}
+          {soyCreadora && pal?.status === 'invited' ? (
+            <ActionRow icon={<Ban size={IconSize.action} strokeWidth={IconStroke} color={theme.danger} />} label={d.cancel} color="danger" onPress={cancelar} disabled={ocupado} />
+          ) : null}
+          {soyCreadora && pal?.status !== 'invited' ? (
+            <ActionRow icon={<Flag size={IconSize.action} strokeWidth={IconStroke} color={theme.danger} />} label={d.end} color="danger" onPress={terminar} disabled={ocupado} />
+          ) : null}
+          {!soyCreadora ? (
+            <ActionRow icon={<DoorOpen size={IconSize.action} strokeWidth={IconStroke} color={theme.danger} />} label={d.leave} color="danger" onPress={salir} disabled={ocupado} />
+          ) : null}
+        </View>
+      ) : null}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  contenido: { gap: Spacing.lg },
+  seccion: { gap: Spacing.sm },
+  caja: { gap: Spacing.sm, padding: Spacing.md, borderWidth: 1, borderRadius: Radius.md, borderCurve: 'continuous' },
+  botones: { flexDirection: 'row', gap: Spacing.sm },
+  boton: { flex: 1 },
+  renglon: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  semanas: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
+  semana: { paddingHorizontal: Spacing.sm, paddingVertical: Spacing.xs, borderWidth: 1, borderRadius: Radius.sm, borderCurve: 'continuous', gap: 2 },
+});

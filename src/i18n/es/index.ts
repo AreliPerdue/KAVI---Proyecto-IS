@@ -16,7 +16,8 @@ import { privacy } from './privacy';
 import { profile } from './profile';
 import { shared } from './shared';
 import { themes } from './themes';
+import { together } from './together';
 import { training } from './training';
 
 /** El español manda: su forma es el tipo de todos los diccionarios (spec 12, RF-I8). */
-export const es = { account, auth, calendar, catalog, colors, common, dates, errors, fitness, glossary, library, lists, nav, notifications, privacy, profile, shared, themes, training };
+export const es = { account, auth, calendar, catalog, colors, common, dates, errors, fitness, glossary, library, lists, nav, notifications, privacy, profile, shared, themes, together, training };

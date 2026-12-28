@@ -1,0 +1,66 @@
+/** Together dentro de Fitness (spec 14, RF-TG1; T415): invitaciones, activos y terminados, y a dónde lleva cada cosa. */
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { es } from '@/i18n/es';
+import type { ChallengeWithPeople } from '@/types/domain';
+
+let mockRetos: { data?: ChallengeWithPeople[]; isPending: boolean; isError: boolean; error?: Error; refetch?: () => void };
+
+jest.mock('@/hooks/use-connections', () => ({ usePeopleColors: () => new Map() }));
+jest.mock('@/hooks/use-together', () => ({
+  useChallenges: () => mockRetos,
+  useChallengeCheckins: () => ({ data: [] }),
+  usePeopleInChallenges: () => (id: string) => ({ id, nombre: id === 'ana' ? 'Ana Torres' : '', avatar_url: null, username: id }),
+}));
+jest.mock('@/providers', () => ({ useAuth: () => ({ userId: 'yo' }) }));
+
+/* eslint-disable-next-line @typescript-eslint/no-require-imports -- tras los mocks */
+const { TogetherView } = require('@/components/together/together-view') as typeof import('@/components/together/together-view');
+const g = es.together;
+
+function reto(id: string, nombre: string, yo: string, extra: Partial<ChallengeWithPeople> = {}): ChallengeWithPeople {
+  const t = new Date().toISOString();
+  return {
+    id, created_by: 'ana', name: nombre, description: null, kind: 'workouts', unit: 'workouts', cadence: 'week', mode: 'personal', vs: false,
+    game: 'none', shared_target: null, exercise_ids: [], starts_on: '2026-12-01', ends_on: null, status: 'active', ended_at: null, created_at: t,
+    participants: [
+      { challenge_id: id, user_id: 'ana', role: 'owner', status: 'active', target: 2, joined_at: t, created_at: t },
+      { challenge_id: id, user_id: 'yo', role: 'member', status: yo as never, target: 3, joined_at: yo === 'invited' ? null : t, created_at: t },
+    ],
+    pauses: [],
+    ...extra,
+  };
+}
+
+describe('TogetherView', () => {
+  it('separa invitaciones, activos y terminados', async () => {
+    mockRetos = {
+      data: [reto('a', 'Invitación', 'invited'), reto('b', 'Andando', 'active'), reto('c', 'Viejo', 'active', { status: 'ended', ended_at: new Date().toISOString() })],
+      isPending: false,
+      isError: false,
+    };
+    await render(<TogetherView />);
+    expect(screen.getByText(g.invitations)).toBeTruthy();
+    expect(screen.getByText(g.active)).toBeTruthy();
+    expect(screen.getByText(g.ended)).toBeTruthy();
+    expect(screen.getByText(g.card.invitedBy('Ana Torres'))).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText(g.card.openA11y('Andando')));
+    expect(globalThis.mockRouter.push).toHaveBeenCalledWith({ pathname: '/(app)/challenge/[id]', params: { id: 'b' } });
+  });
+
+  it('sin retos invita a crear uno', async () => {
+    mockRetos = { data: [], isPending: false, isError: false };
+    await render(<TogetherView />);
+    expect(screen.getByText(g.emptyTitle)).toBeTruthy();
+    await fireEvent.press(screen.getByText(g.newChallenge));
+    expect(globalThis.mockRouter.push).toHaveBeenCalledWith('/(app)/challenge/new');
+  });
+
+  it('si falla la carga, deja reintentar', async () => {
+    const refetch = jest.fn();
+    mockRetos = { isPending: false, isError: true, error: new Error('Sin conexión'), refetch };
+    await render(<TogetherView />);
+    await fireEvent.press(screen.getByText(es.common.retry));
+    expect(refetch).toHaveBeenCalled();
+  });
+});

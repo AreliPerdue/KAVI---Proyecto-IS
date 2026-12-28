@@ -5,6 +5,7 @@ import { FlatList, Platform, Pressable, ScrollView, StyleSheet, TextInput, type 
 
 import { ActivityView } from '@/components/fitness/activity-view';
 import { FitnessBento } from '@/components/fitness/fitness-bento';
+import { TogetherView } from '@/components/together/together-view';
 import { AppText, EmptyState, ErrorState, IconButton, LoadingState, Screen, Segmented } from '@/components/ui';
 import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -41,7 +42,7 @@ export default function FitnessScreen() {
   const { create } = useWorkoutMutations();
   const lastWorkoutTitle = usePreferencesStore((s) => s.lastWorkoutTitle);
   const [busqueda, setBusqueda] = useState('');
-  const [parte, setParte] = useState<'ejercicio' | 'actividad'>('ejercicio');
+  const [parte, setParte] = useState<'ejercicio' | 'actividad' | 'together'>('ejercicio');
   // RF-H6: una sesión del reloj que coincide con una de KAVI le aporta sus calorías activas.
   const salud = useHealthAvailability();
   const permisosSalud = useHealthPermissions(salud.data?.status === 'available');
@@ -244,10 +245,10 @@ export default function FitnessScreen() {
             <Settings size={IconSize.action} strokeWidth={IconStroke} color={theme.text} />
           </IconButton>
         </View>
-        {/* Spec 11: Ejercicio es el Gym Tracker de siempre; Actividad, lo que mide el teléfono. */}
+        {/* Spec 11: Ejercicio es el Gym Tracker de siempre; Actividad, lo que mide el teléfono. Spec 14: Together, los retos con tu pal. */}
         <Segmented
           fullWidth
-          options={[{ value: 'ejercicio', label: f.exercise }, { value: 'actividad', label: f.activity }]}
+          options={[{ value: 'ejercicio', label: f.exercise }, { value: 'actividad', label: f.activity }, { value: 'together', label: tx.together.tab }]}
           value={parte}
           onChange={setParte}
         />
@@ -255,6 +256,12 @@ export default function FitnessScreen() {
       {parte === 'actividad' ? (
         <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
           <ActivityView />
+        </ScrollView>
+      ) : parte === 'together' ? (
+        <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+          <View style={styles.together}>
+            <TogetherView />
+          </View>
         </ScrollView>
       ) : ladoALado ? (
         // Desde 1024 px el mosaico y el historial van lado a lado (RF-F66).
@@ -285,4 +292,5 @@ const styles = StyleSheet.create({
   input: { flex: 1, fontSize: 16, paddingVertical: Spacing.sm },
   ladoALado: { flex: 1, flexDirection: 'row', gap: Spacing.xl },
   columna: { flex: 1 },
+  together: { width: '100%', maxWidth: 720, alignSelf: 'center' },
 });

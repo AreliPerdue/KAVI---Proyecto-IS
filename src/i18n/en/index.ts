@@ -17,6 +17,7 @@ import { privacy } from './privacy';
 import { profile } from './profile';
 import { shared } from './shared';
 import { themes } from './themes';
+import { together } from './together';
 import { training } from './training';
 
-export const en: Dictionary = { account, auth, calendar, catalog, colors, common, dates, errors, fitness, glossary, library, lists, nav, notifications, privacy, profile, shared, themes, training };
+export const en: Dictionary = { account, auth, calendar, catalog, colors, common, dates, errors, fitness, glossary, library, lists, nav, notifications, privacy, profile, shared, themes, together, training };

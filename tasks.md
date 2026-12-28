@@ -1768,7 +1768,7 @@ diario visual, el álbum de stickers, los demás juegos y los grupos van en spec
 - [x] T414 Cálculos puros en `lib/together/`: avance por semana en la zona de cada quien, porcentaje de la meta,
   VS por porcentaje, racha juntos por semanas con pausa, gracia mensual y mejor racha; con pruebas.
   (RF-TG6, RF-TG13 – RF-TG16) Dep: T413
-- [ ] T415 Together en Fitness: retos activos y terminados, "Nuevo reto" en 4 pasos (tipo → pal → meta →
+- [x] T415 Together en Fitness: retos activos y terminados, "Nuevo reto" en 4 pasos (tipo → pal → meta →
   fechas), invitación con sus reglas (aceptar o rechazar), detalle con el avance de los dos, pausar, salir y
   terminar sin borrar nada. (RF-TG1 – RF-TG8) Dep: T414
 - [ ] T416 Lo que cuenta: un entreno completado crea su check-in en los retos donde aplica (una vez por reto),

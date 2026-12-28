@@ -23,6 +23,8 @@ const SHARED_DATA_KEYS = [
   ['lists'],
   /** Los clubes de lectura (13f): invitar, aceptar, salir; las copias cambian la librería. */
   ['library', 'clubs'],
+  /** Fitness Together (spec 14): retos con contactos. */
+  ['together'],
 ] as const;
 
 export function invalidateSharedData(queryClient: QueryClient): void {
@@ -54,6 +56,11 @@ const POR_TABLA: Record<string, readonly (readonly string[])[]> = {
   // la copia deja de estar en él.
   library_clubs: [['library', 'clubs'], ['library', 'items']],
   library_club_members: [['library', 'clubs'], ['library', 'items']],
+  // Fitness Together (spec 14, T415): invitaciones, avance y reacciones del pal sin recargar.
+  challenges: [['together']],
+  challenge_participants: [['together']],
+  challenge_checkins: [['together']],
+  checkin_reactions: [['together']],
 };
 
 /** Cuánto dura "acabo de cambiar mis listas": el eco de Realtime llega antes de eso. */
