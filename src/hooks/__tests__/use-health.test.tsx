@@ -3,16 +3,18 @@
  * a pedir los permisos, así que la pestaña Actividad regresa a "Conecta tu actividad".
  */
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import { crearWrapper } from '@/hooks/__tests__/query-wrapper';
-import { anyPermission, healthKeys, useHealthConnection, useHealthPermissions } from '@/hooks/use-health';
+import { RELEER_CADA_MS, anyPermission, healthKeys, useDailyTotals, useHealthConnection, useHealthPermissions } from '@/hooks/use-health';
 
-const mockApi = { disconnect: jest.fn(), permissions: jest.fn(), requestPermissions: jest.fn() };
+const mockApi = { disconnect: jest.fn(), permissions: jest.fn(), requestPermissions: jest.fn(), dailyTotals: jest.fn() };
 jest.mock('@/services/health', () => ({
   healthApi: {
     disconnect: () => mockApi.disconnect(),
     permissions: () => mockApi.permissions(),
     requestPermissions: (m: unknown) => mockApi.requestPermissions(m),
+    dailyTotals: (a: string, b: string) => mockApi.dailyTotals(a, b),
   },
 }));
 
@@ -46,4 +48,46 @@ it('conectar guarda los permisos que concedió la plataforma', async () => {
   await act(async () => { await result.current.connect.mutateAsync(['steps']); });
   expect(mockApi.requestPermissions).toHaveBeenCalledWith(['steps']);
   expect(queryClient.getQueryData(healthKeys.permissions)).toEqual(CON);
+});
+
+describe('los pasos se vuelven a leer (Samsung Health escribe por tandas)', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it('al volver a la app relee, y si ya cambió el día lee el día nuevo', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 27, 23, 50), advanceTimers: true });
+    let alCambiar: ((estado: AppStateStatus) => void) | undefined;
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_tipo, cb) => {
+      alCambiar = cb as (estado: AppStateStatus) => void;
+      return { remove: jest.fn() } as unknown as ReturnType<typeof AppState.addEventListener>;
+    });
+    mockApi.dailyTotals.mockReset().mockResolvedValue([]);
+    const { Wrapper } = crearWrapper();
+    await renderHook(() => useDailyTotals(7, true), { wrapper: Wrapper });
+    await waitFor(() => expect(mockApi.dailyTotals).toHaveBeenCalledWith('2026-12-21', '2026-12-27'));
+
+    // Sale a caminar y regresa el mismo día: vuelve a leer.
+    await act(async () => alCambiar?.('background'));
+    expect(mockApi.dailyTotals).toHaveBeenCalledTimes(1);
+    await act(async () => alCambiar?.('active'));
+    await waitFor(() => expect(mockApi.dailyTotals).toHaveBeenCalledTimes(2));
+
+    // Regresa después de la medianoche: hoy ya es el 28.
+    jest.setSystemTime(new Date(2026, 11, 28, 0, 15));
+    await act(async () => alCambiar?.('active'));
+    await waitFor(() => expect(mockApi.dailyTotals).toHaveBeenCalledWith('2026-12-22', '2026-12-28'));
+  });
+
+  it('con la pantalla abierta relee cada cinco minutos', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 27, 12, 0), advanceTimers: true });
+    mockApi.dailyTotals.mockReset().mockResolvedValue([]);
+    const { Wrapper } = crearWrapper();
+    await renderHook(() => useDailyTotals(7, true), { wrapper: Wrapper });
+    await waitFor(() => expect(mockApi.dailyTotals).toHaveBeenCalledTimes(1));
+    expect(RELEER_CADA_MS).toBe(5 * 60_000);
+    await act(async () => { jest.advanceTimersByTime(RELEER_CADA_MS + 10); });
+    await waitFor(() => expect(mockApi.dailyTotals).toHaveBeenCalledTimes(2));
+  });
 });

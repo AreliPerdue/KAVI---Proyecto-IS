@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { addDays, format, startOfDay } from 'date-fns';
-import { useState } from 'react';
+import { addDays, format, parseISO } from 'date-fns';
+import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { healthApi, type DailyTotals, type ExternalSession, type HealthAvailability, type HealthMetric, type HealthPermissions } from '@/services/health';
 
@@ -27,20 +28,42 @@ export function useHealthPermissions(enabled = true) {
 /** Algún permiso concedido: ya hay algo que mostrar. */
 export const anyPermission = (p: HealthPermissions | undefined) => !!p && Object.values(p).some(Boolean);
 
-/** Los últimos `days` días, hoy incluido. El rango se fija al montar. */
+/** Cada cuánto se vuelve a leer mientras Actividad está a la vista: Samsung Health y otras apps escriben en Health
+ * Connect por tandas, así que los pasos cambian aunque nadie toque la pantalla. */
+export const RELEER_CADA_MS = 5 * 60_000;
+
+const diaDeHoy = () => format(new Date(), 'yyyy-MM-dd');
+
+/**
+ * Hoy, y releer al volver a la app (spec 11 §3: KAVI lee al abrir Actividad). Android deja la app viva en segundo
+ * plano: sin esto, quien sale a caminar y regresa vería los pasos de antes, y pasada la medianoche, los de ayer como
+ * si fueran hoy. También relee los permisos, por si los cambió en Health Connect.
+ */
+function useHoyAlVolver(): string {
+  const qc = useQueryClient();
+  const [hoy, setHoy] = useState(diaDeHoy);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (estado) => {
+      if (estado !== 'active') return;
+      setHoy(diaDeHoy());
+      void qc.invalidateQueries({ queryKey: healthKeys.all });
+    });
+    return () => sub.remove();
+  }, [qc]);
+  return hoy;
+}
+
+/** Los últimos `days` días, hoy incluido; cambia solo cuando cambia el día. */
 function useRango(days: number) {
-  const [rango] = useState(() => {
-    const hoy = startOfDay(new Date());
-    return { from: addDays(hoy, -(days - 1)), to: hoy, end: addDays(hoy, 1) };
-  });
-  return rango;
+  const hoy = parseISO(useHoyAlVolver());
+  return { from: addDays(hoy, -(days - 1)), to: hoy, end: addDays(hoy, 1) };
 }
 
 export function useDailyTotals(days: number, enabled: boolean) {
   const r = useRango(days);
   const from = format(r.from, 'yyyy-MM-dd');
   const to = format(r.to, 'yyyy-MM-dd');
-  return useQuery<DailyTotals[]>({ queryKey: healthKeys.totals(from, to), queryFn: () => healthApi.dailyTotals(from, to), enabled, staleTime: 60_000 });
+  return useQuery<DailyTotals[]>({ queryKey: healthKeys.totals(from, to), queryFn: () => healthApi.dailyTotals(from, to), enabled, staleTime: 60_000, refetchInterval: RELEER_CADA_MS });
 }
 
 export function useExternalSessions(days: number, enabled: boolean) {

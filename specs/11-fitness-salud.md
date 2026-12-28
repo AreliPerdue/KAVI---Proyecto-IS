@@ -44,7 +44,9 @@ presenta como medición si es un cálculo (RF-F65).
 ## 3. Privacidad y almacenamiento (decisión S4: solo en el dispositivo)
 
 - **Nada de la plataforma de salud se guarda en Supabase.** KAVI lee al abrir Actividad y conserva solo la
-  caché de la sesión de la app; "Desconectar" la borra (RF-H8).
+  caché de la sesión de la app; "Desconectar" la borra (RF-H8). "Al abrir" incluye **volver a KAVI** desde otra
+  app (Android la deja viva en segundo plano) y el **cambio de día**; con Actividad a la vista relee cada 5 minutos,
+  porque Samsung Health y otras apps escriben en Health Connect por tandas (arreglo del 28 dic 2026).
 - En México los datos de salud son datos personales sensibles: antes de pedir los permisos en producción
   debe estar publicado el **aviso de privacidad** de KAVI (decisión S7), enlazado desde Perfil.
 - Pasar a guardar resúmenes diarios en el servidor (opción B de la propuesta) requiere otra decisión, con
