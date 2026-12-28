@@ -149,11 +149,13 @@ describe('Nuevo reto (RF-TG4)', () => {
     await fireEvent.press(screen.getByText(es.together.modes.together.name));
     expect(screen.queryByText(es.together.vs)).toBeNull();
     await fireEvent.press(screen.getByText(w.next));
-    await fireEvent.press(screen.getByText(w.twoWeeks));
+    await fireEvent.press(screen.getByText(w.days(60)));
     await fireEvent.press(screen.getByText(w.send));
     const input = mockCreate.mutate.mock.calls[0][0];
     expect(input).toEqual(expect.objectContaining({ mode: 'together', shared_target: 6, vs: false, my_target: null, pal_target: null }));
-    expect(input.ends_on).not.toBeNull();
+    // RF-TG34: 60 días contando el de inicio.
+    const dias = Math.round((new Date(`${input.ends_on}T12:00`).getTime() - new Date(`${input.starts_on}T12:00`).getTime()) / 86_400_000);
+    expect(dias).toBe(59);
   });
 
   it('elegir el Medidor compartido pone una sola meta para los dos (RF-TG20)', async () => {
@@ -439,7 +441,7 @@ describe('Bingo (RF-TG17 – RF-TG19)', () => {
     await fireEvent.press(screen.getByRole('button', { name: bg.squareA11y(es.together.activities.walk_10, bg.unmarked) }));
     expect(screen.getByText(bg.mark)).toBeTruthy();
     expect(screen.getByText(bg.change)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: new RegExp(`${es.together.moves.walk} · 20 min`) }));
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${es.together.moves.walk} · 20 min`) }));
     expect(mockBingo.mark.mutate).toHaveBeenCalledWith({ squareId: 'yo-0', checkinId: 'k1' }, expect.anything());
   });
 
@@ -542,5 +544,72 @@ describe('Reacciones y "Mandar ánimo" (RF-TG23, RF-TG24)', () => {
     await render(<Detalle />);
     expect(screen.queryByText(ch.send)).toBeNull();
     expect(screen.getByRole('button', { name: reaccionar })).toBeTruthy();
+  });
+});
+
+describe('Cómo se ve el avance (RF-TG32 – RF-TG37)', () => {
+  const p = es.together.progress;
+  const enDias = (n: number) => {
+    const f = new Date();
+    f.setDate(f.getDate() + n);
+    return toDayKey(f);
+  };
+
+  it('"Día X de Y", Racha · Días juntos · Mejor, la semana en círculos y los registros de cada quien', async () => {
+    mockRetos = { data: [reto({ starts_on: enDias(-21), ends_on: enDias(38) })], isPending: false, isError: false };
+    mockCheckins = [chk({ id: 'a', user_id: ANA, source: 'manual', source_id: 'm1' }), chk({ id: 'b' })];
+    await render(<Detalle />);
+    expect(screen.getByText(p.dayOf(22, 60))).toBeTruthy();
+    expect(screen.getByLabelText(`${p.daysTogether}: 1`)).toBeTruthy();
+    expect(screen.getByLabelText(new RegExp(`^${p.streak}: `))).toBeTruthy();
+    expect(screen.getByLabelText(new RegExp(`^${p.best}: `))).toBeTruthy();
+    expect(screen.getByText(p.weekTitle)).toBeTruthy();
+    // Hoy, con registro, en los círculos de las dos.
+    expect(screen.getAllByLabelText(new RegExp(`${p.states.hecho}, ${p.today}$`))).toHaveLength(2);
+    expect(screen.getByLabelText(`Ana Torres: ${p.countsRow(1, 1)}`)).toBeTruthy();
+    expect(screen.getByText(p.minutesTitle)).toBeTruthy();
+  });
+
+  it('sin fin dice solo el día; si Ana no ha aceptado, solo mis días', async () => {
+    mockRetos = { data: [reto({ starts_on: enDias(-4) }, ['active', 'invited'])], isPending: false, isError: false };
+    await render(<Detalle />);
+    expect(screen.getByText(p.day(5))).toBeTruthy();
+    expect(screen.getByLabelText(`${p.yourDays}: 0`)).toBeTruthy();
+    expect(screen.queryByText(p.daysTogether)).toBeNull();
+  });
+
+  it('"Hoy ya te moviste": lo hecho a mano se deshace con confirmación; lo del Gym Tracker no', async () => {
+    mockCheckins = [chk({ id: 'a', activity_type: 'walk', minutes: 20, source: 'manual', source_id: 'm7' }), chk({ id: 'b' })];
+    mockConfirm.mockResolvedValue(true);
+    await render(<Detalle />);
+    expect(screen.getByText(p.todayTitle)).toBeTruthy();
+    expect(screen.queryByText(mv.button)).toBeNull();
+    expect(screen.getByText(p.fromKavi)).toBeTruthy();
+    const deshacer = screen.getAllByRole('button', { name: new RegExp(`^${p.undoA11y('')}`) });
+    expect(deshacer).toHaveLength(1);
+    await fireEvent.press(deshacer[0]);
+    expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ message: p.undoConfirm, destructive: true }));
+    expect(mockRemove.mutate).toHaveBeenCalledWith('m7', expect.anything());
+    mockRemove.mutate.mock.calls[0][1].onSuccess();
+    expect(mockSnackbar).toHaveBeenCalledWith({ message: p.undone });
+    // Se puede seguir registrando.
+    await fireEvent.press(screen.getByText(p.moreToday));
+    expect(screen.getByText(mv.hint)).toBeTruthy();
+  });
+
+  it('si no confirma, no se deshace', async () => {
+    mockCheckins = [chk({ id: 'a', activity_type: 'walk', minutes: 20, source: 'manual', source_id: 'm7' })];
+    mockConfirm.mockResolvedValue(false);
+    await render(<Detalle />);
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${p.undoA11y('')}`) }));
+    expect(mockRemove.mutate).not.toHaveBeenCalled();
+  });
+
+  it('en VS la corona va con quien va arriba por porcentaje', async () => {
+    mockRetos = { data: [reto({ vs: true, cadence: 'total' })], isPending: false, isError: false };
+    mockCheckins = [chk({ id: 'b', user_id: ANA, source: 'manual', source_id: 'm2' })];
+    await render(<Detalle />);
+    expect(screen.getByLabelText(`Ana Torres, ${p.ahead}: ${p.countsRow(1, 1)}`)).toBeTruthy();
+    expect(screen.queryByLabelText(new RegExp(`^${es.together.you}, ${p.ahead}`))).toBeNull();
   });
 });

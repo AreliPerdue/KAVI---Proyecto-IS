@@ -10,6 +10,7 @@ import { NudgeSheet, ReactionSheet } from '@/components/together/cheer-sheets';
 import { CheckinLog } from '@/components/together/checkin-log';
 import { MissionCard } from '@/components/together/mission-card';
 import { MoveSheet } from '@/components/together/move-sheet';
+import { CheckinCounts, DayOfChallenge, StreakTiles, TodayCard, WeekBars, WeekCircles } from '@/components/together/progress-parts';
 import { SharedMeter, VsBoard } from '@/components/together/shared-meter';
 import { ActionRow, AppText, Button, EmptyState, ErrorState, LoadingState, Screen } from '@/components/ui';
 import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
@@ -21,6 +22,7 @@ import {
   useChallenges,
   useCheckinReactions,
   useMissionSwaps,
+  useMoveMutations,
   useNudges,
   usePeopleInChallenges,
   useTogetherMutations,
@@ -29,8 +31,21 @@ import { useLanguage, useT } from '@/i18n';
 import { formatShortDate, fromDayKey, toDayKey } from '@/lib/dates';
 import { palParaAnimar, quedanHoy, reaccionesPorCheckin, sigoJugando } from '@/lib/together/cheers';
 import { retosDondeCuenta } from '@/lib/together/checkins';
-import { avanceDe, marcadorVs, medidor, quienesJuegan, rachaJuntos } from '@/lib/together/progress';
-import { useAuth, useConfirm } from '@/providers';
+import {
+  avanceDe,
+  diaDelReto,
+  marcadorVs,
+  medidor,
+  minutosDeLaSemana,
+  misRegistrosDeHoy,
+  quienesJuegan,
+  quienVaArriba,
+  rachaJuntos,
+  registrosDeCadaQuien,
+  resumenDeRacha,
+  semanaEnCirculos,
+} from '@/lib/together/progress';
+import { useAuth, useConfirm, useSnackbar } from '@/providers';
 import type { ChallengeCheckin, CheckinReactionKind } from '@/types/domain';
 
 /** Detalle de un reto (spec 14, RF-TG5 – RF-TG8, RF-TG14 – RF-TG16). */
@@ -53,6 +68,8 @@ export default function ChallengeScreen() {
   const persona = usePeopleInChallenges();
   const colores = usePeopleColors();
   const m = useTogetherMutations();
+  const movimientos = useMoveMutations();
+  const showSnackbar = useSnackbar();
   const hoy = toDayKey(new Date());
   const [hoja, setHoja] = useState<{ editando: ChallengeCheckin | null } | null>(null);
   const [reaccionando, setReaccionando] = useState<{ checkinId: string; actual: CheckinReactionKind | null } | null>(null);
@@ -98,11 +115,23 @@ export default function ChallengeScreen() {
   const vs = juegan.length === 2 ? marcadorVs(reto, lista, hoy) : null;
   const nombre = (uid: string) => nombreEnReto(tx, persona(uid), uid === yo);
   const color = (uid: string) => colores.get(uid) ?? theme.neutralActivity;
-  const ocupado = Object.values(m).some((x) => x.isPending);
+  const ocupado = Object.values(m).some((x) => x.isPending) || movimientos.remove.isPending;
   const puedoMoverme = retosDondeCuenta([reto], yo, hoy).length > 0 && pal?.status !== 'invited';
   const juego = sigoJugando(reto, yo);
   const aQuienAnimo = palParaAnimar(reto, yo);
   const quedanAnimos = quedanHoy(animados.data ?? [], reto.id, yo, hoy);
+  const p = tx.together.progress;
+  const enCurso = diaDelReto(reto, hoy);
+  const resumen = juegan.length > 0 ? resumenDeRacha(reto, lista, yo, hoy) : null;
+  const deHoy = puedoMoverme ? misRegistrosDeHoy(reto, lista, yo, hoy) : [];
+  const cuentas = registrosDeCadaQuien(reto, lista, hoy);
+  const lider = quienVaArriba(vs);
+  const minutos = minutosDeLaSemana(reto, lista, hoy);
+
+  const deshacer = async (c: ChallengeCheckin) => {
+    if (!(await confirm({ title: p.undo, message: p.undoConfirm, confirmLabel: p.undo, destructive: true }))) return;
+    movimientos.remove.mutate(c.source_id, { onSuccess: () => showSnackbar({ message: p.undone }) });
+  };
 
   const salir = async () => {
     if (await confirm({ title: d.leave, message: d.leaveConfirm, confirmLabel: d.leave, destructive: true })) {
@@ -145,6 +174,7 @@ export default function ChallengeScreen() {
     <Screen modal scroll maxWidth={720} contentStyle={styles.contenido}>
       <ModalHeader back title={reto.name} />
       {reto.description ? <AppText color="textSecondary">{reto.description}</AppText> : null}
+      {enCurso && juegan.length > 0 ? <DayOfChallenge dia={enCurso} /> : null}
 
       {mio?.status === 'invited' && activo ? (
         <View style={[styles.caja, { borderColor: theme.border, backgroundColor: theme.surface }]}>
@@ -156,19 +186,37 @@ export default function ChallengeScreen() {
         </View>
       ) : null}
 
-      <View style={styles.seccion}>
-        <AppText variant="label" color="textSecondary" accessibilityRole="header">
-          {d.rules}
-        </AppText>
-        <View style={[styles.caja, { borderColor: theme.border, backgroundColor: theme.surface }]}>
-          {reglas.map((r) => (
-            <AppText key={r}>{r}</AppText>
-          ))}
-        </View>
-      </View>
-
       {!activo ? <AppText color="textSecondary">{d.ended}</AppText> : null}
       {activo && pal?.status === 'invited' ? <AppText color="textSecondary">{d.pending}</AppText> : null}
+
+      {resumen ? <StreakTiles resumen={resumen} /> : null}
+
+      {juegan.length > 0 && activo ? (
+        <View style={styles.seccion}>
+          <AppText variant="label" color="textSecondary" accessibilityRole="header">
+            {p.weekTitle}
+          </AppText>
+          <View style={[styles.caja, { borderColor: theme.border, backgroundColor: theme.surface }]}>
+            {juegan.map((j) => (
+              <View key={j.user_id} style={styles.seccion}>
+                <AppText variant="label">{nombre(j.user_id)}</AppText>
+                <WeekCircles dias={semanaEnCirculos(reto, lista, j.user_id, hoy)} color={color(j.user_id)} nombre={nombre(j.user_id)} />
+              </View>
+            ))}
+          </View>
+        </View>
+      ) : null}
+
+      {deHoy.length > 0 ? (
+        <TodayCard registros={deHoy} onDeshacer={(c) => void deshacer(c)} onMas={() => setHoja({ editando: null })} ocupado={ocupado} />
+      ) : puedoMoverme ? (
+        <Button
+          title={tx.together.move.button}
+          variant="secondary"
+          icon={<Footprints size={IconSize.inline} strokeWidth={IconStroke} color={theme.text} />}
+          onPress={() => setHoja({ editando: null })}
+        />
+      ) : null}
 
       {reto.game === 'mission' && puedoMoverme ? (
         <MissionCard
@@ -251,14 +299,11 @@ export default function ChallengeScreen() {
           </AppText>
           <View style={[styles.caja, { borderColor: theme.border, backgroundColor: theme.surface }]}>
             <View style={styles.renglon}>
-              <Flame size={IconSize.action} strokeWidth={IconStroke} color={theme.text} />
-              <AppText variant="heading" tabular>
-                {d.weeks(racha.actual)}
+              <Flame size={IconSize.inline} strokeWidth={IconStroke} color={theme.textSecondary} />
+              <AppText variant="caption" color="textSecondary" style={styles.flex}>
+                {d.weeks(racha.actual)} · {d.bestStreak(racha.mejor)}
               </AppText>
             </View>
-            <AppText variant="caption" color="textSecondary">
-              {d.bestStreak(racha.mejor)}
-            </AppText>
             <View style={styles.semanas}>
               {racha.semanas.slice(-8).map((s) => (
                 <View key={s.semana} style={[styles.semana, { borderColor: theme.border, backgroundColor: s.estado === 'cumplida' ? theme.surfaceAlt : 'transparent' }]}>
@@ -273,13 +318,26 @@ export default function ChallengeScreen() {
         </View>
       ) : null}
 
-      {puedoMoverme ? (
-        <Button
-          title={tx.together.move.button}
-          variant="secondary"
-          icon={<Footprints size={IconSize.inline} strokeWidth={IconStroke} color={theme.text} />}
-          onPress={() => setHoja({ editando: null })}
-        />
+      {juegan.length > 0 ? (
+        <View style={styles.seccion}>
+          <AppText variant="label" color="textSecondary" accessibilityRole="header">
+            {p.counts}
+          </AppText>
+          <View style={[styles.caja, { borderColor: theme.border, backgroundColor: theme.surface }]}>
+            <CheckinCounts filas={cuentas} lider={lider} persona={persona} nombre={nombre} />
+          </View>
+        </View>
+      ) : null}
+
+      {juegan.length > 0 && activo ? (
+        <View style={styles.seccion}>
+          <AppText variant="label" color="textSecondary" accessibilityRole="header">
+            {p.minutesTitle}
+          </AppText>
+          <View style={[styles.caja, { borderColor: theme.border, backgroundColor: theme.surface }]}>
+            <WeekBars dias={minutos} colorDe={color} nombre={nombre} />
+          </View>
+        </View>
       ) : null}
 
       {aQuienAnimo ? (
@@ -310,6 +368,17 @@ export default function ChallengeScreen() {
           onReaccionar={juego ? (c, actual) => setReaccionando({ checkinId: c.id, actual }) : null}
         />
       ) : null}
+
+      <View style={styles.seccion}>
+        <AppText variant="label" color="textSecondary" accessibilityRole="header">
+          {d.rules}
+        </AppText>
+        <View style={[styles.caja, { borderColor: theme.border, backgroundColor: theme.surface }]}>
+          {reglas.map((r) => (
+            <AppText key={r}>{r}</AppText>
+          ))}
+        </View>
+      </View>
 
       {activo && mio && mio.status !== 'invited' && mio.status !== 'left' && mio.status !== 'declined' ? (
         <View style={styles.seccion}>
@@ -366,6 +435,7 @@ const styles = StyleSheet.create({
   botones: { flexDirection: 'row', gap: Spacing.sm },
   boton: { flex: 1 },
   renglon: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  flex: { flex: 1 },
   semanas: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
   semana: { paddingHorizontal: Spacing.sm, paddingVertical: Spacing.xs, borderWidth: 1, borderRadius: Radius.sm, borderCurve: 'continuous', gap: 2 },
 });

@@ -44,7 +44,9 @@ const POR_TIPO: Record<ChallengeKind, { unit: ChallengeUnit; cadence: ChallengeC
 /** De cuánto en cuánto sube cada unidad con los botones. */
 const PASO: Record<ChallengeUnit, number> = { days: 1, workouts: 1, minutes: 10, reps: 50 };
 
-type Fin = 'none' | '2w' | '1m' | '3m' | 'custom';
+/** Atajos de duración (RF-TG34): días contando el de inicio. */
+const DURACIONES = [7, 30, 60, 90] as const;
+type Fin = 'none' | (typeof DURACIONES)[number] | 'custom';
 
 function tope(unit: ChallengeUnit, cadence: ChallengeCadence, mode: ChallengeMode): number {
   // Una persona no se mueve más de 7 días por semana; los dos juntos, 14.
@@ -100,7 +102,7 @@ export default function NewChallengeScreen() {
   };
 
   const fechaFin: Date | null =
-    fin === 'none' ? null : fin === '2w' ? addDays(inicio, 13) : fin === '1m' ? addDays(addMonths(inicio, 1), -1) : fin === '3m' ? addDays(addMonths(inicio, 3), -1) : finElegido;
+    fin === 'none' ? null : fin === 'custom' ? finElegido : addDays(inicio, fin - 1);
   const finAntes = fechaFin !== null && isBefore(fechaFin, inicio);
 
   const puedeSeguir = paso === 0 ? true : paso === 1 ? !!pal : paso === 2 ? true : nombreFinal.trim().length > 0 && !finAntes;
@@ -296,15 +298,9 @@ export default function NewChallengeScreen() {
             {w.ends}
           </AppText>
           <View style={styles.chips}>
-            {(
-              [
-                ['none', w.noEnd],
-                ['2w', w.twoWeeks],
-                ['1m', w.oneMonth],
-                ['3m', w.threeMonths],
-              ] as const
-            ).map(([valor, etiqueta]) => (
-              <Chip key={valor} label={etiqueta} selected={fin === valor} onPress={() => setFin(valor)} />
+            <Chip label={w.noEnd} selected={fin === 'none'} onPress={() => setFin('none')} />
+            {DURACIONES.map((dias) => (
+              <Chip key={dias} label={w.days(dias)} selected={fin === dias} onPress={() => setFin(dias)} />
             ))}
             <Chip
               label={fin === 'custom' ? formatShortDate(finElegido, lang) : w.pickDate}

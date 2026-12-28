@@ -1803,7 +1803,7 @@ diario visual, el álbum de stickers, los demás juegos y los grupos van en spec
 - [x] T423 Avisos que dependen de la hora con `pg_cron` en Supabase (P-2): quedan 3 días, racha juntos cada semana
   con hitos (semanas y días juntos) y reto terminado al pasar su fecha, en la zona de cada quien; sin avisos de
   culpa. (RF-TG29) Dep: T420
-- [ ] T423a La semana en círculos, Racha · Total · Mejor (con días juntos), "Día 22 de 60" con atajos de duración al
+- [x] T423a La semana en círculos, Racha · Total · Mejor (con días juntos), "Día 22 de 60" con atajos de duración al
   crear, "Hoy ya te moviste" con deshacer, registros de cada quien y la semana en barras. (RF-TG32 – RF-TG37)
   Dep: T417
 - [ ] T423b Resultados al terminar un reto, tus rachas con cada pal arriba de Together y "Actividad de tus pals" con

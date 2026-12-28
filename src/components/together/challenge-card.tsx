@@ -2,6 +2,7 @@ import { Check, ChevronRight, Flame, Target } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { FilaDeAvance, metaEnTexto, nombreEnReto } from '@/components/together/challenge-parts';
+import { WeekCircles } from '@/components/together/progress-parts';
 import { SharedMeter } from '@/components/together/shared-meter';
 import { AppText } from '@/components/ui';
 import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
@@ -11,7 +12,7 @@ import { useLanguage, useT } from '@/i18n';
 import { formatShortDate } from '@/lib/dates';
 import { estadoBingo, miTablero } from '@/lib/together/bingo';
 import { cambioDelDia, misionDelDia, misionHecha } from '@/lib/together/mission';
-import { avanceDe, marcadorVs, medidor, quienesJuegan, rachaJuntos } from '@/lib/together/progress';
+import { avanceDe, marcadorVs, medidor, quienesJuegan, rachaJuntos, semanaEnCirculos } from '@/lib/together/progress';
 import type { BingoBoard, ChallengeCheckin, ChallengeWithPeople, MissionSwap } from '@/types/domain';
 
 /**
@@ -151,6 +152,10 @@ export function ChallengeCard({
         <AppText variant="caption" color="textSecondary" tabular>
           {tx.together.vs}: {vs.map((m) => `${nombreDe(m.user_id)} ${tx.together.meter.percent(Math.round(m.puntos * 100))}`).join(' · ')}
         </AppText>
+      ) : null}
+      {/* RF-TG32: mi semana, pequeña, solo mientras juego. */}
+      {enJuego && mio && juegan.some((j) => j.user_id === yo) ? (
+        <WeekCircles dias={semanaEnCirculos(reto, checkins, yo, hoy)} color={colorDe(yo)} nombre={nombreDe(yo)} compacto />
       ) : null}
       {racha && racha.actual > 0 ? (
         <View style={styles.racha}>

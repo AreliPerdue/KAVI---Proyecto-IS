@@ -67,6 +67,8 @@ describe('TogetherView', () => {
     expect(screen.getByText(g.active)).toBeTruthy();
     expect(screen.getByText(g.ended)).toBeTruthy();
     expect(screen.getByText(g.card.invitedBy('Ana Torres'))).toBeTruthy();
+    // RF-TG32: mi semana pequeña solo en el reto que estoy jugando, no en la invitación ni en el terminado.
+    expect(screen.getAllByLabelText(g.progress.weekA11y(g.you, 0))).toHaveLength(1);
     await fireEvent.press(screen.getByLabelText(g.card.openA11y('Andando')));
     expect(globalThis.mockRouter.push).toHaveBeenCalledWith({ pathname: '/(app)/challenge/[id]', params: { id: 'b' } });
   });
