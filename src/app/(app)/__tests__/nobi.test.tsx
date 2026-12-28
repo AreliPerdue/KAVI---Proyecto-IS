@@ -5,6 +5,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { es } from '@/i18n/es';
+import { usePreferencesStore } from '@/store/preferences-store';
 
 const mockUpdate = { mutate: jest.fn(), isPending: false };
 const mockSnackbar = jest.fn();
@@ -26,9 +27,27 @@ beforeEach(() => {
   mockUpdate.mutate.mockReset();
   mockSnackbar.mockReset();
   mockPerfil = { data: { avatar_url: null } };
+  usePreferencesStore.setState({ boutiqueScheme: null });
 });
 
 describe('Personalizar a Nobi', () => {
+  it('la boutique sigue el tema de la app hasta que se elige claro u oscuro, y se recuerda (RF-A15)', async () => {
+    const appearance = usePreferencesStore.getState().appearance;
+    await render(<Pantalla />);
+    const claro = screen.getByRole('radio', { name: h.sceneA11y(h.sceneLight) });
+    const oscuro = screen.getByRole('radio', { name: h.sceneA11y(h.sceneDark) });
+    // Sin elegir, una de las dos está marcada: la del tema de la app.
+    expect([claro, oscuro].filter((b) => b.props.accessibilityState.selected)).toHaveLength(1);
+    await fireEvent.press(claro);
+    expect(usePreferencesStore.getState().boutiqueScheme).toBe('light');
+    expect(screen.getByRole('radio', { name: h.sceneA11y(h.sceneLight) }).props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByRole('radio', { name: h.sceneA11y(h.sceneDark) }));
+    expect(usePreferencesStore.getState().boutiqueScheme).toBe('dark');
+    expect(screen.getByRole('radio', { name: h.sceneA11y(h.sceneDark) }).props.accessibilityState.selected).toBe(true);
+    // El tema del resto de la app no cambia.
+    expect(usePreferencesStore.getState().appearance).toBe(appearance);
+  });
+
   it('muestra el título, las partes y las opciones por nombre', async () => {
     await render(<Pantalla />);
     expect(screen.getByText(h.title)).toBeTruthy();

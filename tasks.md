@@ -1428,6 +1428,8 @@ Decisiones B1–B9 aprobadas el 12 oct 2026 (T274); ver la tabla de la spec 13 �
   21 dic 2026) Dep: T410
 
 ### Disfraces de Nobi (spec 03 RF-A12, propuesta del 22 oct 2026; falta aprobarla)
+- [x] T411a La boutique de Nobi de día o de noche: selector Claro / Oscuro junto a "Volver" que se recuerda en el
+  dispositivo; sin elegir, sigue el tema de la app. (spec 03 RF-A15) Dep: T411
 - [x] T361 Nobi por capas: lo cubre T410 (plantilla SVG con capas y fondo del esquema pintado aparte). (RF-A11, RF-A12)
 - [ ] T362 Disfraces: capas delante/detrás incluidas, `profiles.avatar_costume` con RLS (migración), Supabase y
   demo, fila de disfraces en Perfil con vista en vivo, y el avatar disfrazado en contactos, compartidos y club.

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { ArrowLeft, Check, Dice5, Eye, Image as ImageIcon, RotateCcw } from 'lucide-react-native';
+import { ArrowLeft, Check, Dice5, Eye, Image as ImageIcon, Moon, RotateCcw, Sun } from 'lucide-react-native';
 import { useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,11 +10,12 @@ import { AppText, NobiCapas, type ParteNobi } from '@/components/ui';
 import { COLORES_BOUTIQUE, type ColoresBoutique } from '@/constants/nobi-boutique';
 import { PALETAS_NOBI, nobiCapasDesde, nobiCapasUrl, nobiInicial, type NobiArmado, type PaletaNobi } from '@/constants/nobi-paletas';
 import { ENCUADRE_BOCA, ENCUADRE_OJO } from '@/constants/nobi-plantilla';
-import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
+import { type ColorScheme, IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
 import { useMyProfile, useUpdateMyProfile } from '@/hooks/use-profile';
 import { useResolvedScheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
 import { useSnackbar } from '@/providers';
+import { usePreferencesStore } from '@/store/preferences-store';
 
 type Seccion = ParteNobi | 'sombreros' | 'fondo';
 const SECCIONES: readonly Seccion[] = ['cuerpo', 'ojos', 'boca', 'sombreros', 'fondo'];
@@ -82,7 +83,11 @@ export default function NobiHubScreen() {
   const tx = useT();
   const h = tx.profile.nobiHub;
   const router = useRouter();
-  const scheme = useResolvedScheme();
+  // De día o de noche (RF-A15): la primera vez sigue el tema de la app; lo que se elija aquí se queda en el dispositivo.
+  const temaDeLaApp = useResolvedScheme();
+  const elegidoBoutique = usePreferencesStore((s) => s.boutiqueScheme);
+  const setBoutiqueScheme = usePreferencesStore((s) => s.setBoutiqueScheme);
+  const scheme: ColorScheme = elegidoBoutique ?? temaDeLaApp;
   const c = COLORES_BOUTIQUE[scheme];
   // Se mide la pantalla real (onLayout): en el navegador de una tablet la ventana puede reportar menos alto que la
   // página, y la escena dejaba una franja vacía abajo.
@@ -203,6 +208,34 @@ export default function NobiHubScreen() {
             style={({ pressed }) => [styles.redondo, vidrio, { opacity: pressed ? 0.85 : 1 }]}>
             <ArrowLeft size={IconSize.action} strokeWidth={IconStroke} color={c.tinta} />
           </Pressable>
+          <View style={[styles.tema, vidrio]} accessibilityRole="radiogroup" accessibilityLabel={h.scene}>
+            {(['light', 'dark'] as const).map((valor) => {
+              const activo = scheme === valor;
+              const Icono = valor === 'light' ? Sun : Moon;
+              const nombre = valor === 'light' ? h.sceneLight : h.sceneDark;
+              return (
+                <Pressable
+                  key={valor}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: activo, checked: activo }}
+                  accessibilityLabel={h.sceneA11y(nombre)}
+                  onPress={() => setBoutiqueScheme(valor)}
+                  style={({ pressed }) => [
+                    styles.temaOpcion,
+                    telefono ? styles.temaSoloIcono : null,
+                    activo ? { backgroundColor: c.seleccion } : null,
+                    { opacity: pressed ? 0.85 : 1 },
+                  ]}>
+                  <Icono size={IconSize.inline} strokeWidth={IconStroke} color={activo ? c.sobreSeleccion : c.tinta} />
+                  {telefono ? null : (
+                    <AppText variant="label" style={{ color: activo ? c.sobreSeleccion : c.tinta }}>
+                      {nombre}
+                    </AppText>
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
           <View style={styles.flex} />
           <Pressable
             accessibilityRole="button"
@@ -281,6 +314,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   cabeza: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   redondo: { width: 48, height: 48, borderRadius: Radius.full, borderCurve: 'continuous', borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  tema: { height: 48, flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, padding: Spacing.xs, borderRadius: Radius.full, borderCurve: 'continuous', borderWidth: 1 },
+  temaOpcion: {
+    height: 38, minWidth: 44, paddingHorizontal: Spacing.md, borderRadius: Radius.full, borderCurve: 'continuous',
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.xs,
+  },
+  temaSoloIcono: { paddingHorizontal: Spacing.sm },
   pastilla: {
     height: 48, paddingHorizontal: Spacing.lg, borderRadius: Radius.full, borderCurve: 'continuous', borderWidth: 1,
     flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,

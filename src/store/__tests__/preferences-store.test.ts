@@ -401,3 +401,21 @@ describe('colores recientes del lienzo creativo (13h, RF-CC12; T342)', () => {
     expect(new Set(recientes).size).toBe(recientes.length);
   });
 });
+
+describe('la boutique de Nobi de día o de noche (spec 03, RF-A15)', () => {
+  it('sin elegir sigue el tema de la app; lo elegido se recuerda y lo inválido se ignora', async () => {
+    const { store: { usePreferencesStore } } = fresh();
+    expect(usePreferencesStore.getState().boutiqueScheme).toBeNull();
+    usePreferencesStore.getState().setBoutiqueScheme('light');
+
+    const otra = fresh();
+    await otra.store.usePreferencesStore.getState().hydrate();
+    expect(otra.store.usePreferencesStore.getState().boutiqueScheme).toBe('light');
+
+    const guardado = JSON.parse(mockAlmacen.get('kavi.preferences') as string) as Record<string, unknown>;
+    mockAlmacen.set('kavi.preferences', JSON.stringify({ ...guardado, boutiqueScheme: 'lila' }));
+    const tercera = fresh();
+    await tercera.store.usePreferencesStore.getState().hydrate();
+    expect(tercera.store.usePreferencesStore.getState().boutiqueScheme).toBeNull();
+  });
+});

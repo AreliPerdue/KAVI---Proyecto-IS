@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { type Accesos, accesosValidos, DEFAULT_ACCESOS } from '@/constants/modules';
+import type { ColorScheme } from '@/constants/theme';
 import { type Language, type LanguagePreference, resolveLanguage, setLanguage } from '@/i18n/language';
 import { type CalendarView, setTimeFormat, type TimeFormat } from '@/lib/dates';
 import { conReciente, type PiezaDeAgregar, piezaValida, recientesValidas } from '@/lib/library/canvas-add';
@@ -77,6 +78,7 @@ type Prefs = {
   readerControlsPinned: boolean;
   recentColors: string[];
   recentCanvasPieces: PiezaDeAgregar[];
+  boutiqueScheme: ColorScheme | null;
 };
 
 type PreferencesState = {
@@ -159,6 +161,12 @@ type PreferencesState = {
   /** Lectura inmersiva (13b, RF-BR7c; T403): los controles del lector fijos a la vista. Por omisión, sueltos. */
   readerControlsPinned: boolean;
   setReaderControlsPinned: (fijos: boolean) => void;
+  /**
+   * La boutique de "Personalizar a Nobi" de día o de noche (spec 03, RF-A15). `null` = sigue el tema de la app;
+   * al elegir, se queda así en este dispositivo sin cambiar el tema del resto de la app.
+   */
+  boutiqueScheme: ColorScheme | null;
+  setBoutiqueScheme: (esquema: ColorScheme | null) => void;
   hydrated: boolean;
   setTimeFormat: (formato: TimeFormat) => void;
   setLanguage: (idioma: LanguagePreference) => void;
@@ -237,6 +245,7 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
   readingLanguages: [],
   readerPen: LAPIZ_POR_OMISION,
   readerControlsPinned: false,
+  boutiqueScheme: null,
   hydrated: false,
 
   setTimeFormat: (formato) => {
@@ -418,6 +427,12 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
     persistir({ ...get(), readerControlsPinned: fijos });
   },
 
+  setBoutiqueScheme: (esquema) => {
+    elegidoEnEstaSesion.add('boutiqueScheme');
+    set({ boutiqueScheme: esquema });
+    persistir({ ...get(), boutiqueScheme: esquema });
+  },
+
   setReaderPen: (lapiz) => {
     elegidoEnEstaSesion.add('readerPen');
     const limpio = lapizValido(lapiz);
@@ -488,6 +503,7 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
       readerControlsPinned: guardado('readerControlsPinned', prefs?.readerControlsPinned === true),
       recentColors: guardado('recentColors', coloresValidos(prefs?.recentColors)),
       recentCanvasPieces: guardado('recentCanvasPieces', recientesValidas(prefs?.recentCanvasPieces)),
+      boutiqueScheme: guardado('boutiqueScheme', prefs?.boutiqueScheme === 'light' || prefs?.boutiqueScheme === 'dark' ? prefs.boutiqueScheme : null),
       hydrated: true,
     });
     // Lo elegido antes de hidratar se guardo con el resto de valores por omision;
@@ -498,7 +514,7 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
 
 /** Se guarda el conjunto entero: son dos claves y así no pueden desincronizarse. */
 function persistir(
-  estado: Pick<PreferencesState, 'timeFormat' | 'timeFormatChosen' | 'language' | 'lastWorkoutTitle' | 'showWorkouts' | 'showBirthdays' | 'holidaysMx' | 'holidaysUs' | 'visto' | 'appearance' | 'colorblind' | 'selfColor' | 'pinnedViews' | 'accesos' | 'overlayRecientes' | 'libraryView' | 'libraryOrder' | 'librarySeriesView' | 'librarySpineHeights' | 'readingModes' | 'readerTheme' | 'readerText' | 'readerLight' | 'pdfViews' | 'readingLanguages' | 'readerPen' | 'readerControlsPinned' | 'recentColors' | 'recentCanvasPieces'>,
+  estado: Pick<PreferencesState, 'timeFormat' | 'timeFormatChosen' | 'language' | 'lastWorkoutTitle' | 'showWorkouts' | 'showBirthdays' | 'holidaysMx' | 'holidaysUs' | 'visto' | 'appearance' | 'colorblind' | 'selfColor' | 'pinnedViews' | 'accesos' | 'overlayRecientes' | 'libraryView' | 'libraryOrder' | 'librarySeriesView' | 'librarySpineHeights' | 'readingModes' | 'readerTheme' | 'readerText' | 'readerLight' | 'pdfViews' | 'readingLanguages' | 'readerPen' | 'readerControlsPinned' | 'recentColors' | 'recentCanvasPieces' | 'boutiqueScheme'>,
 ): void {
   void setJson(PREFS_KEY, {
     timeFormat: estado.timeFormat,
@@ -530,6 +546,7 @@ function persistir(
     readerControlsPinned: estado.readerControlsPinned,
     recentColors: estado.recentColors,
     recentCanvasPieces: estado.recentCanvasPieces,
+    boutiqueScheme: estado.boutiqueScheme,
   } satisfies Prefs);
 }
 

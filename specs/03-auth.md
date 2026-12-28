@@ -139,8 +139,10 @@ Otros proveedores sociales (Apple, Facebook…), verificación en dos pasos.
 - RF-A15. **Personalizar a Nobi** (pedido de Areli del 21 dic 2026; T410). Se entra desde Perfil → Tu Nobi.
   Es una boutique: el Nobi flota sobre un pedestal iluminado, con techo y piso de "gelatinas" (las cuatro capas
   del cuerpo del Nobi en grande, flotando despacio), columnas y nichos en arco con bolsas en sus repisas. De día
-  es blanca con luces durazno; de noche, gris oscuro casi negro con luces cálidas; nunca lila. Sigue el esquema
-  de la app. El color del Nobi se refleja en el pedestal; el Nobi no lleva brillo, para que se distingan sus
+  es blanca con luces durazno; de noche, gris oscuro casi negro con luces cálidas; nunca lila. La primera vez
+  sigue el esquema de la app; arriba, junto a "Volver", un selector **Claro / Oscuro** (sol y luna; en teléfono
+  solo los íconos) cambia la boutique, y lo elegido se recuerda en ese dispositivo sin tocar el tema del resto de
+  la app (pedido de Areli del 28 dic 2026, T411a). El color del Nobi se refleja en el pedestal; el Nobi no lleva brillo, para que se distingan sus
   capas. Con "reducir movimiento" todo se queda quieto.
   - Un panel con **Cuerpo, Ojos y Boca**: muestras redondas (la silueta, un ojo, la sonrisa) con su **nombre**;
     nunca se ve un hex. Elegir un cuerpo pone también sus ojos y su boca; después se mezclan por separado.
