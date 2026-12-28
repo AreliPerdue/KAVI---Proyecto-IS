@@ -24,4 +24,10 @@
 /docs/
 /reports/
 /specs/
-/supabase/
+
+# De Supabase solo sube `functions/_shared/`: la app importa de ahí el núcleo de la racha y las reglas de
+# los avisos (T423), que comparte con las Edge Functions. Sin esa carpeta el build no encuentra los módulos.
+/supabase/*
+!/supabase/functions/
+/supabase/functions/*
+!/supabase/functions/_shared/
