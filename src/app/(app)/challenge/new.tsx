@@ -149,7 +149,14 @@ export default function NewChallengeScreen() {
           <AppText variant="label" color="textSecondary" accessibilityRole="header" style={styles.grupo}>
             {tx.together.groups.games}
           </AppText>
-          {(['meter', 'mission', 'bingo'] as const).map((g) => (
+          {/* El Medidor es la vista del modo Juntos (RF-TG20): elegirlo pone una sola meta para los dos. */}
+          <Opcion
+            titulo={tx.together.games.meter.name}
+            detalle={tx.together.games.meter.hint}
+            elegida={mode === 'together'}
+            onPress={() => setMode(mode === 'together' ? 'personal' : 'together')}
+          />
+          {(['mission', 'bingo'] as const).map((g) => (
             <Opcion key={g} titulo={tx.together.games[g].name} detalle={`${tx.together.soon} · ${tx.together.games[g].hint}`} elegida={false} deshabilitada />
           ))}
         </View>

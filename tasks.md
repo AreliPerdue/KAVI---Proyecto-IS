@@ -1775,7 +1775,7 @@ diario visual, el álbum de stickers, los demás juegos y los grupos van en spec
   "Me moví" a mano, corregir hasta el día siguiente, y el pal ve solo el resumen. (RF-TG9 – RF-TG13) Dep: T415
 
 ### T2 · Juegos
-- [ ] T417 Medidor compartido (modo Juntos) con el aporte de cada quien en su color, y VS con el aviso de cómo se
+- [x] T417 Medidor compartido (modo Juntos) con el aporte de cada quien en su color, y VS con el aviso de cómo se
   compara. (RF-TG6, RF-TG20) Dep: T416
 - [ ] T418 Lista de actividades seguras (`constants/together-activities.ts`, es/en) y Misión del día, con un
   cambio al día. (RF-TG21, RF-TG22) Dep: T416

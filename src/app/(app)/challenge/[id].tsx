@@ -7,6 +7,7 @@ import { ModalHeader } from '@/components/modal-header';
 import { FilaDeAvance, metaEnTexto, nombreEnReto } from '@/components/together/challenge-parts';
 import { CheckinLog } from '@/components/together/checkin-log';
 import { MoveSheet } from '@/components/together/move-sheet';
+import { SharedMeter, VsBoard } from '@/components/together/shared-meter';
 import { ActionRow, AppText, Button, EmptyState, ErrorState, LoadingState, Screen } from '@/components/ui';
 import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
 import { usePeopleColors } from '@/hooks/use-connections';
@@ -15,7 +16,7 @@ import { useChallengeCheckins, useChallenges, usePeopleInChallenges, useTogether
 import { useLanguage, useT } from '@/i18n';
 import { formatShortDate, fromDayKey, toDayKey } from '@/lib/dates';
 import { retosDondeCuenta } from '@/lib/together/checkins';
-import { avanceDe, quienesJuegan, rachaJuntos } from '@/lib/together/progress';
+import { avanceDe, marcadorVs, medidor, quienesJuegan, rachaJuntos } from '@/lib/together/progress';
 import { useAuth, useConfirm } from '@/providers';
 import type { ChallengeCheckin } from '@/types/domain';
 
@@ -72,6 +73,8 @@ export default function ChallengeScreen() {
   const juegan = quienesJuegan(reto);
   const lista = checkins.data ?? [];
   const racha = juegan.length === 2 ? rachaJuntos(reto, lista, hoy) : null;
+  const lleno = juegan.length > 0 ? medidor(reto, lista, hoy) : null;
+  const vs = juegan.length === 2 ? marcadorVs(reto, lista, hoy) : null;
   const nombre = (uid: string) => nombreEnReto(tx, persona(uid), uid === yo);
   const color = (uid: string) => colores.get(uid) ?? theme.neutralActivity;
   const ocupado = Object.values(m).some((x) => x.isPending);
@@ -156,6 +159,28 @@ export default function ChallengeScreen() {
                 />
               );
             })}
+          </View>
+        </View>
+      ) : null}
+
+      {lleno ? (
+        <View style={styles.seccion}>
+          <AppText variant="label" color="textSecondary" accessibilityRole="header">
+            {tx.together.meter.title} · {reto.cadence === 'week' ? tx.together.card.thisWeek : tx.together.card.total}
+          </AppText>
+          <View style={[styles.caja, { borderColor: theme.border, backgroundColor: theme.surface }]}>
+            <SharedMeter medidor={lleno} unit={reto.unit} nombre={nombre} colorDe={color} />
+          </View>
+        </View>
+      ) : null}
+
+      {vs ? (
+        <View style={styles.seccion}>
+          <AppText variant="label" color="textSecondary" accessibilityRole="header">
+            {tx.together.board.title}
+          </AppText>
+          <View style={[styles.caja, { borderColor: theme.border, backgroundColor: theme.surface }]}>
+            <VsBoard marcador={vs} yo={yo} nombre={nombre} colorDe={color} />
           </View>
         </View>
       ) : null}

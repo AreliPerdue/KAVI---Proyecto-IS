@@ -122,6 +122,20 @@ export const together = {
       custom: 'Nuestro reto',
     },
   },
+  meter: {
+    title: 'Medidor compartido',
+    filled: (hecho: string, meta: string) => `${hecho} de ${meta}`,
+    percent: (n: number) => `${n} %`,
+    a11y: (hecho: string, meta: string, pct: number, aportes: string) => `Medidor compartido: ${hecho} de ${meta}, ${pct} %. ${aportes}`,
+    full: '¡Lo llenaron!',
+  },
+  board: {
+    title: 'VS amistoso',
+    youLead: 'Vas arriba',
+    leads: (nombre: string) => `Va arriba ${nombre}`,
+    tie: 'Van parejo',
+    score: (nombre: string, pct: number) => `${nombre}: ${pct} % de su meta`,
+  },
   card: {
     invitedBy: (nombre: string) => `${nombre} te invitó`,
     waiting: (nombre: string) => `Esperando a ${nombre}`,

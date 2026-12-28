@@ -2,13 +2,14 @@ import { ChevronRight, Flame } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { FilaDeAvance, metaEnTexto, nombreEnReto } from '@/components/together/challenge-parts';
+import { SharedMeter } from '@/components/together/shared-meter';
 import { AppText } from '@/components/ui';
 import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Persona } from '@/hooks/use-together';
 import { useLanguage, useT } from '@/i18n';
 import { formatShortDate } from '@/lib/dates';
-import { avanceDe, quienesJuegan, rachaJuntos } from '@/lib/together/progress';
+import { avanceDe, marcadorVs, medidor, quienesJuegan, rachaJuntos } from '@/lib/together/progress';
 import type { ChallengeCheckin, ChallengeWithPeople } from '@/types/domain';
 
 /**
@@ -42,6 +43,10 @@ export function ChallengeCard({
   const creador = nombreEnReto(tx, persona(reto.created_by), reto.created_by === yo);
   const juegan = quienesJuegan(reto);
   const racha = reto.status === 'active' && juegan.length === 2 ? rachaJuntos(reto, checkins, hoy) : null;
+  const enJuego = juegan.length > 0 && reto.status === 'active';
+  const lleno = enJuego ? medidor(reto, checkins, hoy) : null;
+  const vs = enJuego && juegan.length === 2 ? marcadorVs(reto, checkins, hoy) : null;
+  const nombreDe = (id: string) => nombreEnReto(tx, persona(id), id === yo);
 
   let aviso: string | null = null;
   if (reto.status === 'ended') aviso = c.endedOn(formatShortDate(new Date(reto.ended_at ?? reto.created_at), lang));
@@ -79,7 +84,7 @@ export function ChallengeCard({
           {aviso}
         </AppText>
       ) : null}
-      {reto.mode === 'personal' && juegan.length > 0 && reto.status === 'active' ? (
+      {reto.mode === 'personal' && enJuego ? (
         <View style={styles.avances}>
           <AppText variant="caption" color="textTertiary">
             {reto.cadence === 'week' ? c.thisWeek : c.total}
@@ -100,6 +105,19 @@ export function ChallengeCard({
             );
           })}
         </View>
+      ) : null}
+      {lleno ? (
+        <View style={styles.avances}>
+          <AppText variant="caption" color="textTertiary">
+            {reto.cadence === 'week' ? c.thisWeek : c.total}
+          </AppText>
+          <SharedMeter medidor={lleno} unit={reto.unit} nombre={nombreDe} colorDe={colorDe} compacto />
+        </View>
+      ) : null}
+      {vs ? (
+        <AppText variant="caption" color="textSecondary" tabular>
+          {tx.together.vs}: {vs.map((m) => `${nombreDe(m.user_id)} ${tx.together.meter.percent(Math.round(m.puntos * 100))}`).join(' · ')}
+        </AppText>
       ) : null}
       {racha && racha.actual > 0 ? (
         <View style={styles.racha}>

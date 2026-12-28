@@ -132,6 +132,21 @@ describe('Nuevo reto (RF-TG4)', () => {
     expect(input.ends_on).not.toBeNull();
   });
 
+  it('elegir el Medidor compartido pone una sola meta para los dos (RF-TG20)', async () => {
+    await render(<Nuevo />);
+    await fireEvent.press(screen.getByRole('radio', { name: new RegExp(es.together.games.meter.name) }));
+    expect(screen.getByRole('radio', { name: new RegExp(es.together.games.meter.name) }).props.accessibilityState).toEqual(
+      expect.objectContaining({ checked: true }),
+    );
+    await fireEvent.press(screen.getByText(w.next));
+    await fireEvent.press(screen.getByRole('radio', { name: /Ana Torres/ }));
+    await fireEvent.press(screen.getByText(w.next));
+    expect(screen.getByText(w.sharedGoal)).toBeTruthy();
+    await fireEvent.press(screen.getByText(w.next));
+    await fireEvent.press(screen.getByText(w.send));
+    expect(mockCreate.mutate.mock.calls[0][0]).toEqual(expect.objectContaining({ mode: 'together', shared_target: 6, game: 'none' }));
+  });
+
   it('sin contactos invita a agregar uno', async () => {
     mockContactos = { data: [], isPending: false };
     await render(<Nuevo />);
@@ -200,6 +215,25 @@ const chk = (extra: Partial<ChallengeCheckin>): ChallengeCheckin => ({
 });
 const mv = es.together.move;
 const lg = es.together.log;
+
+describe('Medidor y VS en el detalle (RF-TG6, RF-TG20)', () => {
+  it('Juntos muestra el Medidor con lo de cada quien', async () => {
+    mockRetos = { data: [reto({ mode: 'together', shared_target: 6, unit: 'days' })], isPending: false, isError: false };
+    mockCheckins = [chk({ id: 'a' }), chk({ id: 'b', user_id: ANA, activity_type: 'walk', source: 'manual', source_id: 'm2' })];
+    await render(<Detalle />);
+    expect(screen.getByText(new RegExp(es.together.meter.title))).toBeTruthy();
+    expect(screen.getByText(es.together.meter.filled('2 días', '6 días'))).toBeTruthy();
+    expect(screen.getByText('Ana Torres · 1 día')).toBeTruthy();
+  });
+
+  it('con VS muestra quién va arriba por porcentaje de su meta', async () => {
+    mockRetos = { data: [reto({ vs: true, cadence: 'total' })], isPending: false, isError: false };
+    mockCheckins = [chk({ id: 'b', user_id: ANA, source: 'manual', source_id: 'm2' })];
+    await render(<Detalle />);
+    expect(screen.getByText(es.together.board.title)).toBeTruthy();
+    expect(screen.getByText(es.together.board.leads('Ana Torres'))).toBeTruthy();
+  });
+});
 
 describe('Me moví y registros (RF-TG9 – RF-TG13)', () => {
   it('el pal ve solo el resumen, y lo hecho a mano se marca como tal', async () => {

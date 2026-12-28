@@ -123,6 +123,20 @@ export const together: Dictionary['together'] = {
       custom: 'Our challenge',
     },
   },
+  meter: {
+    title: 'Shared meter',
+    filled: (done: string, goal: string) => `${done} of ${goal}`,
+    percent: (n: number) => `${n}%`,
+    a11y: (done: string, goal: string, pct: number, parts: string) => `Shared meter: ${done} of ${goal}, ${pct}%. ${parts}`,
+    full: 'You filled it!',
+  },
+  board: {
+    title: 'Friendly VS',
+    youLead: "You're ahead",
+    leads: (name: string) => `${name} is ahead`,
+    tie: "You're even",
+    score: (name: string, pct: number) => `${name}: ${pct}% of their goal`,
+  },
   card: {
     invitedBy: (nombre: string) => `${nombre} invited you`,
     waiting: (nombre: string) => `Waiting for ${nombre}`,
