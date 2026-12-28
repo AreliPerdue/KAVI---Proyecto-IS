@@ -47,20 +47,37 @@ presenta como medición si es un cálculo (RF-F65).
   app escriba Pasos y ponerla primero en la prioridad de Health Connect) y el botón **"Abrir Health Connect"**. Si
   los pasos sí llegan, queda al final una fila "¿No ves tus pasos?" que se despliega con los mismos pasos. Aclara
   que no importa si esa app usa otro correo que KAVI: todo pasa dentro del teléfono.
+- **RF-H10. Tus totales en la web (decisión S8).** Con Health Connect conectado, el teléfono guarda en tu cuenta el
+  **total de cada día** de pasos, distancia y calorías activas (solo esos tres números por día, de los últimos 7
+  días, y solo de lo que diste permiso). Lo hace solo: al abrir KAVI, al volver a la app y al ver Actividad. En la
+  web (y en cualquier otro dispositivo sin Health Connect) Actividad muestra esos totales: los de hoy, los 7 días
+  en barras y "Desde tu teléfono · actualizado …". Si nunca se ha conectado un teléfono, queda el estado de hoy
+  ("Tu actividad vive en tu teléfono"). Nadie más los ve: la RLS es solo del dueño.
+- **RF-H11. Cuenta en tus retos (decisión S8, spec 14 P-3).** Con Health Connect conectado, lo que miden tus otras
+  apps cuenta solo en tus retos de Together: los entrenos de otras apps como check-in (tipo y minutos, RF-TG9a) y
+  los pasos o la distancia del día en los retos de pasos o distancia (spec 14 T430). Tu pal ve ese resumen, nunca
+  el detalle (título, calorías, app de origen).
 
-## 3. Privacidad y almacenamiento (decisión S4: solo en el dispositivo)
+## 3. Privacidad y almacenamiento (decisiones S4 y S8)
 
-- **Nada de la plataforma de salud se guarda en Supabase.** KAVI lee al abrir Actividad y conserva solo la
-  caché de la sesión de la app; "Desconectar" la borra (RF-H8). "Al abrir" incluye **volver a KAVI** desde otra
+- **Decisión S8 (aprobada por Areli el 28 dic 2026; sustituye a la S4 para lo que sigue).** El permiso que se da al
+  conectar Health Connect **incluye** guardar en tu cuenta los totales diarios (RF-H10) y que tu actividad cuente en
+  tus retos de Together (RF-H11), porque Together es parte de Fitness. La tarjeta "Conecta tu actividad" lo dice
+  antes del botón, con palabras claras: qué se guarda (los totales del día), quién lo ve (tú en la web; tu pal, el
+  resumen en sus retos contigo) y que se puede desconectar cuando quieras. No hay una segunda pregunta.
+- **Lo demás no sale del teléfono:** las sesiones de otras apps con su título, calorías y app de origen, y todo
+  lo que no sea uno de los tres totales del día, se quedan en la caché de la sesión de la app.
+- **Desconectar (RF-H8)** deja de subir, borra de tu cuenta los totales guardados y la caché del teléfono. Los
+  check-ins que ya contaron en un reto se quedan, igual que un entreno de KAVI (RF-TG8: terminar o salir nunca
+  borra registros).
+- **Cuándo se lee.** KAVI lee al abrir Actividad y conserva la caché de la sesión de la app. "Al abrir" incluye **volver a KAVI** desde otra
   app (Android la deja viva en segundo plano) y el **cambio de día**; con Actividad a la vista relee cada 5 minutos,
   porque Samsung Health y otras apps escriben en Health Connect por tandas (arreglo del 28 dic 2026).
 - En México los datos de salud son datos personales sensibles: antes de pedir los permisos en producción
   debe estar publicado el **aviso de privacidad** de KAVI (decisión S7), enlazado desde Perfil.
-- Pasar a guardar resúmenes diarios en el servidor (opción B de la propuesta) requiere otra decisión, con
-  su propio consentimiento expreso.
-- **Excepción acotada (27 dic 2026, spec 14 decisión P-1):** quien entra a un reto de pasos con un pal acepta,
-  con una pregunta aparte, que se suba **solo el total de pasos del día** mientras dure ese reto. Nada más de la
-  plataforma de salud sale del teléfono.
+- Guardar algo más que los tres totales del día (por ejemplo, el detalle de las sesiones o el ritmo cardiaco)
+  requiere otra decisión, con su propio consentimiento.
+- La excepción acotada de la spec 14 P-1 (27 dic 2026) queda dentro de S8: ya no hay una pregunta por reto (P-3).
 
 ## 4. Lo técnico
 

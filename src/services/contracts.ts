@@ -505,6 +505,26 @@ export interface ColorVisionApi {
   save(userId: string, settings: Record<string, unknown>): Promise<void>;
 }
 
+/** Un día de totales de Health Connect guardado en la cuenta (spec 11, RF-H10; T430a). */
+export type SavedDailyTotals = {
+  date: string;
+  steps: number | null;
+  distanceM: number | null;
+  activeKcal: number | null;
+  source: 'health_connect' | 'healthkit';
+  updatedAt: string;
+};
+
+/** Totales diarios de la actividad del teléfono en la cuenta, para verlos en la web (spec 11, RF-H10, S8). */
+export interface HealthDailyApi {
+  /** Los días guardados entre `fromDay` y `toDay` (`yyyy-MM-dd`, ambos incluidos), del más viejo al más nuevo. */
+  list(userId: string, fromDay: string, toDay: string): Promise<SavedDailyTotals[]>;
+  /** Guarda o reemplaza esos días. */
+  save(userId: string, days: readonly Omit<SavedDailyTotals, 'updatedAt'>[]): Promise<void>;
+  /** "Desconectar" (RF-H8): borra todo lo guardado. */
+  clear(userId: string): Promise<void>;
+}
+
 export interface ConsentApi {
   /** Lo que la cuenta ya declaró y aceptó, y la última solicitud a su madre, padre o tutor. */
   getStatus(): Promise<ConsentStatus>;

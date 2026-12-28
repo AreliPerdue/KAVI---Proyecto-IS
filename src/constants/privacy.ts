@@ -7,8 +7,8 @@
  *
  * En los párrafos, `**así**` va en negritas.
  */
-export const PRIVACY_VERSION = 'v1-2026-10-05';
-export const PRIVACY_UPDATED = '5 de octubre de 2026';
+export const PRIVACY_VERSION = 'v2-2026-12-28';
+export const PRIVACY_UPDATED = '28 de diciembre de 2026';
 export const PRIVACY_CONTACT = 'perdue.areli28@gmail.com';
 export const SITE_URL = 'https://kavi-proyecto-is.vercel.app';
 
@@ -35,7 +35,8 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
       '**Para tu calendario y tus listas:** las actividades que agendas (título, fecha, hora, tema, descripción), tus temas, recordatorios, listas, pendientes y notas.',
       '**Para compartir:** tus contactos dentro de KAVI, con quién compartes tu calendario, actividades o listas, las invitaciones que envías y recibes, y los colores que asignas a cada contacto.',
       '**Para tus entrenamientos (datos de bienestar):** sesiones, ejercicios, series, pesos y repeticiones, y lo que decidas anotar: peso corporal, nivel de energía, notas y etiquetas (por ejemplo "Dolor"), y tu racha de entrenamiento con sus notas.',
-      '**Actividad del teléfono, solo si la conectas:** pasos, distancia, calorías activas y entrenamientos de otras apps, que tu teléfono o reloj ya miden. **Estos datos no salen de tu dispositivo:** KAVI los lee ahí para mostrártelos y no los recibe en sus servidores.',
+      '**Para tus retos de Together:** con quién haces cada reto, sus metas y fechas, tus registros en el reto (día, tipo de actividad, minutos, repeticiones o pasos y la nota que escribas), las reacciones y los ánimos que envías y recibes, tus avisos y sus ajustes, y un identificador de tu teléfono para enviarte notificaciones.',
+      '**Actividad del teléfono, solo si la conectas:** pasos, distancia, calorías activas y entrenamientos de otras apps, que tu teléfono o reloj ya miden. Al conectarla aceptas que KAVI guarde en tu cuenta **solo el total de cada día** de pasos, distancia y calorías activas, para que lo veas en la web y en tus otros dispositivos, y que tu actividad **cuente en tus retos de Together**. El detalle (por ejemplo, el título de una sesión, sus calorías o la app que la registró) no sale de tu dispositivo.',
       '**Datos técnicos:** tus ajustes de la app (por ejemplo, la unidad de peso o el formato de hora) se guardan en tu propio dispositivo. Nuestros proveedores pueden registrar datos técnicos de las conexiones, como la dirección IP y la fecha, por seguridad y para que el servicio funcione.',
       '**Lo que no hacemos:** no usamos tus datos para publicidad, no vendemos datos, no usamos herramientas de analítica ni de rastreo de terceros, y no te enviamos mercadotecnia.',
     ],
@@ -43,7 +44,7 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
   {
     title: 'Datos personales sensibles',
     blocks: [
-      'Algunos datos de entrenamiento, como el peso corporal o una nota de dolor, y la actividad del teléfono pueden revelar información sobre tu salud. La ley los considera **datos personales sensibles**. Solo los tratamos para mostrártelos y hacer los cálculos que ves en la app, y **solo con tu consentimiento expreso**: te lo pedimos la primera vez que entras a KAVI, en la pantalla "Antes de empezar", y para la actividad del teléfono, otra vez al conectarla.',
+      'Algunos datos de entrenamiento, como el peso corporal o una nota de dolor, y la actividad del teléfono pueden revelar información sobre tu salud. La ley los considera **datos personales sensibles**. Solo los tratamos para mostrártelos y hacer los cálculos que ves en la app, y **solo con tu consentimiento expreso**: te lo pedimos la primera vez que entras a KAVI, en la pantalla "Antes de empezar", y para la actividad del teléfono, otra vez al conectarla, donde te decimos qué se guarda y quién lo ve.',
     ],
   },
   {
@@ -58,6 +59,8 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
           'Compartir con las personas que tú eliges lo que tú decides compartir.',
           'Programar tus recordatorios.',
           'Calcular lo que ves en la app: volumen, récords, peso máximo estimado, racha y logros.',
+          'Llevar tus retos de Together: contar tu actividad en ellos, mostrarle a tu pal el resumen y enviarte avisos y notificaciones.',
+          'Mostrarte en la web los totales de actividad de tu teléfono, si la conectaste.',
           'Mantener la seguridad del servicio y atender tus solicitudes.',
         ],
       },
@@ -67,13 +70,14 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
   {
     title: '4. Con quién se comparten',
     blocks: [
-      '**Con las personas que tú eliges.** Si compartes tu calendario, una actividad o una lista, esas personas ven lo que compartes, con el nivel de detalle que elijas. Tus entrenamientos son privados y no se comparten con nadie.',
+      '**Con las personas que tú eliges.** Si compartes tu calendario, una actividad o una lista, esas personas ven lo que compartes, con el nivel de detalle que elijas. Tus entrenamientos son privados. En un reto de Together, tu pal ve solo un resumen de lo que cuenta en ese reto (día, tipo, minutos, repeticiones o pasos y tu nota, si escribes una), nunca tus series, pesos ni notas del entreno, ni el detalle de la actividad de tu teléfono.',
       '**Con proveedores que nos ayudan a operar KAVI**, que solo pueden usar los datos para darnos su servicio:',
       {
         list: [
           '**Supabase:** base de datos y autenticación. Los datos se guardan en servidores en Estados Unidos.',
           '**Vercel:** aloja la versión web de KAVI y envía el correo de aprobación a madres, padres o tutores, en Estados Unidos.',
           '**Google (Gmail):** envía los correos de verificación de tu cuenta y el de aprobación a tu madre, padre o tutor.',
+          '**Expo y Google (Firebase Cloud Messaging):** entregan las notificaciones de Together a tu teléfono Android. Reciben el identificador de tu teléfono y el texto del aviso.',
         ],
       },
       'No transferimos tus datos a otras personas ni empresas fuera de estos casos, salvo cuando una autoridad competente lo requiera conforme a la ley.',
@@ -94,7 +98,7 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
   {
     title: '6. Cuánto tiempo los guardamos',
     blocks: [
-      'Mientras tengas tu cuenta. Si eliminas tu cuenta, tus datos se borran de la base de datos de inmediato, incluidas tu fecha de nacimiento y las solicitudes a tu madre, padre o tutor. Hoy KAVI no tiene copias de seguridad programadas; si algún día se activan, este aviso dirá cuánto tiempo se conservan. La actividad del teléfono nunca se guarda en nuestros servidores.',
+      'Mientras tengas tu cuenta. Si eliminas tu cuenta, tus datos se borran de la base de datos de inmediato, incluidas tu fecha de nacimiento y las solicitudes a tu madre, padre o tutor. Hoy KAVI no tiene copias de seguridad programadas; si algún día se activan, este aviso dirá cuánto tiempo se conservan. Los totales diarios de la actividad del teléfono se guardan mientras la tengas conectada; si la desconectas, se borran de tu cuenta. Lo que ya contó en un reto de Together se queda en ese reto, como cualquier otro registro.',
     ],
   },
   {

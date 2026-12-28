@@ -1827,8 +1827,13 @@ diario visual, el álbum de stickers, los demás juegos y los grupos van en spec
   (RF-G6, RF-G9, G-1) Dep: T428
 
 ### T5 · Después de lo básico
-- [ ] T430 Retos de pasos y distancia con la pregunta aparte ("tu pal verá cuántos pasos diste cada día") y solo
-  el total del día. (spec 14 P-1, spec 11 §3) Dep: T416
+- [x] T430a Tus totales de Health Connect en tu cuenta y en la web: el teléfono guarda el total diario de pasos,
+  distancia y calorías activas (7 días) al abrir, al volver y al ver Actividad; la web los muestra; la tarjeta de
+  conexión dice lo que se guarda; desconectar los borra. (spec 11 RF-H10, S8) Dep: T261c
+- [ ] T430b Entrenos de otras apps cuentan solos en Together como check-in (tipo y minutos), sin contar doble con
+  un entreno de KAVI. (spec 14 RF-TG9a, P-3; spec 11 RF-H11) Dep: T430a, T416
+- [ ] T430 Retos de pasos y distancia: cuenta solo el total del día de Health Connect, sin pregunta aparte.
+  (spec 14 RF-TG7, P-3) Dep: T430b
 
 ## Backlog futuro (NO implementar — P8)
 Módulos de otras dimensiones (nutrición; KAVI Library ya tiene spec: Fase L) · push remoto fuera de Fitness Together · export/import calendarios · offline completo · plantillas de rutina.

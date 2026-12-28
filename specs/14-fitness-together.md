@@ -46,7 +46,8 @@ nada aparece todo junto en la misma pantalla (P2).
   - **Rep bank:** juntar repeticiones de ejercicios elegidos del catálogo (sentadillas, lagartijas…).
   - **Personalizado:** nombre y descripción propios, con cualquiera de las unidades anteriores.
 
-  Los retos de **pasos** y **distancia** llegan después de lo básico (§11, decisión P-1).
+  - **Pasos** y **Distancia** (T430): con Health Connect conectado, cuenta solo el total del día que mide tu teléfono
+    (§11, decisión P-3).
 - **RF-TG8. Salir, pausar, terminar.** Cualquiera de los dos puede pausar su participación (la racha juntos se
   congela, no se pierde) o salirse; el otro recibe un aviso. Quien lo creó puede terminarlo antes. **Terminar o
   salir nunca borra entrenos, registros ni logros**: el reto queda en "Terminados" con su resumen.
@@ -55,6 +56,10 @@ nada aparece todo junto en la misma pantalla (P2).
 
 - **RF-TG9. Se registra una sola vez.** Un entreno de KAVI (spec 07) completado cuenta solo, en todos los retos
   activos donde aplique; nadie tiene que registrarlo dos veces.
+- **RF-TG9a. Entrenos de otras apps (decisión P-3).** Con Health Connect conectado (spec 11, RF-H11), una sesión de
+  ejercicio de otra app (una caminata o yoga de Samsung Health) cuenta sola como check-in, igual que un entreno de
+  KAVI: tipo y minutos, sin título ni calorías. Si se traslapa al menos la mitad con un entreno de KAVI (RF-H6),
+  cuenta solo el de KAVI. Como el de KAVI, solo admite nota; los minutos salen de la otra app.
 - **RF-TG10. "Me moví".** Para lo que no pasó por el Gym Tracker (una caminata, yoga, bailar), un botón en
   Together registra un movimiento a mano: tipo (de una lista corta con iconos), minutos y nota opcional. Es un
   registro válido, pero **nunca se presenta como verificado**.
@@ -265,12 +270,17 @@ Tablas nuevas, todas con RLS en la misma migración (P4) y con su versión en el
 - **Aprobadas por Areli (27 dic 2026):** empezar por lo básico y crecer poco a poco · retos de solo 2, con las
   tablas listas para grupos · primeros juegos: Bingo, Medidor compartido y Misión del día · el catálogo es un
   menú para elegir, no todo a la vez.
-- **P-1 (aprobada por Areli el 27 dic 2026). Pasos y distancia en los retos.** Hoy los pasos se leen del teléfono
+- **P-1 (aprobada por Areli el 27 dic 2026; sustituida por P-3 el 28 dic). Pasos y distancia en los retos.** Hoy los pasos se leen del teléfono
   y, por la decisión S4 de la spec 11, **nunca salen de él** (la app lo promete en pantalla). Un reto de pasos
   necesita que el total del día llegue a tu pal, así que se sube al servidor **solo el número total del día**,
   solo de quien está en un reto de pasos, y solo después de una pregunta clara la primera vez: "Para este reto,
   tu pal verá cuántos pasos diste cada día. ¿Va?". Si dice que no, no entra a ese reto; nada más cambia. Es una
   excepción acotada a S4 que se anota en la spec 11. Los retos de pasos llegan **después** de lo básico.
+- **P-3 (aprobada por Areli el 28 dic 2026; sustituye a P-1). Health Connect cuenta solo en tus retos.** "Si el
+  usuario ya tiene Health Connect, debería contar directamente para sus retos de Together cuando aplique". El permiso
+  se da **una sola vez, al conectar Health Connect**, porque Together es parte de Fitness: la tarjeta de conexión dice
+  que los totales del día y los entrenos de otras apps cuentan en tus retos y que tu pal ve el resumen (spec 11,
+  decisión S8). Ya no hay pregunta por reto.
 - **P-2 (aprobada por Areli el 27 dic 2026). Push y tarea programada dentro de Supabase, no en Vercel.** El plan
   gratis de Vercel solo corre tareas programadas una vez al día (RF-TG29 pide cada hora) y mandar el push desde
   Vercel pedía copiar la llave de servicio a Vercel. En Supabase la Edge Function ya trae su llave y `pg_cron` corre

@@ -15,6 +15,7 @@ import type {
   ClubLiveApi,
   ConnectionsApi,
   ExercisesApi,
+  HealthDailyApi,
   LibraryApi,
   ListsApi,
   ProfilesApi,
@@ -33,6 +34,7 @@ import { demoColorVision } from '@/services/demo/color-vision';
 import { demoConsent } from '@/services/demo/consent';
 import { demoConnections } from '@/services/demo/connections';
 import { demoExercises } from '@/services/demo/exercises';
+import { demoHealthDaily } from '@/services/demo/health-daily';
 import { demoLibrary } from '@/services/demo/library';
 import { demoLists } from '@/services/demo/lists';
 import { demoRealtime } from '@/services/demo/realtime';
@@ -48,6 +50,7 @@ import { supabaseAuth } from '@/services/supabase/auth';
 import { supabaseColorVision } from '@/services/supabase/color-vision';
 import { supabaseConsent } from '@/services/supabase/consent';
 import { supabaseExercises } from '@/services/supabase/exercises';
+import { supabaseHealthDaily } from '@/services/supabase/health-daily';
 import { supabaseLibrary } from '@/services/supabase/library';
 import { supabaseLists } from '@/services/supabase/lists';
 import { supabaseProfiles } from '@/services/supabase/profiles';
@@ -75,3 +78,4 @@ export const consentApi: ConsentApi = env.isDemoMode ? demoConsent : supabaseCon
 export const colorVisionApi: ColorVisionApi = env.isDemoMode ? demoColorVision : supabaseColorVision;
 export const clubLiveApi: ClubLiveApi = env.isDemoMode ? demoClubLive : supabaseClubLive;
 export const togetherApi: TogetherApi = env.isDemoMode ? demoTogether : supabaseTogether;
+export const healthDailyApi: HealthDailyApi = env.isDemoMode ? demoHealthDaily : supabaseHealthDaily;

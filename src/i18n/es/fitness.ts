@@ -37,11 +37,11 @@ export const fitness = {
   health: {
     title: 'Datos de salud',
     connectedTo: (fuente: string, que: string) =>
-      `Conectado a ${fuente}: ${que}. Solo se leen en este dispositivo; KAVI no los sube a internet.`,
-    notConnected: 'Pasos, distancia, calorías activas y entrenamientos de otras apps, para verlos en Fitness → Actividad. Solo se leen en este dispositivo.',
+      `Conectado a ${fuente}: ${que}. En tu cuenta se guardan solo los totales del día, para verlos en la web, y cuentan en tus retos de Together.`,
+    notConnected: 'Pasos, distancia, calorías activas y entrenamientos de otras apps, para verlos en Fitness → Actividad y que cuenten en tus retos.',
     disconnect: 'Desconectar',
     disconnectTitle: 'Desconectar datos de salud',
-    disconnectMessage: 'KAVI deja de leerlos y olvida lo que tenía en este dispositivo. Tus entrenamientos de KAVI no cambian.',
+    disconnectMessage: 'KAVI deja de leerlos y borra de tu cuenta los totales que guardó. Lo que ya contó en tus retos se queda, y tus entrenamientos de KAVI no cambian.',
     disconnected: 'Datos de salud desconectados.',
     connect: 'Conectar',
     metrics: {
@@ -214,6 +214,8 @@ export const fitness = {
     activeKcal: (kcal: number, fuente: string) => `${kcal} kcal activas · ${fuente}`,
   },
   activity: {
+    fromPhone: (dia: string, hora: string) => `Desde tu teléfono · actualizado ${dia}, ${hora}`,
+    savedHint: 'Tu teléfono los guarda solo al abrir KAVI. Para ver entrenamientos de otras apps, ábrelo en tu teléfono.',
     webTitle: 'Tu actividad vive en tu teléfono',
     unavailableTitle: 'Actividad no disponible',
     unknown: 'No se pudo saber si este dispositivo tiene datos de actividad.',
@@ -221,7 +223,7 @@ export const fitness = {
     connectTitle: 'Conecta tu actividad',
     connectIntro: (fuente: string) =>
       `KAVI puede mostrar lo que tu teléfono o reloj ya miden (${fuente}), junto a tus entrenamientos. Tú eliges qué compartir:`,
-    privacy: 'Solo se leen en este dispositivo. KAVI no los sube a internet ni los comparte, y puedes desconectarlos cuando quieras desde los ajustes de Fitness (⚙).',
+    privacy: 'Al conectar, KAVI guarda en tu cuenta solo el total de cada día (pasos, distancia y calorías activas) para que lo veas en la web, y lo que mide tu teléfono cuenta en tus retos de Together: tu pal ve el resumen, nunca el detalle. Puedes desconectarlo cuando quieras desde los ajustes de Fitness (⚙).',
     connect: 'Conectar',
     workoutFallback: 'Entrenamiento',
     today: 'Hoy',

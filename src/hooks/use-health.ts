@@ -3,7 +3,11 @@ import { addDays, format, parseISO } from 'date-fns';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { totalesParaGuardar } from '@/lib/health/account-totals';
+import { useAuth } from '@/providers';
+import type { SavedDailyTotals } from '@/services/contracts';
 import { healthApi, type DailyTotals, type ExternalSession, type HealthAvailability, type HealthMetric, type HealthPermissions } from '@/services/health';
+import { clearHealthDaily, listHealthDaily, saveHealthDaily } from '@/services/health-daily';
 
 /**
  * Datos de actividad de la plataforma de salud (spec 11). Viven solo en la caché de esta
@@ -15,6 +19,8 @@ export const healthKeys = {
   permissions: ['health', 'permissions'] as const,
   totals: (from: string, to: string) => ['health', 'totals', from, to] as const,
   sessions: (from: string, to: string) => ['health', 'sessions', from, to] as const,
+  /** Lo guardado en la cuenta (RF-H10): vive aparte de lo leído en el teléfono. */
+  saved: (userId: string, from: string, to: string) => ['health-daily', userId, from, to] as const,
 };
 
 export function useHealthAvailability() {
@@ -78,8 +84,46 @@ export function useOpenHealthSettings() {
   return () => healthApi.openSettings();
 }
 
+/** Los totales guardados en la cuenta, para la web y los dispositivos sin Health Connect (RF-H10). */
+export function useSavedDailyTotals(days: number, enabled: boolean) {
+  const { userId } = useAuth();
+  const r = useRango(days);
+  const from = format(r.from, 'yyyy-MM-dd');
+  const to = format(r.to, 'yyyy-MM-dd');
+  return useQuery<SavedDailyTotals[]>({
+    queryKey: healthKeys.saved(userId ?? '', from, to),
+    queryFn: () => listHealthDaily(userId as string, from, to),
+    enabled: enabled && !!userId,
+  });
+}
+
+/**
+ * Guarda solo en la cuenta los totales de los últimos 7 días (RF-H10, S8): al abrir KAVI, al volver a la app y cada vez
+ * que se vuelven a leer. Se monta una vez en el layout; en web o sin permisos no hace nada.
+ */
+export function useHealthAccountSync() {
+  const { userId } = useAuth();
+  const qc = useQueryClient();
+  const disponible = useHealthAvailability();
+  const real = disponible.data?.status === 'available' && disponible.data.source !== 'demo';
+  const permisos = useHealthPermissions(real);
+  const totales = useDailyTotals(7, real && anyPermission(permisos.data));
+  const leidoEn = totales.dataUpdatedAt;
+  const datos = totales.data;
+  useEffect(() => {
+    if (!userId || !datos) return;
+    const dias = totalesParaGuardar(datos);
+    if (dias.length === 0) return;
+    saveHealthDaily(userId, dias)
+      .then(() => qc.invalidateQueries({ queryKey: ['health-daily', userId] }))
+      // Sin conexión se reintenta en la siguiente lectura: no hay nada que avisar.
+      .catch(() => undefined);
+  }, [userId, datos, leidoEn, qc]);
+}
+
 export function useHealthConnection() {
   const qc = useQueryClient();
+  const { userId } = useAuth();
   return {
     connect: useMutation({
       mutationFn: (metrics: readonly HealthMetric[]) => healthApi.requestPermissions(metrics),
@@ -90,10 +134,15 @@ export function useHealthConnection() {
     }),
     /** RF-H8: olvida lo leído y los permisos; lo de la plataforma no queda en el dispositivo. */
     disconnect: useMutation({
-      mutationFn: () => healthApi.disconnect(),
+      mutationFn: async () => {
+        await healthApi.disconnect();
+        // RF-H8 con S8: también se borran los totales guardados en la cuenta.
+        if (userId) await clearHealthDaily(userId);
+      },
       onSuccess: () => {
         qc.removeQueries({ queryKey: ['health', 'totals'] });
         qc.removeQueries({ queryKey: ['health', 'sessions'] });
+        qc.removeQueries({ queryKey: ['health-daily'] });
         void qc.invalidateQueries({ queryKey: healthKeys.permissions });
       },
     }),

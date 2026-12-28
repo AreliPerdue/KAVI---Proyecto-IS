@@ -7,13 +7,22 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { HealthConnectHelp } from '@/components/fitness/health-connect-help';
 import { AppText, Banner, Button, LoadingState } from '@/components/ui';
 import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
-import { anyPermission, useDailyTotals, useExternalSessions, useHealthAvailability, useHealthConnection, useHealthPermissions } from '@/hooks/use-health';
+import {
+  anyPermission,
+  useDailyTotals,
+  useExternalSessions,
+  useHealthAvailability,
+  useHealthConnection,
+  useHealthPermissions,
+  useSavedDailyTotals,
+} from '@/hooks/use-health';
 import { useTheme } from '@/hooks/use-theme';
 import { useWorkouts } from '@/hooks/use-workouts';
-import { formatDayTitle, formatShortDate, formatTime, formatWeekdayAndDay, fromIso } from '@/lib/dates';
+import { formatDayTitle, formatShortDate, formatTime, formatWeekdayAndDay, fromIso, toDayKey } from '@/lib/dates';
+import { hayTotalesGuardados, semanaGuardada } from '@/lib/health/account-totals';
 import { kaviSpan, matchSessions } from '@/lib/health/match';
 import { faltanPasos } from '@/lib/health/steps-help';
-import { HEALTH_METRICS, type DailyTotals, type HealthSourceId } from '@/services/health';
+import { HEALTH_METRICS, type DailyTotals, type HealthAvailability, type HealthSourceId } from '@/services/health';
 import { formatNumber, type Language, useLanguage, useT } from '@/i18n';
 
 const DIAS = 7;
@@ -40,18 +49,7 @@ export function ActivityView() {
 
   if (disponible.isPending || (estado?.status === 'available' && permisos.isPending)) return <LoadingState />;
 
-  if (!estado || estado.status !== 'available') {
-    return (
-      <View style={[styles.tarjeta, { backgroundColor: theme.surfaceAlt }]}>
-        <Smartphone size={IconSize.action} strokeWidth={IconStroke} color={theme.textSecondary} />
-        <AppText variant="bodyStrong">{estado?.status === 'web' ? a.webTitle : a.unavailableTitle}</AppText>
-        <AppText color="textSecondary">{estado ? tx.fitness.health.unavailable[estado.reason] : a.unknown}</AppText>
-        <AppText variant="caption" color="textTertiary">
-          {a.kaviStillComplete}
-        </AppText>
-      </View>
-    );
-  }
+  if (!estado || estado.status !== 'available') return <SinPlataforma estado={estado} />;
 
   if (!conectado) {
     return (
@@ -196,6 +194,60 @@ function Conectado({ source, permisos }: { source: HealthSourceId; permisos: Non
         )}
       </View>
       {ayudaHC && !faltan ? <HealthConnectHelp faltan={false} /> : null}
+    </View>
+  );
+}
+
+/**
+ * Sin Health Connect en este dispositivo (la web, un iPhone por ahora): si un teléfono ya guardó los totales en la
+ * cuenta, se ven aquí (RF-H10); si no, el porqué y que el Gym Tracker sigue completo (RF-H4).
+ */
+function SinPlataforma({ estado }: { estado: HealthAvailability | undefined }) {
+  const theme = useTheme();
+  const tx = useT();
+  const lang = useLanguage();
+  const a = tx.fitness.activity;
+  const guardados = useSavedDailyTotals(DIAS, true);
+  if (guardados.isPending) return <LoadingState />;
+  const datos = guardados.data ?? [];
+  if (hayTotalesGuardados(datos)) {
+    const hoyDia = new Date();
+    const fechas = Array.from({ length: DIAS }, (_, i) => {
+      return toDayKey(new Date(hoyDia.getFullYear(), hoyDia.getMonth(), hoyDia.getDate() - (DIAS - 1 - i)));
+    });
+    const semana = semanaGuardada(datos, fechas);
+    const hoy = semana[semana.length - 1];
+    const ultima = datos.reduce((m, d) => (d.updatedAt > m ? d.updatedAt : m), '');
+    return (
+      <View style={styles.pila}>
+        <View style={styles.encabezado}>
+          <AppText variant="heading" accessibilityRole="header">
+            {a.today}
+          </AppText>
+          <AppText variant="caption" color="textTertiary">
+            {a.fromPhone(formatShortDate(fromIso(ultima), lang), formatTime(fromIso(ultima), lang))}
+          </AppText>
+        </View>
+        <View style={styles.cifras}>
+          <Cifra valor={hoy.steps != null ? entero(hoy.steps, lang) : '—'} etiqueta={a.steps} nota={null} />
+          <Cifra valor={hoy.distanceM != null ? `${km(hoy.distanceM, lang)} km` : '—'} etiqueta={a.distance} nota={null} />
+          <Cifra valor={hoy.activeKcal != null ? entero(hoy.activeKcal, lang) : '—'} etiqueta={a.activeKcalLabel} nota={null} />
+        </View>
+        <PasosSemana dias={semana} />
+        <AppText variant="caption" color="textTertiary">
+          {a.savedHint}
+        </AppText>
+      </View>
+    );
+  }
+  return (
+    <View style={[styles.tarjeta, { backgroundColor: theme.surfaceAlt }]}>
+      <Smartphone size={IconSize.action} strokeWidth={IconStroke} color={theme.textSecondary} />
+      <AppText variant="bodyStrong">{estado?.status === 'web' ? a.webTitle : a.unavailableTitle}</AppText>
+      <AppText color="textSecondary">{estado && estado.status !== 'available' ? tx.fitness.health.unavailable[estado.reason] : a.unknown}</AppText>
+      <AppText variant="caption" color="textTertiary">
+        {a.kaviStillComplete}
+      </AppText>
     </View>
   );
 }

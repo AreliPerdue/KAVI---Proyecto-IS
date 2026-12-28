@@ -6,15 +6,23 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { AppState, type AppStateStatus } from 'react-native';
 
 import { crearWrapper } from '@/hooks/__tests__/query-wrapper';
-import { RELEER_CADA_MS, anyPermission, healthKeys, useDailyTotals, useHealthConnection, useHealthPermissions } from '@/hooks/use-health';
+import { RELEER_CADA_MS, anyPermission, healthKeys, useDailyTotals, useHealthAccountSync, useHealthConnection, useHealthPermissions } from '@/hooks/use-health';
 
-const mockApi = { disconnect: jest.fn(), permissions: jest.fn(), requestPermissions: jest.fn(), dailyTotals: jest.fn() };
+const mockApi = { disconnect: jest.fn(), permissions: jest.fn(), requestPermissions: jest.fn(), dailyTotals: jest.fn(), availability: jest.fn() };
+const mockCuenta = { save: jest.fn(), clear: jest.fn(), list: jest.fn() };
+jest.mock('@/services/health-daily', () => ({
+  saveHealthDaily: (u: string, d: unknown) => mockCuenta.save(u, d),
+  clearHealthDaily: (u: string) => mockCuenta.clear(u),
+  listHealthDaily: (u: string, a: string, b: string) => mockCuenta.list(u, a, b),
+}));
+jest.mock('@/providers', () => ({ useAuth: () => ({ userId: 'u1' }) }));
 jest.mock('@/services/health', () => ({
   healthApi: {
     disconnect: () => mockApi.disconnect(),
     permissions: () => mockApi.permissions(),
     requestPermissions: (m: unknown) => mockApi.requestPermissions(m),
     dailyTotals: (a: string, b: string) => mockApi.dailyTotals(a, b),
+    availability: () => mockApi.availability(),
   },
 }));
 
@@ -32,8 +40,11 @@ it('desconectar borra totales y sesiones y vuelve a pedir los permisos', async (
   const { result } = await renderHook(() => ({ conexion: useHealthConnection(), permisos: useHealthPermissions() }), { wrapper: Wrapper });
   await waitFor(() => expect(anyPermission(result.current.permisos.data)).toBe(true));
 
+  mockCuenta.clear.mockResolvedValue(undefined);
   await act(async () => { await result.current.conexion.disconnect.mutateAsync(); });
   expect(mockApi.disconnect).toHaveBeenCalled();
+  // S8: desconectar también borra los totales guardados en la cuenta.
+  expect(mockCuenta.clear).toHaveBeenCalledWith('u1');
   expect(queryClient.getQueryData(healthKeys.totals('2026-10-01', '2026-10-07'))).toBeUndefined();
   expect(queryClient.getQueryData(healthKeys.sessions('a', 'b'))).toBeUndefined();
   await waitFor(() => expect(anyPermission(result.current.permisos.data)).toBe(false));
@@ -89,5 +100,51 @@ describe('los pasos se vuelven a leer (Samsung Health escribe por tandas)', () =
     expect(RELEER_CADA_MS).toBe(5 * 60_000);
     await act(async () => { jest.advanceTimersByTime(RELEER_CADA_MS + 10); });
     await waitFor(() => expect(mockApi.dailyTotals).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe('los totales se guardan en la cuenta (RF-H10, S8)', () => {
+  const hoy = (steps: number | null, source = 'health_connect') => [{ date: '2026-12-28', steps, distanceM: null, activeKcal: null, source }];
+
+  beforeEach(() => {
+    mockCuenta.save.mockReset().mockResolvedValue(undefined);
+    mockApi.dailyTotals.mockReset();
+    mockApi.availability.mockReset();
+    mockApi.permissions.mockReset().mockResolvedValue({ steps: true, distance: false, active_calories: false, exercise_sessions: false });
+  });
+
+  it('con Health Connect, lo leído se guarda solo', async () => {
+    mockApi.availability.mockResolvedValue({ status: 'available', source: 'health_connect' });
+    mockApi.dailyTotals.mockResolvedValue(hoy(8200));
+    const { Wrapper } = crearWrapper();
+    await renderHook(() => useHealthAccountSync(), { wrapper: Wrapper });
+    await waitFor(() =>
+      expect(mockCuenta.save).toHaveBeenCalledWith('u1', [{ date: '2026-12-28', steps: 8200, distanceM: null, activeKcal: null, source: 'health_connect' }]),
+    );
+  });
+
+  it('en la web o con datos de ejemplo no se guarda nada', async () => {
+    mockApi.availability.mockResolvedValue({ status: 'web', source: null, reason: 'web' });
+    const { Wrapper } = crearWrapper();
+    await renderHook(() => useHealthAccountSync(), { wrapper: Wrapper });
+    await waitFor(() => expect(mockApi.availability).toHaveBeenCalled());
+    expect(mockApi.dailyTotals).not.toHaveBeenCalled();
+
+    mockApi.availability.mockClear().mockResolvedValue({ status: 'available', source: 'demo' });
+    const otro = crearWrapper();
+    await renderHook(() => useHealthAccountSync(), { wrapper: otro.Wrapper });
+    await waitFor(() => expect(mockApi.availability).toHaveBeenCalled());
+    expect(mockApi.dailyTotals).not.toHaveBeenCalled();
+    expect(mockCuenta.save).not.toHaveBeenCalled();
+  });
+
+  it('sin permisos no lee ni sube', async () => {
+    mockApi.availability.mockResolvedValue({ status: 'available', source: 'health_connect' });
+    mockApi.permissions.mockResolvedValue({ steps: false, distance: false, active_calories: false, exercise_sessions: false });
+    const { Wrapper } = crearWrapper();
+    await renderHook(() => useHealthAccountSync(), { wrapper: Wrapper });
+    await waitFor(() => expect(mockApi.permissions).toHaveBeenCalled());
+    expect(mockApi.dailyTotals).not.toHaveBeenCalled();
+    expect(mockCuenta.save).not.toHaveBeenCalled();
   });
 });
