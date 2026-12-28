@@ -20,3 +20,7 @@ export const createBingoBoard = togetherApi.createBingoBoard;
 export const deleteBingoBoard = togetherApi.deleteBingoBoard;
 export const setBingoSquare = togetherApi.setBingoSquare;
 export const markBingoSquare = togetherApi.markBingoSquare;
+export const listNotifications = togetherApi.listNotifications;
+export const markNotificationsRead = togetherApi.markNotificationsRead;
+export const getTogetherSettings = togetherApi.getTogetherSettings;
+export const saveTogetherSettings = togetherApi.saveTogetherSettings;

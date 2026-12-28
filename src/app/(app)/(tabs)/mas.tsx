@@ -6,7 +6,7 @@ import { AppText, Screen, SettingsGroup, SettingsRow, Sheet } from '@/components
 import { type Accesos, elegirAcceso, MODULES, type ModuleId, moduleInfo } from '@/constants/modules';
 import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
 import { useModuleNav } from '@/hooks/use-modules';
-import { useSharedBadgeCount } from '@/hooks/use-shared-badge';
+import { useModuleBadges } from '@/hooks/use-shared-badge';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
 import { usePreferencesStore } from '@/store/preferences-store';
@@ -19,7 +19,7 @@ export default function MasScreen() {
   const theme = useTheme();
   const { accesos, abrir } = useModuleNav();
   const setAccesos = usePreferencesStore((s) => s.setAccesos);
-  const badge = useSharedBadgeCount();
+  const badgeDe = useModuleBadges();
   const tx = useT();
   const LUGARES = [tx.nav.secondPlace, tx.nav.thirdPlace] as const;
   /** Lugar de la barra cuyo módulo se está eligiendo, o `null` con la hoja cerrada. */
@@ -37,7 +37,7 @@ export default function MasScreen() {
       <SettingsGroup title={tx.nav.modulesSection}>
         {MODULES.map(({ id, Icon }) => {
           const label = tx.nav.modules[id];
-          const pendientes = id === 'shared' ? badge : 0;
+          const pendientes = badgeDe(id);
           return (
             <SettingsRow
               key={id}

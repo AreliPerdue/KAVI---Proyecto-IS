@@ -494,5 +494,189 @@ do $$ begin
   raise notice 'OK 11 · bingo';
 end $$;
 
+-- ═══ 12. Avisos (T420): los crea la base, cada quien ve y marca solo los suyos, y se respetan los silencios ═══
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-0000000000b2');
+do $$ begin
+  -- Las invitaciones (secciones 1, 10 y 11) y el reto que Ana terminó (sección 8) ya le avisaron a Beto.
+  if (select count(*) from public.notifications where kind = 'invited') <> 4
+     or (select count(*) from public.notifications where kind = 'ended') <> 1
+     or (select actor_id from public.notifications where kind = 'ended') <> 'aaaaaaaa-0000-4000-8000-0000000000a1' then
+    raise exception 'FALLO 12: a Beto no le llegaron sus invitaciones o el fin del reto';
+  end if;
+  if (select count(*) from public.notifications where recipient_id <> 'bbbbbbbb-0000-4000-8000-0000000000b2') <> 0 then
+    raise exception 'FALLO 12b: Beto ve avisos de otra persona';
+  end if;
+  begin
+    insert into public.notifications (recipient_id, actor_id, kind, challenge_id)
+    values ('aaaaaaaa-0000-4000-8000-0000000000a1','bbbbbbbb-0000-4000-8000-0000000000b2','nudge','d0000000-0000-4000-8000-0000000000b1');
+    raise exception 'FALLO 12c: el cliente escribió un aviso';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.together_notify('aaaaaaaa-0000-4000-8000-0000000000a1','bbbbbbbb-0000-4000-8000-0000000000b2','nudge',
+                                   'd0000000-0000-4000-8000-0000000000b1', null, '{}'::jsonb);
+    raise exception 'FALLO 12d: el cliente llamó a together_notify';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.notifications set kind = 'nudge' where kind = 'ended';
+    raise exception 'FALLO 12e: se cambió algo más que la lectura';
+  exception when insufficient_privilege then null;
+  end;
+  update public.notifications set read_at = now() where kind = 'invited';
+  if (select count(*) from public.notifications where read_at is not null) <> 4 then
+    raise exception 'FALLO 12f: Beto no pudo marcar como leídos';
+  end if;
+  delete from public.notifications where kind = 'ended';
+  if (select count(*) from public.notifications where kind = 'ended') <> 0 then
+    raise exception 'FALLO 12g: Beto no pudo borrar su aviso';
+  end if;
+end $$;
+
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+do $$ begin
+  -- Beto aceptó los cuatro retos de Ana.
+  if (select count(*) from public.notifications where kind = 'accepted') <> 4 then
+    raise exception 'FALLO 12h: a Ana no le avisaron que Beto aceptó';
+  end if;
+  update public.notifications set read_at = now() where recipient_id = 'bbbbbbbb-0000-4000-8000-0000000000b2';
+  begin
+    insert into public.together_settings (user_id) values ('bbbbbbbb-0000-4000-8000-0000000000b2');
+    raise exception 'FALLO 12i: Ana escribió los ajustes de Beto';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- Meta de la semana: un reto semanal de minutos en el que la meta de Beto es 30.
+insert into public.challenges (id, created_by, name, kind, unit, starts_on)
+values ('d0000000-0000-4000-8000-0000000000c1','aaaaaaaa-0000-4000-8000-0000000000a1','Minutos','minutes','minutes',
+        (now() at time zone 'utc')::date - 1);
+insert into public.challenge_participants (challenge_id, user_id, role, status, target)
+values ('d0000000-0000-4000-8000-0000000000c1','aaaaaaaa-0000-4000-8000-0000000000a1','owner','active',60),
+       ('d0000000-0000-4000-8000-0000000000c1','bbbbbbbb-0000-4000-8000-0000000000b2','member','invited',30);
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-0000000000b2');
+update public.challenge_participants set status = 'active'
+ where challenge_id = 'd0000000-0000-4000-8000-0000000000c1' and user_id = 'bbbbbbbb-0000-4000-8000-0000000000b2';
+insert into public.challenge_checkins (challenge_id, user_id, day, activity_type, minutes, source, source_id)
+values ('d0000000-0000-4000-8000-0000000000c1','bbbbbbbb-0000-4000-8000-0000000000b2',(now() at time zone 'utc')::date,
+        'walk',20,'manual','f0000000-0000-4000-8000-0000000000c1');
+insert into public.challenge_checkins (challenge_id, user_id, day, activity_type, minutes, source, source_id)
+values ('d0000000-0000-4000-8000-0000000000c1','bbbbbbbb-0000-4000-8000-0000000000b2',(now() at time zone 'utc')::date,
+        'run',15,'manual','f0000000-0000-4000-8000-0000000000c2');
+insert into public.challenge_checkins (challenge_id, user_id, day, activity_type, minutes, source, source_id)
+values ('d0000000-0000-4000-8000-0000000000c1','bbbbbbbb-0000-4000-8000-0000000000b2',(now() at time zone 'utc')::date,
+        'yoga',10,'manual','f0000000-0000-4000-8000-0000000000c3');
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+do $$ begin
+  if (select count(*) from public.notifications where kind = 'pal_week_goal') <> 1 then
+    raise exception 'FALLO 12j: el aviso de la meta de la semana no llegó una sola vez';
+  end if;
+end $$;
+
+-- Bingo: Ana completa la primera fila de su tablero (la 0 ya estaba marcada) y Beto se entera una vez.
+insert into public.challenge_checkins (id, challenge_id, user_id, day, activity_type, source, source_id)
+values ('e0000000-0000-4000-8000-0000000000a4','d0000000-0000-4000-8000-0000000000b1','aaaaaaaa-0000-4000-8000-0000000000a1',
+        (now() at time zone 'utc')::date,'run','manual','f0000000-0000-4000-8000-0000000000a4'),
+       ('e0000000-0000-4000-8000-0000000000a5','d0000000-0000-4000-8000-0000000000b1','aaaaaaaa-0000-4000-8000-0000000000a1',
+        (now() at time zone 'utc')::date,'run','manual','f0000000-0000-4000-8000-0000000000a5');
+update public.bingo_squares set checkin_id = 'e0000000-0000-4000-8000-0000000000a2'
+ where board_id = 'b0000000-0000-4000-8000-0000000000a1' and position = 1;
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-0000000000b2');
+do $$ begin
+  if (select count(*) from public.notifications where kind = 'bingo_won') <> 0 then
+    raise exception 'FALLO 12k: aviso de Bingo antes de completar';
+  end if;
+end $$;
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+update public.bingo_squares set checkin_id = 'e0000000-0000-4000-8000-0000000000a4'
+ where board_id = 'b0000000-0000-4000-8000-0000000000a1' and position = 2;
+-- Una casilla más ya no es "completar" otra vez.
+update public.bingo_squares set checkin_id = 'e0000000-0000-4000-8000-0000000000a5'
+ where board_id = 'b0000000-0000-4000-8000-0000000000a1' and position = 3;
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-0000000000b2');
+do $$ begin
+  if (select count(*) from public.notifications where kind = 'bingo_won'
+       and actor_id = 'aaaaaaaa-0000-4000-8000-0000000000a1') <> 1 then
+    raise exception 'FALLO 12l: el Bingo de Ana no le llegó a Beto una sola vez';
+  end if;
+end $$;
+
+-- Compartido (lleno): Beto pone la última casilla y les llega a los dos.
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+insert into public.challenge_checkins (id, challenge_id, user_id, day, activity_type, source, source_id)
+select ('e1000000-0000-4000-8000-00000000000' || p)::uuid, 'd0000000-0000-4000-8000-0000000000b2','aaaaaaaa-0000-4000-8000-0000000000a1',
+       (now() at time zone 'utc')::date, 'walk', 'manual', ('f1000000-0000-4000-8000-00000000000' || p)::uuid
+from generate_series(0, 7) p where p not in (1, 4);
+update public.bingo_squares q set checkin_id = ('e1000000-0000-4000-8000-00000000000' || q.position)::uuid
+ where board_id = 'b0000000-0000-4000-8000-0000000000b2' and position not in (1, 4, 8);
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-0000000000b2');
+insert into public.challenge_checkins (id, challenge_id, user_id, day, activity_type, source, source_id)
+values ('e1000000-0000-4000-8000-000000000008','d0000000-0000-4000-8000-0000000000b2','bbbbbbbb-0000-4000-8000-0000000000b2',
+        (now() at time zone 'utc')::date,'walk','manual','f1000000-0000-4000-8000-000000000008');
+update public.bingo_squares set checkin_id = 'e1000000-0000-4000-8000-000000000008'
+ where board_id = 'b0000000-0000-4000-8000-0000000000b2' and position = 8;
+do $$ begin
+  if (select count(*) from public.notifications where kind = 'bingo_won'
+       and challenge_id = 'd0000000-0000-4000-8000-0000000000b2' and actor_id is null) <> 1 then
+    raise exception 'FALLO 12l2: a Beto no le llegó el Bingo compartido';
+  end if;
+end $$;
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+do $$ begin
+  if (select count(*) from public.notifications where kind = 'bingo_won'
+       and challenge_id = 'd0000000-0000-4000-8000-0000000000b2' and actor_id = 'bbbbbbbb-0000-4000-8000-0000000000b2') <> 1 then
+    raise exception 'FALLO 12l3: a Ana no le llegó el Bingo compartido';
+  end if;
+end $$;
+
+-- Silencios: Beto silencia el reto de minutos y Ana, a Beto. Ya no se avisan nada… salvo una invitación.
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-0000000000b2');
+insert into public.together_settings (muted_challenges) values ('{d0000000-0000-4000-8000-0000000000c1}');
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+insert into public.together_settings (muted_pals) values ('{bbbbbbbb-0000-4000-8000-0000000000b2}');
+update public.challenges set status = 'ended' where id = 'd0000000-0000-4000-8000-0000000000c1';
+insert into public.challenges (id, created_by, name, kind, unit, starts_on)
+values ('d0000000-0000-4000-8000-0000000000c2','aaaaaaaa-0000-4000-8000-0000000000a1','Días','active_days','days',
+        (now() at time zone 'utc')::date);
+insert into public.challenge_participants (challenge_id, user_id, role, status, target)
+values ('d0000000-0000-4000-8000-0000000000c2','aaaaaaaa-0000-4000-8000-0000000000a1','owner','active',3),
+       ('d0000000-0000-4000-8000-0000000000c2','bbbbbbbb-0000-4000-8000-0000000000b2','member','invited',3);
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-0000000000b2');
+update public.challenge_participants set status = 'active'
+ where challenge_id = 'd0000000-0000-4000-8000-0000000000c2' and user_id = 'bbbbbbbb-0000-4000-8000-0000000000b2';
+update public.challenge_participants set status = 'left'
+ where challenge_id = 'd0000000-0000-4000-8000-0000000000c2' and user_id = 'bbbbbbbb-0000-4000-8000-0000000000b2';
+do $$ begin
+  if (select count(*) from public.notifications where challenge_id = 'd0000000-0000-4000-8000-0000000000c1' and kind = 'ended') <> 0 then
+    raise exception 'FALLO 12m: llegó el aviso de un reto silenciado';
+  end if;
+  if (select count(*) from public.notifications where challenge_id = 'd0000000-0000-4000-8000-0000000000c2' and kind = 'invited') <> 1 then
+    raise exception 'FALLO 12n: la invitación no llegó';
+  end if;
+  begin
+    update public.together_settings set user_id = 'aaaaaaaa-0000-4000-8000-0000000000a1';
+    raise exception 'FALLO 12o: Beto se pasó los ajustes a Ana';
+  exception when insufficient_privilege or unique_violation then null;
+  end;
+  if (select count(*) from public.together_settings) <> 1 then
+    raise exception 'FALLO 12p: Beto ve ajustes ajenos';
+  end if;
+end $$;
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-0000000000a1');
+do $$ begin
+  if (select count(*) from public.notifications where challenge_id = 'd0000000-0000-4000-8000-0000000000c2') <> 0 then
+    raise exception 'FALLO 12q: con Beto silenciado, a Ana le avisaron que aceptó o se fue';
+  end if;
+end $$;
+
+-- Caro no ve avisos ajenos.
+select pg_temp.act_as('cccccccc-0000-4000-8000-0000000000c3');
+do $$ begin
+  if (select count(*) from public.notifications) + (select count(*) from public.together_settings) <> 0 then
+    raise exception 'FALLO 12r: Caro ve avisos o ajustes ajenos';
+  end if;
+  raise notice 'OK 12 · avisos';
+end $$;
+
 reset role;
 delete from auth.users where email like '%@together.test';

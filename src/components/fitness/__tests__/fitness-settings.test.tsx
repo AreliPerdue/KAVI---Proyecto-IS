@@ -15,6 +15,8 @@ const mockSnackbar = jest.fn();
 const mockDisconnect = jest.fn();
 let mockPermisos: Record<string, boolean> = {};
 
+// Together tiene sus propias pruebas (together-settings.test).
+jest.mock('@/components/together/together-settings', () => ({ TogetherSettings: () => null }));
 jest.mock('@/providers', () => ({ useConfirm: () => mockConfirm, useSnackbar: () => mockSnackbar }));
 jest.mock('@/hooks/use-health', () => ({
   anyPermission: (p: Record<string, boolean> | undefined) => !!p && Object.values(p).some(Boolean),

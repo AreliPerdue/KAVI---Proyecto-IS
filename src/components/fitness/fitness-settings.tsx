@@ -2,6 +2,7 @@ import { Crown, Dumbbell, Gauge, HeartPulse, Smile, Timer, Volume2, Weight } fro
 import type { ReactNode } from 'react';
 
 import { Button, Segmented, SettingsGroup, SettingsRow, Toggle } from '@/components/ui';
+import { TogetherSettings } from '@/components/together/together-settings';
 import { TRATOS } from '@/constants/gymrat';
 import { IconSize, IconStroke } from '@/constants/theme';
 import { anyPermission, useHealthAvailability, useHealthConnection, useHealthPermissions } from '@/hooks/use-health';
@@ -124,6 +125,7 @@ export function FitnessSettings() {
     <SettingsGroup title={tx.fitness.tab.activity}>
       <DatosDeSalud icono={icono(HeartPulse)} />
     </SettingsGroup>
+    <TogetherSettings />
     </>
   );
 }

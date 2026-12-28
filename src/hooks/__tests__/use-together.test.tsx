@@ -2,16 +2,17 @@
  * Hooks de Fitness Together (spec 14, T416): los entrenos cuentan solos y un "Me moví" se corrige en todos sus retos.
  * Los servicios se simulan; las reglas de la base se prueban en `supabase/tests/together.sql` y en el demo.
  */
-import { act, renderHook } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { addDays } from 'date-fns';
 
 import { crearWrapper } from '@/hooks/__tests__/query-wrapper';
-import { useMoveMutations, useSyncWorkoutCheckins } from '@/hooks/use-together';
+import { useMarkNotificationsRead, useMoveMutations, useNotifications, useSyncWorkoutCheckins, useUnreadNotificationCount } from '@/hooks/use-together';
 import { toDayKey } from '@/lib/dates';
 import type { ChallengeCheckin, ChallengeWithPeople, Workout } from '@/types/domain';
 
 const mockFns = {
   retos: jest.fn(), checkins: jest.fn(), guardar: jest.fn(), borrar: jest.fn(), entrenos: jest.fn(), entreno: jest.fn(),
+  avisos: jest.fn(), leidos: jest.fn(),
 };
 
 jest.mock('@/providers', () => ({ useAuth: () => ({ userId: 'yo' }) }));
@@ -22,6 +23,8 @@ jest.mock('@/services/together', () => ({
   listCheckins: (...a: unknown[]) => mockFns.checkins(...a),
   saveCheckins: (...a: unknown[]) => mockFns.guardar(...a),
   deleteCheckin: (...a: unknown[]) => mockFns.borrar(...a),
+  listNotifications: (...a: unknown[]) => mockFns.avisos(...a),
+  markNotificationsRead: (...a: unknown[]) => mockFns.leidos(...a),
 }));
 jest.mock('@/services/workouts', () => ({
   listWorkouts: (...a: unknown[]) => mockFns.entrenos(...a),
@@ -126,5 +129,29 @@ describe('useMoveMutations (RF-TG10, RF-TG13)', () => {
     const { result } = await renderHook(() => useMoveMutations(), { wrapper: Wrapper });
     await act(() => result.current.remove.mutateAsync('m1'));
     expect(mockFns.borrar.mock.calls.map((c) => c[1])).toEqual(['a', 'b']);
+  });
+});
+
+describe('avisos (T420)', () => {
+  it('el número cuenta los sin leer y marcar leídos lo baja sin esperar a la red', async () => {
+    mockFns.avisos.mockResolvedValue([
+      { id: 'n1', read_at: null },
+      { id: 'n2', read_at: null },
+      { id: 'n3', read_at: T },
+    ]);
+    let soltar: () => void = () => undefined;
+    mockFns.leidos.mockReturnValue(new Promise<void>((r) => (soltar = r)));
+    const { Wrapper } = crearWrapper();
+    const { result } = await renderHook(
+      () => ({ lista: useNotifications(), sinLeer: useUnreadNotificationCount(), marcar: useMarkNotificationsRead() }),
+      { wrapper: Wrapper },
+    );
+    await waitFor(() => expect(result.current.sinLeer).toBe(2));
+    await act(async () => {
+      result.current.marcar.mutate(['n1']);
+    });
+    await waitFor(() => expect(result.current.sinLeer).toBe(1));
+    expect(mockFns.leidos).toHaveBeenCalledWith('yo', ['n1']);
+    soltar();
   });
 });

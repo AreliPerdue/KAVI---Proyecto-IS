@@ -77,6 +77,8 @@ import type {
   CheckinReactionKind,
   MissionSwap,
   BingoBoard,
+  TogetherNotification,
+  TogetherSettings,
   NewChallengeInput,
 } from '@/types/domain';
 
@@ -743,4 +745,11 @@ export interface TogetherApi {
   setBingoSquare(userId: string, squareId: string, activityId: string): Promise<void>;
   /** Marca una casilla con un check-in propio del reto, o la desmarca con `null`. */
   markBingoSquare(userId: string, squareId: string, checkinId: string | null): Promise<void>;
+  /** Mis avisos, los más nuevos primero (RF-TG25). */
+  listNotifications(userId: string): Promise<TogetherNotification[]>;
+  /** Marca como leídos esos avisos (solo los míos). */
+  markNotificationsRead(userId: string, ids: readonly string[]): Promise<void>;
+  /** Mis ajustes de Together; sin fila, los de omisión con mi zona horaria. */
+  getTogetherSettings(userId: string): Promise<TogetherSettings>;
+  saveTogetherSettings(userId: string, cambios: Partial<TogetherSettings>): Promise<TogetherSettings>;
 }

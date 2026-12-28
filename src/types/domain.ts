@@ -1121,5 +1121,41 @@ export type BingoBoard = {
 /** Alguien cambió la Misión del día (RF-TG21): una vez por reto y día, y vale para los dos. */
 export type MissionSwap = { challenge_id: string; day: string; swapped_by: string; created_at: string };
 
+/** Tipos de aviso de Together (RF-TG25). Los crea la base; el cliente solo los lee y los marca como leídos. */
+export type TogetherNotificationKind =
+  | 'invited'
+  | 'accepted'
+  | 'left'
+  | 'ended'
+  | 'pal_week_goal'
+  | 'bingo_won'
+  | 'reaction'
+  | 'nudge'
+  | 'streak'
+  | 'ending_soon';
+
+export type TogetherNotification = {
+  id: string;
+  recipient_id: string;
+  /** Quien lo provocó; `null` cuando es del sistema o del propio destinatario (Bingo compartido). */
+  actor_id: string | null;
+  kind: TogetherNotificationKind;
+  challenge_id: string | null;
+  checkin_id: string | null;
+  payload: Record<string, unknown>;
+  read_at: string | null;
+  created_at: string;
+};
+
+/** Ajustes de Together de cada quien (RF-TG28). Horas en `HH:mm` locales de `time_zone`. */
+export type TogetherSettings = {
+  muted_pals: string[];
+  muted_challenges: string[];
+  nudges: boolean;
+  quiet_start: string;
+  quiet_end: string;
+  time_zone: string;
+};
+
 export type CheckinReactionKind = 'bien' | 'orgullo' | 'vamos' | 'choca';
 export type CheckinReaction = { checkin_id: string; user_id: string; reaction: CheckinReactionKind; created_at: string };

@@ -251,6 +251,8 @@ const WATCHED = [
   'challenge_mission_swaps',
   'bingo_boards',
   'bingo_squares',
+  // Avisos de Together (T420): el número de Fitness se actualiza solo.
+  'notifications',
 ] as const;
 
 export const supabaseRealtime: RealtimeApi = {

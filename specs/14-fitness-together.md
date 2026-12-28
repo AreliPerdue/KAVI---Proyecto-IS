@@ -120,9 +120,9 @@ nada aparece todo junto en la misma pantalla (P2).
   **Android**; en iOS cuando exista la cuenta de Apple Developer; en web se quedan en la lista (excepción que
   ya permite P5). Cada dispositivo registra su token (`push_tokens`, RLS por dueño) y el servidor manda el
   aviso por el servicio de push de Expo.
-- **RF-TG27. Quien envía es el servidor.** Los avisos se crean en una función de servidor que verifica que ambos
-  estén en el reto, que el destinatario no lo haya silenciado, sus horas de silencio y el tope de
-  empujoncitos. El cliente nunca escribe avisos para otra persona.
+- **RF-TG27. Quien envía es el servidor.** Los avisos se crean en el servidor (la base, ver §8) verificando que
+  ambos estén en el reto, que el destinatario no lo haya silenciado y el tope de empujoncitos; las horas de
+  silencio las aplica el push. El cliente nunca escribe avisos para otra persona.
 - **RF-TG28. Control de cada quien.** En Fitness → ⚙ Ajustes → "Together": silenciar a un pal o un reto (sin
   salirse), apagar los empujoncitos, y **horas de silencio** (por omisión 22:00–08:00 en tu zona horaria).
   En horas de silencio el aviso se guarda en la lista, pero no suena.
@@ -174,8 +174,13 @@ Tablas nuevas, todas con RLS en la misma migración (P4) y con su versión en el
   y persona: marcarla dos veces no cuenta doble y así se sabe si cada quien ya la hizo. Ya hecha, no se cambia.
 - Bingo: quién ganó y cuándo se calcula con las horas de las marcas (la que cierra el primer grupo); si se borra el
   check-in que respaldaba una casilla, la casilla se desmarca sola. En VS solo compiten tableros de cada quien.
-- Los envíos (avisos y push) viven en `api/` de Vercel, como la función del correo al adulto, con la llave de
-  servicio solo en el servidor. La tarea programada es un cron de Vercel.
+- Los avisos dentro de la app los crea la base (T420): triggers `security definer` sobre lo que ya pasó (invitación,
+  aceptar, salir, terminar, el check-in que cruza la meta semanal, la marca que completa un Bingo) llaman a
+  `together_notify()`, que no avisa a quien lo provocó, solo a quien sigue en el reto, y respeta los silencios (la
+  invitación siempre llega). Nadie, ni el cliente, puede llamar a esa función ni insertar en `notifications`; del aviso
+  propio solo se cambia `read_at`. Así no hace falta la llave de servicio para los avisos. En un Bingo compartido el
+  aviso llega a los dos. El push (T422) y la tarea programada (T423) sí viven en `api/` y en un cron de Vercel, con la
+  llave de servicio solo en el servidor; las horas de silencio deciden si suena, no si se guarda.
 
 ## 9. Criterios de aceptación
 

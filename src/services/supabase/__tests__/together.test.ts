@@ -188,3 +188,53 @@ describe('Bingo (T419)', () => {
     await expect(supabaseTogether.setBingoSquare('u1', 'q1', 'stairs')).rejects.toThrow('El tablero ya empezó');
   });
 });
+
+describe('avisos y ajustes (T420)', () => {
+  it('lista los avisos con columnas explícitas, lo más nuevo primero', async () => {
+    mockSb.responder({ data: [{ id: 'n1' }], error: null });
+    expect(await supabaseTogether.listNotifications('u1')).toEqual([{ id: 'n1' }]);
+    expect(mockSb.argsDe('from')).toEqual(['notifications']);
+    expect(String(mockSb.argsDe('select')?.[0])).not.toContain('*');
+    expect(mockSb.argsDe('order')).toEqual(['created_at', { ascending: false }]);
+  });
+
+  it('marcar leídos solo manda la hora de lectura de los que faltan', async () => {
+    await supabaseTogether.markNotificationsRead('u1', ['n1', 'n2']);
+    expect(Object.keys(mockSb.argsDe('update')?.[0] as object)).toEqual(['read_at']);
+    expect(mockSb.argsDe('in')).toEqual(['id', ['n1', 'n2']]);
+    expect(mockSb.argsDe('is')).toEqual(['read_at', null]);
+  });
+
+  it('sin ids no marca nada', async () => {
+    await supabaseTogether.markNotificationsRead('u1', []);
+    expect(mockSb.llamadas).toEqual([]);
+  });
+
+  it('sin fila, los ajustes de omisión; con fila, las horas en HH:mm', async () => {
+    mockSb.responder({ data: null, error: null });
+    expect(await supabaseTogether.getTogetherSettings('u1')).toEqual(expect.objectContaining({ nudges: true, quiet_start: '22:00', quiet_end: '08:00' }));
+    mockSb.responder({
+      data: { muted_pals: ['u2'], muted_challenges: null, nudges: false, quiet_start: '23:00:00', quiet_end: '07:30:00', time_zone: 'Europe/Madrid' },
+      error: null,
+    });
+    expect(await supabaseTogether.getTogetherSettings('u1')).toEqual({
+      muted_pals: ['u2'],
+      muted_challenges: [],
+      nudges: false,
+      quiet_start: '23:00',
+      quiet_end: '07:30',
+      time_zone: 'Europe/Madrid',
+    });
+  });
+
+  it('guardar combina con lo actual y hace upsert de mi fila', async () => {
+    mockSb.responder({
+      data: { muted_pals: [], muted_challenges: [], nudges: true, quiet_start: '22:00:00', quiet_end: '08:00:00', time_zone: 'America/Mexico_City' },
+      error: null,
+    });
+    await supabaseTogether.saveTogetherSettings('u1', { nudges: false });
+    const fila = mockSb.argsDe('upsert')?.[0] as Record<string, unknown>;
+    expect(fila).toEqual(expect.objectContaining({ user_id: 'u1', nudges: false, quiet_start: '22:00', time_zone: 'America/Mexico_City' }));
+    expect(mockSb.argsDe('upsert')?.[1]).toEqual({ onConflict: 'user_id' });
+  });
+});

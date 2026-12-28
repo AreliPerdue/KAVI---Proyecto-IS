@@ -3,7 +3,7 @@ import { type ErrorBoundaryProps } from "expo-router";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 
 import { moduleInfo } from "@/constants/modules";
-import { useSharedBadgeCount } from "@/hooks/use-shared-badge";
+import { useModuleBadges } from "@/hooks/use-shared-badge";
 import { useT } from "@/i18n";
 import { useTheme } from "@/hooks/use-theme";
 import { usePreferencesStore } from "@/store/preferences-store";
@@ -30,9 +30,12 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
  */
 export default function TabsLayout() {
   const theme = useTheme();
-  const badge = useSharedBadgeCount();
+  const badgeDe = useModuleBadges();
   const accesos = usePreferencesStore((s) => s.accesos);
   const tx = useT();
+  const fueraDeBarra = (["shared", "fitness"] as const)
+    .filter((id) => !accesos.includes(id))
+    .reduce((n, id) => n + badgeDe(id), 0);
 
   return (
     /*
@@ -62,11 +65,12 @@ export default function TabsLayout() {
       </NativeTabs.Trigger>
       {accesos.map((id, lugar) => {
         const modulo = moduleInfo(id);
+        const badge = badgeDe(id);
         return (
           <NativeTabs.Trigger key={lugar} name={`acceso-${lugar + 1}`}>
             <NativeTabs.Trigger.Label>{tx.nav.modules[id]}</NativeTabs.Trigger.Label>
             <NativeTabs.Trigger.Icon sf={modulo.sf as never} md={modulo.md as never} />
-            {id === "shared" && badge > 0 ? (
+            {badge > 0 ? (
               <NativeTabs.Trigger.Badge>{String(badge)}</NativeTabs.Trigger.Badge>
             ) : null}
           </NativeTabs.Trigger>
@@ -78,9 +82,9 @@ export default function TabsLayout() {
           sf={{ default: "square.grid.2x2", selected: "square.grid.2x2.fill" }}
           md="apps"
         />
-        {/* Si Compartido salió de la barra, sus pendientes se anuncian aquí (RF-N3). */}
-        {!accesos.includes("shared") && badge > 0 ? (
-          <NativeTabs.Trigger.Badge>{String(badge)}</NativeTabs.Trigger.Badge>
+        {/* Si Compartido o Fitness salieron de la barra, sus pendientes se anuncian aquí (RF-N3). */}
+        {fueraDeBarra > 0 ? (
+          <NativeTabs.Trigger.Badge>{String(fueraDeBarra)}</NativeTabs.Trigger.Badge>
         ) : null}
       </NativeTabs.Trigger>
       {/*

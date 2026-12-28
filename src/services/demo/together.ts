@@ -7,7 +7,10 @@ import { addDays, startOfWeek, subWeeks } from 'date-fns';
 
 import { t } from '@/i18n';
 import { AuthUiError } from '@/lib/auth-errors';
-import { toDayKey } from '@/lib/dates';
+import { fromDayKey, toDayKey } from '@/lib/dates';
+import { estadoBingo } from '@/lib/together/bingo';
+import { ajustesDeOmision } from '@/lib/together/notifications';
+import { valorEn } from '@/lib/together/progress';
 import type { TogetherApi } from '@/services/contracts';
 import { DEMO_CONTACTS, DEMO_USER, delay, demoState, emitDataChange, nextId } from '@/services/demo/store';
 import type {
@@ -21,6 +24,9 @@ import type {
   CheckinReaction,
   MissionSwap,
   ParticipantStatus,
+  TogetherNotification,
+  TogetherNotificationKind,
+  TogetherSettings,
 } from '@/types/domain';
 
 const challenges: Challenge[] = [];
@@ -31,6 +37,8 @@ const reactions: CheckinReaction[] = [];
 const swaps: MissionSwap[] = [];
 const boards: Omit<BingoBoard, 'squares'>[] = [];
 const squares: BingoSquare[] = [];
+const avisos: TogetherNotification[] = [];
+const ajustesDe = new Map<string, TogetherSettings>();
 
 function ahora(): string {
   return new Date().toISOString();
@@ -89,6 +97,58 @@ function conGente(reto: Challenge): ChallengeWithPeople {
     participants: participants.filter((p) => p.challenge_id === reto.id).map((p) => ({ ...p })),
     pauses: pauses.filter((p) => p.challenge_id === reto.id).map((p) => ({ ...p })),
   };
+}
+
+/**
+ * Lo mismo que `together_notify` en la base: nunca a quien lo provocó, solo a quien sigue en el reto y respetando
+ * lo que silenció (la invitación siempre llega).
+ */
+function avisar(
+  recipient: string,
+  actor: string | null,
+  kind: TogetherNotificationKind,
+  challengeId: string,
+  extra: { checkinId?: string | null; payload?: Record<string, unknown>; at?: string; read?: boolean } = {},
+): void {
+  if (recipient === actor) return;
+  const fila = participants.find((p) => p.challenge_id === challengeId && p.user_id === recipient);
+  if (!fila || fila.status === 'declined' || fila.status === 'left') return;
+  const ajustes = ajustesDe.get(recipient);
+  if (ajustes && kind !== 'invited' && ((actor && ajustes.muted_pals.includes(actor)) || ajustes.muted_challenges.includes(challengeId))) return;
+  const at = extra.at ?? ahora();
+  avisos.push({
+    id: nextId('aviso'),
+    recipient_id: recipient,
+    actor_id: actor,
+    kind,
+    challenge_id: challengeId,
+    checkin_id: extra.checkinId ?? null,
+    payload: extra.payload ?? {},
+    read_at: extra.read ? at : null,
+    created_at: at,
+  });
+}
+
+function avisarAlPal(challengeId: string, actor: string, kind: TogetherNotificationKind, extra?: Parameters<typeof avisar>[4]): void {
+  for (const p of participants) if (p.challenge_id === challengeId && p.user_id !== actor) avisar(p.user_id, actor, kind, challengeId, extra);
+}
+
+/** Lunes y domingo (claves de día) de la semana de ese día. */
+function semanaDe(day: string): [string, string] {
+  const lunes = startOfWeek(fromDayKey(day), { weekStartsOn: 1 });
+  return [toDayKey(lunes), toDayKey(addDays(lunes, 6))];
+}
+
+/** Como `together_notify_week_goal`: el check-in nuevo que hace cruzar la meta semanal avisa al pal. */
+function revisarMetaSemanal(nuevo: ChallengeCheckin): void {
+  const reto = challenges.find((c) => c.id === nuevo.challenge_id);
+  const meta = participants.find((p) => p.challenge_id === nuevo.challenge_id && p.user_id === nuevo.user_id)?.target;
+  if (!reto || reto.cadence !== 'week' || reto.mode !== 'personal' || !meta) return;
+  const [desde, hasta] = semanaDe(nuevo.day);
+  const semana = checkins.filter((c) => c.challenge_id === reto.id && c.user_id === nuevo.user_id && c.day >= desde && c.day <= hasta);
+  const antes = valorEn(reto.unit, semana.filter((c) => c.id !== nuevo.id));
+  const despues = valorEn(reto.unit, semana);
+  if (antes < meta && despues >= meta) avisarAlPal(reto.id, nuevo.user_id, 'pal_week_goal', { checkinId: nuevo.id, payload: { week: desde } });
 }
 
 // ── Escenario de ejemplo ──
@@ -228,6 +288,14 @@ function sembrar(): void {
     Object.assign(squares[squares.length - 16 + position], { checkin_id: chk.id, marked_by: DEMO_CONTACTS.ana.id, marked_at: dia.toISOString() });
     tableroAna.started_at ??= dia.toISOString();
   });
+
+  // Avisos de ejemplo: Ana aceptó hace semanas (leído), cumplió la semana pasada y Pedro acaba de invitar.
+  avisar(DEMO_USER.id, DEMO_CONTACTS.ana.id, 'accepted', 'reto-ana', { at: creado, read: true });
+  avisar(DEMO_USER.id, DEMO_CONTACTS.ana.id, 'pal_week_goal', 'reto-ana', {
+    at: addDays(lunes, -2).toISOString(),
+    payload: { week: toDayKey(subWeeks(lunes, 1)) },
+  });
+  avisar(DEMO_USER.id, DEMO_CONTACTS.pedro.id, 'invited', 'reto-pedro');
 }
 
 sembrar();
@@ -251,6 +319,12 @@ function puedoMover(userId: string, boardId: string) {
   return b;
 }
 
+
+const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function copiaDeAjustes(a: TogetherSettings): TogetherSettings {
+  return { ...a, muted_pals: [...a.muted_pals], muted_challenges: [...a.muted_challenges] };
+}
 
 function conCasillas(b: Omit<BingoBoard, 'squares'>): BingoBoard {
   return { ...b, squares: squares.filter((q) => q.board_id === b.id).sort((x, y) => x.position - y.position).map((q) => ({ ...q })) };
@@ -300,6 +374,7 @@ export const demoTogether: TogetherApi = {
       { challenge_id: reto.id, user_id: userId, role: 'owner', status: 'active', target: juntos ? null : (input.my_target ?? null), joined_at: creado, created_at: creado },
       { challenge_id: reto.id, user_id: input.pal_id, role: 'member', status: 'invited', target: juntos ? null : (input.pal_target ?? null), joined_at: null, created_at: creado },
     );
+    avisar(input.pal_id, userId, 'invited', reto.id);
     emitDataChange();
     return conGente(reto);
   },
@@ -307,12 +382,14 @@ export const demoTogether: TogetherApi = {
   async respondToInvitation(userId, challengeId, accept) {
     await delay(100);
     cambiarEstado(userId, challengeId, accept ? 'active' : 'declined');
+    if (accept) avisarAlPal(challengeId, userId, 'accepted');
     emitDataChange();
   },
 
   async setMyStatus(userId, challengeId, status) {
     await delay(100);
     cambiarEstado(userId, challengeId, status);
+    if (status === 'left') avisarAlPal(challengeId, userId, 'left');
     emitDataChange();
   },
 
@@ -331,6 +408,7 @@ export const demoTogether: TogetherApi = {
     if (reto.status === 'ended') return;
     reto.status = 'ended';
     reto.ended_at = ahora();
+    avisarAlPal(challengeId, userId, 'ended');
     emitDataChange();
   },
 
@@ -383,6 +461,7 @@ export const demoTogether: TogetherApi = {
         ...datos,
       };
       checkins.push(nuevo);
+      revisarMetaSemanal(nuevo);
       return { ...nuevo };
     });
     emitDataChange();
@@ -498,9 +577,56 @@ export const demoTogether: TogetherApi = {
       const c = checkins.find((x) => x.id === checkinId);
       if (!c || c.user_id !== userId || c.challenge_id !== b.challenge_id) throw new AuthUiError(t().errors.bingoCheckin);
       if (squares.some((x) => x.board_id === b.id && x.checkin_id === checkinId && x.id !== q.id)) throw new AuthUiError(t().errors.alreadyExists);
+      const reto = retoDe(b.challenge_id);
+      const lado = reto.bingo_size;
+      const regla = reto.bingo_win;
+      const faltaban = lado && regla ? estadoBingo(conCasillas(b), lado, regla).faltan : 1;
       Object.assign(q, { checkin_id: checkinId, marked_by: userId, marked_at: ahora() });
       if (!b.started_at) b.started_at = ahora();
+      // Como `together_notify_bingo`: la marca que completa avisa al pal; en el compartido, también a mí.
+      if (lado && regla && faltaban > 0 && estadoBingo(conCasillas(b), lado, regla).faltan === 0) {
+        const compartido = b.owner_id === null;
+        const extra = { checkinId, payload: { board: b.id, shared: compartido } };
+        avisarAlPal(reto.id, userId, 'bingo_won', extra);
+        if (compartido) avisar(userId, null, 'bingo_won', reto.id, extra);
+      }
     }
     emitDataChange();
+  },
+
+  async listNotifications(userId) {
+    await delay(60);
+    return avisos
+      .filter((a) => a.recipient_id === userId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .slice(0, 100)
+      .map((a) => ({ ...a, payload: { ...a.payload } }));
+  },
+
+  async markNotificationsRead(userId, ids) {
+    await delay(40);
+    const cuando = ahora();
+    let cambio = false;
+    for (const a of avisos) {
+      if (a.recipient_id === userId && !a.read_at && ids.includes(a.id)) {
+        a.read_at = cuando;
+        cambio = true;
+      }
+    }
+    if (cambio) emitDataChange();
+  },
+
+  async getTogetherSettings(userId) {
+    await delay(40);
+    return copiaDeAjustes(ajustesDe.get(userId) ?? ajustesDeOmision());
+  },
+
+  async saveTogetherSettings(userId, cambios) {
+    await delay(60);
+    const nuevos = { ...(ajustesDe.get(userId) ?? ajustesDeOmision()), ...cambios };
+    if (!HORA.test(nuevos.quiet_start) || !HORA.test(nuevos.quiet_end)) throw new AuthUiError(t().errors.togetherRules);
+    ajustesDe.set(userId, copiaDeAjustes(nuevos));
+    emitDataChange();
+    return copiaDeAjustes(nuevos);
   },
 };

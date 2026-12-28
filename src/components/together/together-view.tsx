@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ChallengeCard } from '@/components/together/challenge-card';
 import { MoveSheet } from '@/components/together/move-sheet';
+import { NoticesEntry } from '@/components/together/notice-list';
 import { AppText, Button, EmptyState, ErrorState, LoadingState } from '@/components/ui';
 import { IconSize, IconStroke, Spacing } from '@/constants/theme';
 import { usePeopleColors } from '@/hooks/use-connections';
@@ -90,6 +91,7 @@ export function TogetherView() {
   return (
     <View style={styles.contenedor}>
       <AppText color="textSecondary">{tx.together.intro}</AppText>
+      <NoticesEntry />
       <Button
         title={tx.together.newChallenge}
         icon={<Plus size={IconSize.inline} strokeWidth={IconStroke} color={theme.onInk} />}

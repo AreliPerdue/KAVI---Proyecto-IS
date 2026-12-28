@@ -5,7 +5,16 @@
 import { getSupabase } from '@/lib/supabase';
 import type { TogetherApi } from '@/services/contracts';
 import { toError, unwrap } from '@/services/supabase/errors';
-import type { BingoBoard, ChallengeCheckin, ChallengeWithPeople, CheckinReaction, MissionSwap } from '@/types/domain';
+import { ajustesDeOmision, horaCorta } from '@/lib/together/notifications';
+import type {
+  BingoBoard,
+  ChallengeCheckin,
+  ChallengeWithPeople,
+  CheckinReaction,
+  MissionSwap,
+  TogetherNotification,
+  TogetherSettings,
+} from '@/types/domain';
 
 const COLUMNAS_RETO =
   'id, created_by, name, description, kind, unit, cadence, mode, vs, game, shared_target, exercise_ids, starts_on, ends_on, bingo_size, bingo_win, bingo_shared, status, ended_at, created_at';
@@ -17,7 +26,21 @@ const COLUMNAS_CHECKIN =
 const COLUMNAS_REACCION = 'checkin_id, user_id, reaction, created_at';
 const COLUMNAS_CAMBIO = 'challenge_id, day, swapped_by, created_at';
 const COLUMNAS_CASILLA = 'id, board_id, position, activity_id, checkin_id, marked_by, marked_at';
+const COLUMNAS_AVISO = 'id, recipient_id, actor_id, kind, challenge_id, checkin_id, payload, read_at, created_at';
+const COLUMNAS_AJUSTES = 'muted_pals, muted_challenges, nudges, quiet_start, quiet_end, time_zone';
 const SELECT_TABLERO = `id, challenge_id, owner_id, created_by, started_at, created_at, squares:bingo_squares(${COLUMNAS_CASILLA})`;
+
+function ajustes(fila: TogetherSettings | null): TogetherSettings {
+  if (!fila) return ajustesDeOmision();
+  return {
+    muted_pals: fila.muted_pals ?? [],
+    muted_challenges: fila.muted_challenges ?? [],
+    nudges: fila.nudges,
+    quiet_start: horaCorta(fila.quiet_start),
+    quiet_end: horaCorta(fila.quiet_end),
+    time_zone: fila.time_zone,
+  };
+}
 
 function tablero(fila: BingoBoard): BingoBoard {
   return { ...fila, squares: [...(fila.squares ?? [])].sort((a, b) => a.position - b.position) };
@@ -249,5 +272,42 @@ export const supabaseTogether: TogetherApi = {
     // Quién y cuándo los pone la base (trigger `bingo_square_rules`).
     const { error } = await getSupabase().from('bingo_squares').update({ checkin_id: checkinId }).eq('id', squareId);
     if (error) throw toError(error);
+  },
+
+  async listNotifications(_userId) {
+    const filas = unwrap(
+      await getSupabase().from('notifications').select(COLUMNAS_AVISO).order('created_at', { ascending: false }).limit(100),
+    );
+    return filas as unknown as TogetherNotification[];
+  },
+
+  async markNotificationsRead(_userId, ids) {
+    if (ids.length === 0) return;
+    // La base solo deja tocar `read_at` y solo de los avisos propios.
+    const { error } = await getSupabase()
+      .from('notifications')
+      .update({ read_at: new Date().toISOString() })
+      .in('id', [...ids])
+      .is('read_at', null);
+    if (error) throw toError(error);
+  },
+
+  async getTogetherSettings(userId) {
+    // Sin fila todavía (nunca se guardó nada) no es error: valen los de omisión.
+    const { data, error } = await getSupabase().from('together_settings').select(COLUMNAS_AJUSTES).eq('user_id', userId).maybeSingle();
+    if (error) throw toError(error);
+    return ajustes(data as unknown as TogetherSettings | null);
+  },
+
+  async saveTogetherSettings(userId, cambios) {
+    const actuales = await supabaseTogether.getTogetherSettings(userId);
+    const fila = unwrap(
+      await getSupabase()
+        .from('together_settings')
+        .upsert({ ...actuales, ...cambios, user_id: userId, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+        .select(COLUMNAS_AJUSTES)
+        .single(),
+    );
+    return ajustes(fila as unknown as TogetherSettings);
   },
 };

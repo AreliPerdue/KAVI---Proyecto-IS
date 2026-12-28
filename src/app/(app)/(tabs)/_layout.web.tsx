@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText, Wordmark } from '@/components/ui';
 import { IconSize, IconStroke, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
-import { useSharedBadgeCount } from '@/hooks/use-shared-badge';
+import { useModuleBadges } from '@/hooks/use-shared-badge';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n';
 
@@ -90,7 +90,7 @@ function TopBar({ children, ...props }: TopBarProps) {
 export default function TabsLayoutWeb() {
   const tx = useT();
   const router = useRouter();
-  const badge = useSharedBadgeCount();
+  const badgeDe = useModuleBadges();
   return (
     <Tabs>
       <TabList asChild>
@@ -101,7 +101,7 @@ export default function TabsLayoutWeb() {
               <TabButton key="library" label={tx.nav.modules.library} Icon={LibraryBig} onPress={() => router.push('/(app)/library')} />
             ) : null,
             <TabTrigger key={name} name={name} href={href} asChild>
-              <TabButton label={name === 'calendar' ? tx.nav.calendar : tx.nav.modules[name]} Icon={Icon} badge={name === 'shared' ? badge : 0} />
+              <TabButton label={name === 'calendar' ? tx.nav.calendar : tx.nav.modules[name]} Icon={Icon} badge={name === 'calendar' ? 0 : badgeDe(name)} />
             </TabTrigger>,
           ])}
         </TopBar>

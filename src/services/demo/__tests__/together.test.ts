@@ -244,3 +244,76 @@ describe('Bingo (T419)', () => {
     expect(await api.listBingoBoards(LUIS, ['reto-bingo'])).toEqual([]);
   });
 });
+
+describe('avisos (T420)', () => {
+  it('el escenario trae tres avisos, dos sin leer, y marcarlos solo toca los míos', async () => {
+    const api = fresh();
+    const avisos = await api.listNotifications(YO);
+    expect(avisos.map((a) => a.kind).sort()).toEqual(['accepted', 'invited', 'pal_week_goal']);
+    expect(avisos.filter((a) => !a.read_at)).toHaveLength(2);
+    expect(avisos[0].created_at >= avisos[1].created_at).toBe(true);
+    await api.markNotificationsRead(ANA, avisos.map((a) => a.id));
+    expect((await api.listNotifications(YO)).filter((a) => !a.read_at)).toHaveLength(2);
+    await api.markNotificationsRead(YO, avisos.map((a) => a.id));
+    expect((await api.listNotifications(YO)).every((a) => a.read_at)).toBe(true);
+    expect(await api.listNotifications(LUIS)).toEqual([]);
+  });
+
+  it('invitar, aceptar, salir y terminar avisan al pal, nunca a quien lo hizo', async () => {
+    const api = fresh();
+    const r = await api.createChallenge(YO, reto());
+    expect((await api.listNotifications(ANA)).map((a) => a.kind)).toEqual(['invited']);
+    await api.respondToInvitation(ANA, r.id, true);
+    expect((await api.listNotifications(YO)).filter((a) => a.challenge_id === r.id).map((a) => a.kind)).toEqual(['accepted']);
+    await api.setMyStatus(ANA, r.id, 'left');
+    await api.endChallenge(YO, r.id);
+    const mios = (await api.listNotifications(YO)).filter((a) => a.challenge_id === r.id).map((a) => a.kind);
+    expect(mios.sort()).toEqual(['accepted', 'left']);
+    // Ana ya salió: el fin del reto no le llega.
+    expect((await api.listNotifications(ANA)).map((a) => a.kind)).toEqual(['invited']);
+  });
+
+  it('cruzar la meta de la semana avisa una vez', async () => {
+    const api = fresh();
+    const r = await api.createChallenge(YO, reto({ kind: 'minutes', unit: 'minutes', my_target: 30 }));
+    await api.respondToInvitation(ANA, r.id, true);
+    const mov = (id: string, minutes: number) => ({ challenge_id: r.id, day: hoy(), activity_type: 'walk', minutes, source: 'manual' as const, source_id: id });
+    await api.saveCheckins(YO, [mov('m1', 20)]);
+    expect((await api.listNotifications(ANA)).some((a) => a.kind === 'pal_week_goal')).toBe(false);
+    await api.saveCheckins(YO, [mov('m2', 15)]);
+    await api.saveCheckins(YO, [mov('m3', 15)]);
+    expect((await api.listNotifications(ANA)).filter((a) => a.kind === 'pal_week_goal')).toHaveLength(1);
+  });
+
+  it('completar el Bingo avisa al pal', async () => {
+    const api = fresh();
+    const t = await api.createBingoBoard(YO, 'reto-bingo', false, Array.from({ length: 16 }, (_, i) => `a${i}`));
+    for (const pos of [0, 1, 2, 3]) {
+      const [c] = await api.saveCheckins(YO, [{ challenge_id: 'reto-bingo', day: hoy(), activity_type: 'walk', source: 'manual', source_id: `b${pos}` }]);
+      await api.markBingoSquare(YO, t.squares[pos].id, c.id);
+    }
+    const bingo = (await api.listNotifications(ANA)).filter((a) => a.kind === 'bingo_won');
+    expect(bingo).toEqual([expect.objectContaining({ actor_id: YO, payload: { board: t.id, shared: false } })]);
+  });
+
+  it('silenciar a un pal o un reto corta sus avisos, pero no las invitaciones', async () => {
+    const api = fresh();
+    await api.saveTogetherSettings(ANA, { muted_pals: [YO] });
+    const r = await api.createChallenge(YO, reto());
+    await api.respondToInvitation(ANA, r.id, true);
+    await api.saveTogetherSettings(YO, { muted_challenges: [r.id] });
+    await api.setMyStatus(ANA, r.id, 'left');
+    expect((await api.listNotifications(ANA)).map((a) => a.kind)).toEqual(['invited']);
+    expect((await api.listNotifications(YO)).filter((a) => a.challenge_id === r.id).map((a) => a.kind)).toEqual(['accepted']);
+  });
+
+  it('ajustes: de omisión sin guardar, se combinan al guardar y rechazan horas inválidas', async () => {
+    const api = fresh();
+    expect(await api.getTogetherSettings(YO)).toEqual(expect.objectContaining({ nudges: true, quiet_start: '22:00', quiet_end: '08:00', muted_pals: [] }));
+    await api.saveTogetherSettings(YO, { nudges: false });
+    const a = await api.saveTogetherSettings(YO, { quiet_start: '23:30' });
+    expect(a).toEqual(expect.objectContaining({ nudges: false, quiet_start: '23:30', quiet_end: '08:00' }));
+    await expect(api.saveTogetherSettings(YO, { quiet_end: '25:00' })).rejects.toThrow();
+    expect((await api.getTogetherSettings(ANA)).nudges).toBe(true);
+  });
+});

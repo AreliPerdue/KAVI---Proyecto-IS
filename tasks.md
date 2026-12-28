@@ -1784,9 +1784,10 @@ diario visual, el álbum de stickers, los demás juegos y los grupos van en spec
   (RF-TG17 – RF-TG19) Dep: T418
 
 ### T3 · Ánimo y avisos
-- [ ] T420 Avisos dentro de la app: `notifications` (sin inserción desde el cliente) y `together_settings` con
-  RLS, funciones en `api/` que crean los avisos verificando reto, silencios y horas de silencio, lista "Avisos" en
-  Together con número en Fitness, y Ajustes → Together. (RF-TG25, RF-TG27, RF-TG28) Dep: T415
+- [x] T420 Avisos dentro de la app: `notifications` (sin inserción desde el cliente) y `together_settings` con
+  RLS, triggers `security definer` en la base que crean los avisos verificando reto y silencios (las horas de
+  silencio las usa el push de T422), lista "Avisos" en Together con número en Fitness, y Ajustes → Together.
+  (RF-TG25, RF-TG27, RF-TG28) Dep: T415
 - [ ] T421 Reacciones y empujoncitos (máximo 3 al día, también en el servidor), con su aviso.
   (RF-TG23, RF-TG24) Dep: T420
 - [ ] T422 Push en Android: `push_tokens` con RLS, registrar el token del dispositivo, enviar por el servicio de

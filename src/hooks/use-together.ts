@@ -15,20 +15,33 @@ import {
   deleteBingoBoard,
   deleteCheckin,
   endChallenge,
+  getTogetherSettings,
   listBingoBoards,
   listChallenges,
   listCheckins,
   listMissionSwaps,
+  listNotifications,
   markBingoSquare,
+  markNotificationsRead,
   respondToInvitation,
   saveCheckins,
+  saveTogetherSettings,
   setBingoSquare,
   setMyChallengeStatus,
   setMyChallengeTarget,
   swapMission,
 } from '@/services/together';
 import { getWorkout, listWorkouts } from '@/services/workouts';
-import type { BingoBoard, ChallengeCheckin, ChallengeWithPeople, MissionSwap, NewChallengeInput } from '@/types/domain';
+import { noLeidos } from '@/lib/together/notifications';
+import type {
+  BingoBoard,
+  ChallengeCheckin,
+  ChallengeWithPeople,
+  MissionSwap,
+  NewChallengeInput,
+  TogetherNotification,
+  TogetherSettings,
+} from '@/types/domain';
 
 export const togetherKeys = {
   all: ['together'] as const,
@@ -36,7 +49,65 @@ export const togetherKeys = {
   checkins: (userId: string | null, ids: readonly string[]) => ['together', 'checkins', userId, [...ids].sort().join(',')] as const,
   swaps: (userId: string | null, ids: readonly string[]) => ['together', 'swaps', userId, [...ids].sort().join(',')] as const,
   bingo: (userId: string | null, ids: readonly string[]) => ['together', 'bingo', userId, [...ids].sort().join(',')] as const,
+  notifications: (userId: string | null) => ['together', 'notifications', userId] as const,
+  settings: (userId: string | null) => ['together', 'settings', userId] as const,
 };
+
+/** Mis avisos de Together, los más nuevos primero (RF-TG25). Realtime los recarga cuando llega uno. */
+export function useNotifications() {
+  const { userId } = useAuth();
+  return useQuery<TogetherNotification[]>({
+    queryKey: togetherKeys.notifications(userId),
+    queryFn: () => listNotifications(userId as string),
+    enabled: !!userId,
+  });
+}
+
+/** El número de la pestaña de Fitness: avisos sin leer. */
+export function useUnreadNotificationCount(): number {
+  const avisos = useNotifications();
+  return noLeidos(avisos.data ?? []);
+}
+
+/** Marca como leídos; el número baja en cuanto se llama, sin esperar a la red. */
+export function useMarkNotificationsRead() {
+  const { userId } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: readonly string[]) => markNotificationsRead(userId as string, ids),
+    onMutate: (ids) => {
+      const cuando = new Date().toISOString();
+      queryClient.setQueryData<TogetherNotification[]>(togetherKeys.notifications(userId), (lista) =>
+        lista?.map((a) => (ids.includes(a.id) && !a.read_at ? { ...a, read_at: cuando } : a)),
+      );
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: togetherKeys.notifications(userId) }),
+  });
+}
+
+/** Mis ajustes de Together (RF-TG28). */
+export function useTogetherSettings() {
+  const { userId } = useAuth();
+  return useQuery<TogetherSettings>({
+    queryKey: togetherKeys.settings(userId),
+    queryFn: () => getTogetherSettings(userId as string),
+    enabled: !!userId,
+  });
+}
+
+export function useSaveTogetherSettings() {
+  const { userId } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (cambios: Partial<TogetherSettings>) => saveTogetherSettings(userId as string, cambios),
+    // Se ve al instante; dos toques seguidos parten de lo ya cambiado y no se pisan.
+    onMutate: (cambios) => {
+      queryClient.setQueryData<TogetherSettings>(togetherKeys.settings(userId), (antes) => (antes ? { ...antes, ...cambios } : antes));
+    },
+    onSuccess: (ajustes) => queryClient.setQueryData(togetherKeys.settings(userId), ajustes),
+    onError: () => queryClient.invalidateQueries({ queryKey: togetherKeys.settings(userId) }),
+  });
+}
 
 /** Tableros de Bingo de esos retos (RF-TG17 – RF-TG19). */
 export function useBingoBoards(challengeIds: readonly string[]) {

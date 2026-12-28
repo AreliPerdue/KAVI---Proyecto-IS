@@ -14,9 +14,11 @@ jest.mock('@/hooks/use-together', () => ({
   useBingoBoards: () => ({ data: [] }),
   usePeopleInChallenges: () => (id: string) => ({ id, nombre: id === 'ana' ? 'Ana Torres' : '', avatar_url: null, username: id }),
   useSyncWorkoutCheckins: () => mockSync,
+  useUnreadNotificationCount: () => mockSinLeer,
   useMoveMutations: () => ({ register: { mutate: jest.fn() }, update: { mutate: jest.fn() }, remove: { mutate: jest.fn() } }),
 }));
 const mockSync = jest.fn(() => Promise.resolve());
+let mockSinLeer = 0;
 jest.mock('@/providers', () => ({ useAuth: () => ({ userId: 'yo' }), useSnackbar: () => jest.fn(), useConfirm: () => jest.fn() }));
 
 /* eslint-disable-next-line @typescript-eslint/no-require-imports -- tras los mocks */
@@ -38,6 +40,22 @@ function reto(id: string, nombre: string, yo: string, extra: Partial<ChallengeWi
 }
 
 describe('TogetherView', () => {
+  it('la fila de Avisos dice cuántos hay sin leer y abre la lista (RF-TG25)', async () => {
+    mockRetos = { data: [], isPending: false, isError: false };
+    mockSinLeer = 2;
+    await render(<TogetherView />);
+    expect(screen.getByLabelText(g.notices.unread(2))).toBeTruthy();
+    await fireEvent.press(screen.getByText(g.notices.title));
+    expect(globalThis.mockRouter.push).toHaveBeenCalledWith('/(app)/together-notices');
+    mockSinLeer = 0;
+  });
+
+  it('sin avisos nuevos dice que todo está leído', async () => {
+    mockRetos = { data: [], isPending: false, isError: false };
+    await render(<TogetherView />);
+    expect(screen.getByText(g.notices.allRead)).toBeTruthy();
+  });
+
   it('separa invitaciones, activos y terminados', async () => {
     mockRetos = {
       data: [reto('a', 'Invitación', 'invited'), reto('b', 'Andando', 'active'), reto('c', 'Viejo', 'active', { status: 'ended', ended_at: new Date().toISOString() })],

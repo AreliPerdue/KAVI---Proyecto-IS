@@ -101,6 +101,7 @@ function App() {
       <Stack.Screen name="theme/new" options={{ presentation: modal }} />
       <Stack.Screen name="challenge/new" options={{ presentation: modal }} />
       <Stack.Screen name="challenge/[id]" options={{ presentation: modal }} />
+      <Stack.Screen name="together-notices" options={{ presentation: modal }} />
       {/*
         * El detalle se presentaba como `formSheet` en iOS y daba problemas: el contenido
         * abría fuera de la zona visible y desaparecía al desplazar o tocar. La causa es

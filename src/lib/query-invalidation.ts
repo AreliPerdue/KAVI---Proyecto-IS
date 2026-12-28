@@ -64,6 +64,7 @@ const POR_TABLA: Record<string, readonly (readonly string[])[]> = {
   challenge_mission_swaps: [['together']],
   bingo_boards: [['together']],
   bingo_squares: [['together']],
+  notifications: [['together', 'notifications']],
 };
 
 /** Cuánto dura "acabo de cambiar mis listas": el eco de Realtime llega antes de eso. */
