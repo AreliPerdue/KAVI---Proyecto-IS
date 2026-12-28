@@ -1,16 +1,19 @@
+import { addDays } from 'date-fns';
 import { useRouter } from 'expo-router';
-import { Plus, Users } from 'lucide-react-native';
-import { useMemo } from 'react';
+import { Footprints, Plus, Users } from 'lucide-react-native';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ChallengeCard } from '@/components/together/challenge-card';
+import { MoveSheet } from '@/components/together/move-sheet';
 import { AppText, Button, EmptyState, ErrorState, LoadingState } from '@/components/ui';
 import { IconSize, IconStroke, Spacing } from '@/constants/theme';
 import { usePeopleColors } from '@/hooks/use-connections';
 import { useTheme } from '@/hooks/use-theme';
-import { useChallengeCheckins, useChallenges, usePeopleInChallenges } from '@/hooks/use-together';
+import { useChallengeCheckins, useChallenges, usePeopleInChallenges, useSyncWorkoutCheckins } from '@/hooks/use-together';
 import { useT } from '@/i18n';
 import { toDayKey } from '@/lib/dates';
+import { retosDondeCuenta } from '@/lib/together/checkins';
 import { useAuth } from '@/providers';
 import type { ChallengeWithPeople } from '@/types/domain';
 
@@ -30,6 +33,13 @@ export function TogetherView() {
   const colores = usePeopleColors();
   const hoy = toDayKey(new Date());
   const yo = userId ?? '';
+  const [moviendo, setMoviendo] = useState(false);
+  const sincronizar = useSyncWorkoutCheckins();
+
+  // Al abrir Together se ponen al día los entrenos de hoy y ayer (RF-TG9). Si falla, la próxima vez lo arregla.
+  useEffect(() => {
+    sincronizar().catch(() => undefined);
+  }, [sincronizar]);
 
   const { invitaciones, activos, terminados } = useMemo(() => {
     const todos = retos.data ?? [];
@@ -69,6 +79,8 @@ export function TogetherView() {
   if (retos.isPending) return <LoadingState />;
 
   const vacio = invitaciones.length + activos.length + terminados.length === 0;
+  const ayer = toDayKey(addDays(new Date(), -1));
+  const puedoMoverme = retosDondeCuenta(activos, yo, hoy).length + retosDondeCuenta(activos, yo, ayer).length > 0;
   return (
     <View style={styles.contenedor}>
       <AppText color="textSecondary">{tx.together.intro}</AppText>
@@ -77,6 +89,14 @@ export function TogetherView() {
         icon={<Plus size={IconSize.inline} strokeWidth={IconStroke} color={theme.onInk} />}
         onPress={() => router.push('/(app)/challenge/new')}
       />
+      {puedoMoverme ? (
+        <Button
+          title={tx.together.move.button}
+          variant="secondary"
+          icon={<Footprints size={IconSize.inline} strokeWidth={IconStroke} color={theme.text} />}
+          onPress={() => setMoviendo(true)}
+        />
+      ) : null}
       {vacio ? (
         <EmptyState
           icon={<Users size={32} strokeWidth={IconStroke} color={theme.textTertiary} />}
@@ -87,6 +107,7 @@ export function TogetherView() {
       {seccion(tx.together.invitations, invitaciones)}
       {seccion(tx.together.active, activos)}
       {seccion(tx.together.ended, terminados)}
+      <MoveSheet visible={moviendo} onClose={() => setMoviendo(false)} retos={retos.data ?? []} />
     </View>
   );
 }

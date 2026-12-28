@@ -1,11 +1,11 @@
 import { addDays, addMonths, isBefore, startOfDay } from 'date-fns';
 import { useRouter } from 'expo-router';
-import { Check, Minus, Plus } from 'lucide-react-native';
+import { Check } from 'lucide-react-native';
 import { type ReactNode, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ModalHeader } from '@/components/modal-header';
-import { metaEnTexto } from '@/components/together/challenge-parts';
+import { Contador, metaEnTexto } from '@/components/together/challenge-parts';
 import {
   AppText,
   Avatar,
@@ -14,7 +14,6 @@ import {
   DatePickerSheet,
   EmptyState,
   FieldButton,
-  IconButton,
   LoadingState,
   Screen,
   Segmented,
@@ -25,7 +24,7 @@ import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
 import { useContacts } from '@/hooks/use-connections';
 import { useTheme } from '@/hooks/use-theme';
 import { useTogetherMutations } from '@/hooks/use-together';
-import { type Dictionary, useLanguage, useT } from '@/i18n';
+import { useLanguage, useT } from '@/i18n';
 import { formatShortDate, toDayKey } from '@/lib/dates';
 import { useSnackbar } from '@/providers';
 import type { ChallengeCadence, ChallengeKind, ChallengeMode, ChallengeUnit, NewChallengeInput } from '@/types/domain';
@@ -350,46 +349,6 @@ function Opcion({
   );
 }
 
-/** Meta con botones de menos y más, en pasos de la unidad. */
-function Contador({
-  tx,
-  etiqueta,
-  valor,
-  onCambio,
-  paso,
-  max,
-  texto,
-}: {
-  tx: Dictionary;
-  etiqueta: string;
-  valor: number;
-  onCambio: (n: number) => void;
-  paso: number;
-  max: number;
-  texto: string;
-}) {
-  const theme = useTheme();
-  const w = tx.together.wizard;
-  return (
-    <View style={[styles.contador, { borderColor: theme.border, backgroundColor: theme.surface }]}>
-      <View style={styles.flex}>
-        <AppText variant="label" color="textSecondary">
-          {etiqueta}
-        </AppText>
-        <AppText variant="bodyStrong" tabular accessibilityLiveRegion="polite">
-          {texto}
-        </AppText>
-      </View>
-      <IconButton label={`${w.less}: ${etiqueta}`} onPress={() => onCambio(Math.max(paso, valor - paso))} disabled={valor <= paso}>
-        <Minus size={IconSize.action} strokeWidth={IconStroke} color={theme.text} />
-      </IconButton>
-      <IconButton label={`${w.more}: ${etiqueta}`} onPress={() => onCambio(Math.min(max, valor + paso))} disabled={valor >= max}>
-        <Plus size={IconSize.action} strokeWidth={IconStroke} color={theme.text} />
-      </IconButton>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   contenido: { gap: Spacing.lg },
   seccion: { gap: Spacing.sm },
@@ -398,7 +357,6 @@ const styles = StyleSheet.create({
   opcion: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, minHeight: 56, padding: Spacing.md, borderWidth: 1, borderRadius: Radius.md, borderCurve: 'continuous' },
   opcionElegida: { borderWidth: 2, padding: Spacing.md - 1 },
   deshabilitada: { opacity: 0.5 },
-  contador: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, padding: Spacing.md, borderWidth: 1, borderRadius: Radius.md, borderCurve: 'continuous' },
   resumen: { gap: Spacing.xs, padding: Spacing.md, borderWidth: 1, borderRadius: Radius.md, borderCurve: 'continuous' },
   navegacion: { flexDirection: 'row', gap: Spacing.sm },
   flex: { flex: 1 },

@@ -1,19 +1,26 @@
+import { addDays } from 'date-fns';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { useContacts } from '@/hooks/use-connections';
 import { useMyProfile } from '@/hooks/use-profile';
+import { toDayKey } from '@/lib/dates';
+import { uuidv4 } from '@/lib/gym/ids';
+import { checkinsDeMovimiento, diaAbierto, planDeEntrenos, retosDondeCuenta, type Movimiento } from '@/lib/together/checkins';
 import { useAuth } from '@/providers';
 import {
   cancelChallenge,
   createChallenge,
+  deleteCheckin,
   endChallenge,
   listChallenges,
   listCheckins,
   respondToInvitation,
+  saveCheckins,
   setMyChallengeStatus,
   setMyChallengeTarget,
 } from '@/services/together';
+import { getWorkout, listWorkouts } from '@/services/workouts';
 import type { ChallengeCheckin, ChallengeWithPeople, NewChallengeInput } from '@/types/domain';
 
 export const togetherKeys = {
@@ -85,5 +92,101 @@ export function useTogetherMutations() {
     }),
     end: useMutation({ mutationFn: (id: string) => endChallenge(yo, id), onSuccess: recargar }),
     cancel: useMutation({ mutationFn: (id: string) => cancelChallenge(yo, id), onSuccess: recargar }),
+  };
+}
+
+/** Retos donde puedo registrar algo hoy o ayer: los únicos cuyos check-ins se tocan. */
+function retosAbiertos(retos: readonly ChallengeWithPeople[], userId: string, hoy: string, ayer: string) {
+  const ids = new Set([...retosDondeCuenta(retos, userId, hoy), ...retosDondeCuenta(retos, userId, ayer)].map((r) => r.id));
+  return retos.filter((r) => ids.has(r.id));
+}
+
+/**
+ * Los entrenos de KAVI cuentan solos (RF-TG9): pone al día los check-ins de hoy y ayer con lo que dice el Gym
+ * Tracker. Se llama al terminar una sesión y al abrir Together; como compara antes de escribir, llamarla de más no
+ * cuesta nada, y si falla (sin conexión) la siguiente vez lo arregla.
+ */
+export function useSyncWorkoutCheckins() {
+  const { userId } = useAuth();
+  const queryClient = useQueryClient();
+  return useCallback(async () => {
+    if (!userId) return;
+    const hoy = toDayKey(new Date());
+    const ayer = toDayKey(addDays(new Date(), -1));
+    const retos = await queryClient.fetchQuery({ queryKey: togetherKeys.challenges(userId), queryFn: () => listChallenges(userId) });
+    const abiertos = retosAbiertos(retos, userId, hoy, ayer);
+    if (abiertos.length === 0) return;
+    const [existentes, sesiones] = await Promise.all([
+      listCheckins(userId, abiertos.map((r) => r.id)),
+      listWorkouts(userId),
+    ]);
+    const cerca = sesiones.filter((w) => w.status === 'completed' && diaAbierto(toDayKey(new Date(w.performed_at)), hoy));
+    // Las series solo hacen falta si algún reto suma repeticiones; si no, basta la lista.
+    const conReps = abiertos.some((r) => r.unit === 'reps');
+    const entrenos = conReps ? await Promise.all(cerca.map((w) => getWorkout(w.id))) : cerca.map((w) => ({ ...w, exercises: [], groups: [] }));
+    const plan = planDeEntrenos(entrenos, abiertos, existentes, userId, hoy);
+    if (plan.guardar.length === 0 && plan.borrar.length === 0) return;
+    await saveCheckins(userId, plan.guardar);
+    await Promise.all(plan.borrar.map((id) => deleteCheckin(userId, id)));
+    await queryClient.invalidateQueries({ queryKey: togetherKeys.all });
+  }, [userId, queryClient]);
+}
+
+export type CambiosDeMovimiento = { tipo: string; minutos: number; reps?: number | null; nota?: string | null };
+
+/**
+ * "Me moví" (RF-TG10) y sus correcciones hasta el día siguiente (RF-TG13). Un movimiento vive en todos los retos
+ * donde contó con el mismo `source_id`, así que corregirlo o borrarlo lo cambia en todos a la vez.
+ */
+export function useMoveMutations() {
+  const { userId } = useAuth();
+  const queryClient = useQueryClient();
+  const recargar = () => queryClient.invalidateQueries({ queryKey: togetherKeys.all });
+  const yo = userId as string;
+
+  /** Mis check-ins con ese `source_id` en los retos donde todavía se puede corregir, con la unidad de su reto. */
+  const delMovimiento = async (sourceId: string) => {
+    const retos = await queryClient.fetchQuery({ queryKey: togetherKeys.challenges(yo), queryFn: () => listChallenges(yo) });
+    if (retos.length === 0) return [];
+    const unidad = new Map(retos.map((r) => [r.id, r.unit]));
+    const hoy = toDayKey(new Date());
+    return (await listCheckins(yo, retos.map((r) => r.id)))
+      .filter((c) => c.user_id === yo && c.source_id === sourceId && diaAbierto(c.day, hoy))
+      .map((c) => ({ ...c, sumaReps: unidad.get(c.challenge_id) === 'reps' }));
+  };
+
+  return {
+    register: useMutation({
+      mutationFn: ({ retos, movimiento }: { retos: readonly ChallengeWithPeople[]; movimiento: Movimiento }) =>
+        saveCheckins(yo, checkinsDeMovimiento(movimiento, retos, yo, uuidv4())),
+      onSuccess: recargar,
+    }),
+    update: useMutation({
+      mutationFn: async ({ sourceId, cambios }: { sourceId: string; cambios: CambiosDeMovimiento }) => {
+        const actuales = await delMovimiento(sourceId);
+        return saveCheckins(
+          yo,
+          actuales.map((c) => ({
+            challenge_id: c.challenge_id,
+            day: c.day,
+            source: c.source,
+            source_id: c.source_id,
+            // Lo que viene de un entreno solo admite nota: los minutos y las reps salen de la sesión.
+            activity_type: c.source === 'manual' ? cambios.tipo : c.activity_type,
+            minutes: c.source === 'manual' ? cambios.minutos : c.minutes,
+            reps: c.source === 'manual' && c.sumaReps ? (cambios.reps ?? null) : c.reps,
+            note: cambios.nota?.trim() || null,
+          })),
+        );
+      },
+      onSuccess: recargar,
+    }),
+    remove: useMutation({
+      mutationFn: async (sourceId: string) => {
+        const actuales = await delMovimiento(sourceId);
+        await Promise.all(actuales.filter((c) => c.source === 'manual').map((c) => deleteCheckin(yo, c.id)));
+      },
+      onSuccess: recargar,
+    }),
   };
 }

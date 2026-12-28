@@ -1,7 +1,8 @@
+import { Minus, Plus } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Avatar } from '@/components/ui';
-import { Radius, Spacing } from '@/constants/theme';
+import { AppText, Avatar, IconButton } from '@/components/ui';
+import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Persona } from '@/hooks/use-together';
 import type { Dictionary } from '@/i18n';
@@ -64,6 +65,48 @@ export function FilaDeAvance({
   );
 }
 
+/** Un número con botones de menos y más, en pasos (metas del reto, minutos de un "Me moví"). */
+export function Contador({
+  tx,
+  etiqueta,
+  valor,
+  onCambio,
+  paso,
+  max,
+  min = paso,
+  texto,
+}: {
+  tx: Dictionary;
+  etiqueta: string;
+  valor: number;
+  onCambio: (n: number) => void;
+  paso: number;
+  max: number;
+  min?: number;
+  texto: string;
+}) {
+  const theme = useTheme();
+  const w = tx.together.wizard;
+  return (
+    <View style={[styles.contador, { borderColor: theme.border, backgroundColor: theme.surface }]}>
+      <View style={styles.columna}>
+        <AppText variant="label" color="textSecondary">
+          {etiqueta}
+        </AppText>
+        <AppText variant="bodyStrong" tabular accessibilityLiveRegion="polite">
+          {texto}
+        </AppText>
+      </View>
+      <IconButton label={`${w.less}: ${etiqueta}`} onPress={() => onCambio(Math.max(min, valor - paso))} disabled={valor <= min}>
+        <Minus size={IconSize.action} strokeWidth={IconStroke} color={theme.text} />
+      </IconButton>
+      <IconButton label={`${w.more}: ${etiqueta}`} onPress={() => onCambio(Math.min(max, valor + paso))} disabled={valor >= max}>
+        <Plus size={IconSize.action} strokeWidth={IconStroke} color={theme.text} />
+      </IconButton>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   pista: { height: 8, borderRadius: Radius.full, borderCurve: 'continuous', overflow: 'hidden' },
   relleno: { height: '100%', borderRadius: Radius.full, borderCurve: 'continuous' },
@@ -71,4 +114,5 @@ const styles = StyleSheet.create({
   columna: { flex: 1, gap: Spacing.xs },
   renglon: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm },
   nombre: { flexShrink: 1 },
+  contador: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, padding: Spacing.md, borderWidth: 1, borderRadius: Radius.md, borderCurve: 'continuous' },
 });

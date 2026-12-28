@@ -11,8 +11,11 @@ jest.mock('@/hooks/use-together', () => ({
   useChallenges: () => mockRetos,
   useChallengeCheckins: () => ({ data: [] }),
   usePeopleInChallenges: () => (id: string) => ({ id, nombre: id === 'ana' ? 'Ana Torres' : '', avatar_url: null, username: id }),
+  useSyncWorkoutCheckins: () => mockSync,
+  useMoveMutations: () => ({ register: { mutate: jest.fn() }, update: { mutate: jest.fn() }, remove: { mutate: jest.fn() } }),
 }));
-jest.mock('@/providers', () => ({ useAuth: () => ({ userId: 'yo' }) }));
+const mockSync = jest.fn(() => Promise.resolve());
+jest.mock('@/providers', () => ({ useAuth: () => ({ userId: 'yo' }), useSnackbar: () => jest.fn(), useConfirm: () => jest.fn() }));
 
 /* eslint-disable-next-line @typescript-eslint/no-require-imports -- tras los mocks */
 const { TogetherView } = require('@/components/together/together-view') as typeof import('@/components/together/together-view');
@@ -62,5 +65,20 @@ describe('TogetherView', () => {
     await render(<TogetherView />);
     await fireEvent.press(screen.getByText(es.common.retry));
     expect(refetch).toHaveBeenCalled();
+  });
+
+  it('pone al día los entrenos al abrir y ofrece "Me moví" con un reto activo', async () => {
+    mockSync.mockClear();
+    mockRetos = { data: [reto('b', 'Andando', 'active')], isPending: false, isError: false };
+    await render(<TogetherView />);
+    expect(mockSync).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByText(g.move.button));
+    expect(screen.getByText(g.move.hint)).toBeTruthy();
+  });
+
+  it('sin retos activos no hay "Me moví"', async () => {
+    mockRetos = { data: [reto('a', 'Invitación', 'invited')], isPending: false, isError: false };
+    await render(<TogetherView />);
+    expect(screen.queryByText(g.move.button)).toBeNull();
   });
 });

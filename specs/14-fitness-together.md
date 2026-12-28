@@ -163,6 +163,12 @@ Tablas nuevas, todas con RLS en la misma migración (P4) y con su versión en el
 - Reglas en la base: tope de dos (trigger después de insertar, para que la RLS rechace primero a quien no está),
   cambios de estado válidos (invitada → activa o rechazó; activa ⇄ pausada; activa o pausada → salió), reglas del reto
   fijas después de crearlo y un reto terminado no vuelve a empezar. Pruebas en `supabase/tests/together.sql`.
+- Los check-ins de entrenos (RF-TG9) los arma el teléfono: al terminar una sesión y al abrir Together se comparan los
+  entrenos terminados de hoy y ayer con sus check-ins y se crea, corrige o quita lo que haga falta (`lib/together/
+  checkins.ts`). Un check-in de entreno solo admite nota: los minutos y las repeticiones salen de la sesión, así que se
+  corrigen editando el entreno. Un "Me moví" usa el mismo `source_id` en todos los retos donde cuenta, y corregirlo o
+  borrarlo lo cambia en todos. Un Rep bank sin ejercicios elegidos suma las repeticiones de todo el entreno (series
+  hechas, sin calentamiento).
 - Los envíos (avisos y push) viven en `api/` de Vercel, como la función del correo al adulto, con la llave de
   servicio solo en el servidor. La tarea programada es un cron de Vercel.
 

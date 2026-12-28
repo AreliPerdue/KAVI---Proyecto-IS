@@ -55,6 +55,8 @@ function mockBanca() {
   return BANCA;
 }
 jest.mock('@/hooks/use-workouts', () => ({ useWorkouts: () => ({ data: [] }), useWorkoutMutations: () => mockMut }));
+const mockSyncRetos = jest.fn(() => Promise.resolve());
+jest.mock('@/hooks/use-together', () => ({ useSyncWorkoutCheckins: () => mockSyncRetos }));
 jest.mock('@/hooks/use-activities-range', () => ({ useActivitiesRange: () => ({ data: [] }) }));
 jest.mock('@/lib/notifications', () => ({ scheduleRestEnd: async () => false, cancelRestEnd: async () => undefined }));
 jest.mock('@/providers', () => ({ useConfirm: () => mockConfirm, useSnackbar: () => mockSnackbar, useAuth: () => ({ userId: 'u1' }) }));
@@ -241,8 +243,20 @@ describe('sesión', () => {
     await montar();
     await fireEvent.press(screen.getByRole('button', { name: 'Terminar sesión' }));
 
-    expect(mockMut.update.mutate).toHaveBeenCalledWith({ id: 'w1', patch: expect.objectContaining({ status: 'completed', ended_at: expect.any(String) }) });
+    expect(mockMut.update.mutate).toHaveBeenCalledWith(
+      { id: 'w1', patch: expect.objectContaining({ status: 'completed', ended_at: expect.any(String) }) },
+      expect.anything(),
+    );
     expect(screen.getByText('Sesión terminada')).toBeTruthy();
+  });
+
+  it('al terminar, el entreno cuenta solo en los retos de Together (RF-TG9)', async () => {
+    mockSyncRetos.mockClear();
+    await montar();
+    await fireEvent.press(screen.getByRole('button', { name: 'Terminar sesión' }));
+    expect(mockSyncRetos).not.toHaveBeenCalled();
+    mockMut.update.mutate.mock.calls.at(-1)[1].onSuccess();
+    expect(mockSyncRetos).toHaveBeenCalledTimes(1);
   });
 
   it('descartar pide confirmación', async () => {

@@ -33,6 +33,7 @@ import { exerciseHistoryQuery, useLegacyConversion } from '@/hooks/use-exercise-
 import { useExerciseMutations, useExercisePrefs, useExercises } from '@/hooks/use-exercises';
 import { useSessionDetail, useSetActions } from '@/hooks/use-set-sync';
 import { useTheme } from '@/hooks/use-theme';
+import { useSyncWorkoutCheckins } from '@/hooks/use-together';
 import { useWorkoutMutations, useWorkouts, workoutKeys } from '@/hooks/use-workouts';
 import { formatDate, formatShortDate, formatTime, fromIso, startOfDay, toIso } from '@/lib/dates';
 import { success, tap } from '@/lib/haptics';
@@ -97,6 +98,7 @@ export default function WorkoutScreen() {
   const sesion = useSessionDetail(id);
   const { saveSet: enviarSerie, removeSet: retirarSerie } = useSetActions(id);
   const mutations = useWorkoutMutations();
+  const sincronizarRetos = useSyncWorkoutCheckins();
   const queryClient = useQueryClient();
   const catalogo = useExercises();
   const prefs = useExercisePrefs();
@@ -528,7 +530,11 @@ export default function WorkoutScreen() {
 
   const terminar = () => {
     if (!data) return;
-    mutations.update.mutate({ id: data.id, patch: { status: 'completed', ended_at: new Date().toISOString() } });
+    mutations.update.mutate(
+      { id: data.id, patch: { status: 'completed', ended_at: new Date().toISOString() } },
+      // Cuenta sola en los retos de Together donde aplique (RF-TG9); si falla, se pone al día al abrir Together.
+      { onSuccess: () => void sincronizarRetos().catch(() => undefined) },
+    );
     useGymStore.getState().stopRest();
     setResumenAbierto(true);
   };

@@ -1,11 +1,13 @@
 /**
- * Fitness Together (spec 14, T415): crear un reto en cuatro pasos y su detalle (aceptar, cancelar, salir).
+ * Fitness Together (spec 14, T415 – T416): crear un reto en cuatro pasos, su detalle (aceptar, cancelar, salir),
+ * "Me moví" y los registros que ve el pal.
  * Los hooks de datos se simulan; las reglas de verdad se prueban en el servicio demo y en la base.
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { es } from '@/i18n/es';
-import type { ChallengeWithPeople, Contact } from '@/types/domain';
+import { toDayKey } from '@/lib/dates';
+import type { ChallengeCheckin, ChallengeWithPeople, Contact } from '@/types/domain';
 
 const YO = 'yo';
 const ANA = 'ana';
@@ -14,6 +16,10 @@ const mockRespond = { mutate: jest.fn(), isPending: false };
 const mockSetStatus = { mutate: jest.fn(), isPending: false };
 const mockEnd = { mutate: jest.fn(), isPending: false };
 const mockCancel = { mutate: jest.fn(), isPending: false };
+const mockRegister = { mutate: jest.fn(), isPending: false };
+const mockUpdate = { mutate: jest.fn(), isPending: false };
+const mockRemove = { mutate: jest.fn(), isPending: false };
+let mockCheckins: ChallengeCheckin[] = [];
 const mockSnackbar = jest.fn();
 const mockConfirm = jest.fn();
 let mockContactos: { data?: Contact[]; isPending: boolean };
@@ -25,7 +31,8 @@ jest.mock('@/hooks/use-connections', () => ({
 }));
 jest.mock('@/hooks/use-together', () => ({
   useChallenges: () => mockRetos,
-  useChallengeCheckins: () => ({ data: [] }),
+  useChallengeCheckins: () => ({ data: mockCheckins }),
+  useMoveMutations: () => ({ register: mockRegister, update: mockUpdate, remove: mockRemove }),
   usePeopleInChallenges: () => (id: string) => ({ id, nombre: id === 'ana' ? 'Ana Torres' : 'Demo', avatar_url: null, username: id }),
   useTogetherMutations: () => ({ create: mockCreate, respond: mockRespond, setStatus: mockSetStatus, setTarget: { mutate: jest.fn() }, end: mockEnd, cancel: mockCancel }),
 }));
@@ -77,7 +84,8 @@ function reto(extra: Partial<ChallengeWithPeople> = {}, estados: [string, string
 }
 
 beforeEach(() => {
-  for (const m of [mockCreate, mockRespond, mockSetStatus, mockEnd, mockCancel]) m.mutate.mockReset();
+  for (const m of [mockCreate, mockRespond, mockSetStatus, mockEnd, mockCancel, mockRegister, mockUpdate, mockRemove]) m.mutate.mockReset();
+  mockCheckins = [];
   mockSnackbar.mockReset();
   mockConfirm.mockReset();
   mockContactos = { data: [contacto(ANA, 'Ana Torres')], isPending: false };
@@ -182,5 +190,74 @@ describe('Detalle del reto (RF-TG5, RF-TG8)', () => {
     mockRetos = { data: [], isPending: false, isError: false };
     await render(<Detalle />);
     expect(screen.getByText(d.gone)).toBeTruthy();
+  });
+});
+
+const HOY = toDayKey(new Date());
+const chk = (extra: Partial<ChallengeCheckin>): ChallengeCheckin => ({
+  id: 'k', challenge_id: 'r1', user_id: YO, day: HOY, activity_type: 'gym', minutes: 60, reps: null, note: null, source: 'kavi', source_id: 'w1',
+  created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...extra,
+});
+const mv = es.together.move;
+const lg = es.together.log;
+
+describe('Me moví y registros (RF-TG9 – RF-TG13)', () => {
+  it('el pal ve solo el resumen, y lo hecho a mano se marca como tal', async () => {
+    mockCheckins = [
+      chk({ id: 'a', user_id: ANA, activity_type: 'walk', minutes: 30, source: 'manual', source_id: 'm9', note: 'Al parque' }),
+      chk({ id: 'b' }),
+    ];
+    await render(<Detalle />);
+    expect(screen.getByText(lg.title)).toBeTruthy();
+    expect(screen.getByText('Ana Torres · Caminata · 30 min')).toBeTruthy();
+    expect(screen.getByText(new RegExp(lg.manual))).toBeTruthy();
+    expect(screen.getByText('Al parque')).toBeTruthy();
+    expect(screen.getByText(`${es.together.you} · ${es.together.moves.gym} · 60 min`)).toBeTruthy();
+    // Lo del pal no se edita; lo mío de hoy sí.
+    expect(screen.getAllByRole('button', { name: new RegExp(lg.edit('')) })).toHaveLength(1);
+  });
+
+  it('"Me moví" registra el movimiento en los retos de ese día', async () => {
+    await render(<Detalle />);
+    await fireEvent.press(screen.getByText(mv.button));
+    expect(screen.getByText(mv.hint)).toBeTruthy();
+    expect(screen.getByText(mv.countsIn(1))).toBeTruthy();
+    await fireEvent.press(screen.getByText(es.together.moves.yoga));
+    await fireEvent.press(screen.getByLabelText(`${w.more}: ${mv.minutes}`));
+    await fireEvent.press(screen.getByText(mv.save));
+    expect(mockRegister.mutate).toHaveBeenCalledWith(
+      { retos: mockRetos.data, movimiento: { tipo: 'yoga', minutos: 35, reps: null, nota: '', day: HOY } },
+      expect.anything(),
+    );
+    mockRegister.mutate.mock.calls[0][1].onSuccess();
+    expect(mockSnackbar).toHaveBeenCalledWith({ message: mv.saved });
+  });
+
+  it('en pausa no se ofrece', async () => {
+    mockRetos = { data: [reto({}, ['paused', 'active'])], isPending: false, isError: false };
+    await render(<Detalle />);
+    expect(screen.queryByText(mv.button)).toBeNull();
+  });
+
+  it('un movimiento mío se corrige o se borra hasta mañana', async () => {
+    mockCheckins = [chk({ id: 'm', activity_type: 'dance', minutes: 20, source: 'manual', source_id: 'm1' })];
+    mockConfirm.mockResolvedValue(true);
+    await render(<Detalle />);
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(lg.edit(es.together.moves.dance)) }));
+    expect(screen.getByText(mv.editTitle)).toBeTruthy();
+    await fireEvent.press(screen.getByText(mv.save));
+    expect(mockUpdate.mutate).toHaveBeenCalledWith({ sourceId: 'm1', cambios: { tipo: 'dance', minutos: 20, reps: null, nota: '' } }, expect.anything());
+    await fireEvent.press(screen.getByText(mv.delete));
+    expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ message: mv.deleteConfirm, destructive: true }));
+    expect(mockRemove.mutate).toHaveBeenCalledWith('m1', expect.anything());
+  });
+
+  it('de un entreno de KAVI solo se cambia la nota', async () => {
+    mockCheckins = [chk({})];
+    await render(<Detalle />);
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(lg.edit(es.together.moves.gym)) }));
+    expect(screen.getByText(mv.fromKaviHint)).toBeTruthy();
+    expect(screen.queryByText(mv.type)).toBeNull();
+    expect(screen.queryByText(mv.delete)).toBeNull();
   });
 });

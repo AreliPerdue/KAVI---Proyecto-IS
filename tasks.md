@@ -1771,7 +1771,7 @@ diario visual, el álbum de stickers, los demás juegos y los grupos van en spec
 - [x] T415 Together en Fitness: retos activos y terminados, "Nuevo reto" en 4 pasos (tipo → pal → meta →
   fechas), invitación con sus reglas (aceptar o rechazar), detalle con el avance de los dos, pausar, salir y
   terminar sin borrar nada. (RF-TG1 – RF-TG8) Dep: T414
-- [ ] T416 Lo que cuenta: un entreno completado crea su check-in en los retos donde aplica (una vez por reto),
+- [x] T416 Lo que cuenta: un entreno completado crea su check-in en los retos donde aplica (una vez por reto),
   "Me moví" a mano, corregir hasta el día siguiente, y el pal ve solo el resumen. (RF-TG9 – RF-TG13) Dep: T415
 
 ### T2 · Juegos

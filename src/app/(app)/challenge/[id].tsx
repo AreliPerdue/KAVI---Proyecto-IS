@@ -1,10 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ban, CirclePause, CirclePlay, DoorOpen, Flag, Flame, Users } from 'lucide-react-native';
-import { useMemo } from 'react';
+import { Ban, CirclePause, CirclePlay, DoorOpen, Flag, Flame, Footprints, Users } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ModalHeader } from '@/components/modal-header';
 import { FilaDeAvance, metaEnTexto, nombreEnReto } from '@/components/together/challenge-parts';
+import { CheckinLog } from '@/components/together/checkin-log';
+import { MoveSheet } from '@/components/together/move-sheet';
 import { ActionRow, AppText, Button, EmptyState, ErrorState, LoadingState, Screen } from '@/components/ui';
 import { IconSize, IconStroke, Radius, Spacing } from '@/constants/theme';
 import { usePeopleColors } from '@/hooks/use-connections';
@@ -12,8 +14,10 @@ import { useTheme } from '@/hooks/use-theme';
 import { useChallengeCheckins, useChallenges, usePeopleInChallenges, useTogetherMutations } from '@/hooks/use-together';
 import { useLanguage, useT } from '@/i18n';
 import { formatShortDate, fromDayKey, toDayKey } from '@/lib/dates';
+import { retosDondeCuenta } from '@/lib/together/checkins';
 import { avanceDe, quienesJuegan, rachaJuntos } from '@/lib/together/progress';
 import { useAuth, useConfirm } from '@/providers';
+import type { ChallengeCheckin } from '@/types/domain';
 
 /** Detalle de un reto (spec 14, RF-TG5 – RF-TG8, RF-TG14 – RF-TG16). */
 export default function ChallengeScreen() {
@@ -34,6 +38,7 @@ export default function ChallengeScreen() {
   const colores = usePeopleColors();
   const m = useTogetherMutations();
   const hoy = toDayKey(new Date());
+  const [hoja, setHoja] = useState<{ editando: ChallengeCheckin | null } | null>(null);
 
   if (retos.isError) {
     return (
@@ -70,6 +75,7 @@ export default function ChallengeScreen() {
   const nombre = (uid: string) => nombreEnReto(tx, persona(uid), uid === yo);
   const color = (uid: string) => colores.get(uid) ?? theme.neutralActivity;
   const ocupado = Object.values(m).some((x) => x.isPending);
+  const puedoMoverme = retosDondeCuenta([reto], yo, hoy).length > 0 && pal?.status !== 'invited';
 
   const salir = async () => {
     if (await confirm({ title: d.leave, message: d.leaveConfirm, confirmLabel: d.leave, destructive: true })) {
@@ -183,6 +189,17 @@ export default function ChallengeScreen() {
         </View>
       ) : null}
 
+      {puedoMoverme ? (
+        <Button
+          title={tx.together.move.button}
+          variant="secondary"
+          icon={<Footprints size={IconSize.inline} strokeWidth={IconStroke} color={theme.text} />}
+          onPress={() => setHoja({ editando: null })}
+        />
+      ) : null}
+
+      {juegan.length > 0 ? <CheckinLog checkins={lista} yo={yo} persona={persona} hoy={hoy} onEditar={(c) => setHoja({ editando: c })} /> : null}
+
       {activo && mio && mio.status !== 'invited' && mio.status !== 'left' && mio.status !== 'declined' ? (
         <View style={styles.seccion}>
           {pal?.status === 'invited' ? null : mio.status === 'active' ? (
@@ -216,6 +233,7 @@ export default function ChallengeScreen() {
           ) : null}
         </View>
       ) : null}
+      <MoveSheet visible={hoja !== null} onClose={() => setHoja(null)} retos={retos.data ?? []} editando={hoja?.editando ?? null} />
     </Screen>
   );
 }
